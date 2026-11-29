@@ -1,0 +1,11 @@
+{
+  "_comment": "Real local open-weight model. Requires requirements-hf.txt and a one-time local weight download (see README). Inference is offline.",
+  "base": "configs/default.json",
+  "model": {"backend": "hf"},
+  "budget": {
+    "fixed_budget": 256,
+    "tier_budgets": {"low": 64, "medium": 160, "high": 288},
+    "conservative_budget": 352,
+    "retry_budget": 384
+  }
+}

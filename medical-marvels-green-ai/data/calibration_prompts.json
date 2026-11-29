@@ -1,0 +1,23 @@
+{
+  "_comment": "Calibration-only prompts (disjoint from test_prompts.json) labeled with the intended complexity tier. Used by scripts/train.py to fit the two tier thresholds of the transparent estimator. Synthetic; no patient data.",
+  "prompts": [
+    {"tier": "low", "prompt": "What is the normal range for adult blood oxygen saturation?"},
+    {"tier": "low", "prompt": "Which blood cells carry oxygen?"},
+    {"tier": "low", "prompt": "What does ECG stand for?"},
+    {"tier": "low", "prompt": "How many chambers does the human heart have?"},
+    {"tier": "low", "prompt": "Which organ filters blood to make urine?"},
+    {"tier": "low", "prompt": "What is the largest organ of the body?"},
+    {"tier": "medium", "prompt": "Explain why dehydration can cause dizziness."},
+    {"tier": "medium", "prompt": "How does the liver help regulate blood sugar?"},
+    {"tier": "medium", "prompt": "Explain the difference between bacteria and viruses."},
+    {"tier": "medium", "prompt": "Why do vaccines sometimes need booster doses?"},
+    {"tier": "medium", "prompt": "Explain how insulin lowers blood glucose levels."},
+    {"tier": "medium", "prompt": "Why does regular exercise lower resting heart rate over time?"},
+    {"tier": "high", "prompt": "Compare the mechanisms of statins and dietary changes for lowering cholesterol, and explain the limitations of each approach for long-term heart health."},
+    {"tier": "high", "prompt": "Explain how chronic kidney disease affects blood pressure, anemia and bone health, and outline why these complications develop together over time."},
+    {"tier": "high", "prompt": "Calculate the daily water intake for a hypothetical 60 kg adult at 35 ml per kg, and explain why needs vary with climate, activity and illness."},
+    {"tier": "high", "prompt": "A clinic wants to improve vaccination rates. Explain why hesitancy develops, and evaluate three interventions, including how each addresses a specific barrier."},
+    {"tier": "high", "prompt": "Compare type 1 and type 2 diabetes in terms of mechanism, typical onset and treatment, and explain why insulin resistance matters for long-term management."},
+    {"tier": "high", "prompt": "Explain how sleep deprivation influences immune function, appetite hormones and blood pressure, and outline the evidence linking these effects to chronic disease."}
+  ]
+}

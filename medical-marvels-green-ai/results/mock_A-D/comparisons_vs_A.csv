@@ -1,0 +1,16 @@
+condition,vs,metric,baseline_mean,condition_mean,diff_mean,rel_change_pct,ci95_low,ci95_high,significant
+B,A,energy_j,0.366261,0.341647,-0.024614,-6.72,-0.052561,0.003289,False
+B,A,generated_tokens_total,166.318182,153.0,-13.318182,-8.01,-26.274091,-0.404773,True
+B,A,latency_s,0.036813,0.034461,-0.002351,-6.39,-0.005216,0.000477,False
+B,A,quality_score,1.0,1.0,0.0,0.0,0.0,0.0,False
+B,A,weights_bytes,4194304.0,4194304.0,0.0,0.0,0.0,0.0,False
+C,A,energy_j,0.366261,2.426744,2.060483,562.57,1.988272,2.137906,True
+C,A,generated_tokens_total,166.318182,168.5,2.181818,1.31,1.163636,3.254545,True
+C,A,latency_s,0.036813,0.244286,0.207473,563.59,0.200189,0.215283,True
+C,A,quality_score,1.0,1.0,0.0,0.0,0.0,0.0,False
+C,A,weights_bytes,4194304.0,1048576.0,-3145728.0,-75.0,-3145728.0,-3145728.0,True
+D,A,energy_j,0.366261,2.231655,1.865394,509.31,1.651728,2.074969,True
+D,A,generated_tokens_total,166.318182,154.545455,-11.772727,-7.08,-24.875,1.158636,False
+D,A,latency_s,0.036813,0.224594,0.187782,510.1,0.166266,0.208765,True
+D,A,quality_score,1.0,1.0,0.0,0.0,0.0,0.0,False
+D,A,weights_bytes,4194304.0,1048576.0,-3145728.0,-75.0,-3145728.0,-3145728.0,True

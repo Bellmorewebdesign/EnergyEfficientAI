@@ -1,0 +1,10 @@
+{
+  "_comment": "Stress config: deliberately small adaptive budgets so that complex items are under-budgeted. Shows what verification + retry recover, and what they cost.",
+  "base": "configs/default.json",
+  "budget": {
+    "fixed_budget": 256,
+    "tier_budgets": {"low": 32, "medium": 64, "high": 96},
+    "conservative_budget": 352,
+    "retry_budget": 384
+  }
+}
