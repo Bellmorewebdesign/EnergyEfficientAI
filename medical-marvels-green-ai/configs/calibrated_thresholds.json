@@ -1,0 +1,11 @@
+{
+  "tier_thresholds": {
+    "medium": 0.18,
+    "high": 0.38
+  },
+  "calibration_accuracy": 1.0,
+  "min_margin": 0.04,
+  "n_calibration_prompts": 18,
+  "held_out_tier_agreement": "20/22",
+  "note": "Router calibration only. No language-model training or fine-tuning was performed."
+}

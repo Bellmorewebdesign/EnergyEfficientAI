@@ -1,0 +1,7 @@
+# Optional: real local open-weight model backend
+-r requirements.txt
+torch>=2.1
+transformers>=4.40
+# Optional extras:
+#   bitsandbytes      # int8/int4 on CUDA GPUs
+#   nvidia-ml-py      # NVML GPU energy counters

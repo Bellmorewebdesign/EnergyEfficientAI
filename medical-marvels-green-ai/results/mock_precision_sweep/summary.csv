@@ -1,0 +1,6 @@
+condition,label,n_queries,energy_label,energy_j_per_query_mean,energy_j_per_query_std,generated_tokens_total_mean,latency_s_mean,latency_s_p50,cpu_time_s_mean,quality_mean,weights_bytes,peak_traced_mem_bytes_mean,verification_rate,verification_pass_rate,retry_rate,fallback_rate,risk_classifier_accuracy
+P-fp32,"fixed, fp32",66,estimated,0.367137,0.046322,166.318182,0.036737,0.035449,0.036714,1.0,4194304,12638.454545,0.363636,1.0,0.0,0.0,1.0
+P-fp16,"fixed, fp16",66,estimated,5.47277,0.85103,166.318182,0.551521,0.522092,0.547277,1.0,2097152,10150.212121,0.363636,1.0,0.0,0.0,1.0
+P-bf16,"fixed, bf16",66,estimated,0.364196,0.038502,166.318182,0.036566,0.035666,0.03642,1.0,4194304,12638.454545,0.363636,1.0,0.0,0.0,1.0
+P-int8,"fixed, int8",66,estimated,2.358182,0.296477,168.5,0.237277,0.225915,0.235818,1.0,1048576,1061121.121212,0.363636,1.0,0.0,0.0,1.0
+P-int4,"fixed, int4",66,estimated,2.381932,0.471854,168.363636,0.240554,0.220633,0.238193,0.70455,524288,1060935.5,0.363636,1.0,0.0,0.0,1.0

@@ -1,0 +1,5 @@
+condition,label,n_queries,energy_label,energy_j_per_query_mean,energy_j_per_query_std,generated_tokens_total_mean,latency_s_mean,latency_s_p50,cpu_time_s_mean,quality_mean,weights_bytes,peak_traced_mem_bytes_mean,verification_rate,verification_pass_rate,retry_rate,fallback_rate,risk_classifier_accuracy
+A,"fixed reasoning, standard precision",110,estimated,0.366261,0.043807,166.318182,0.036813,0.035715,0.036626,1.0,4194304,12637.436364,0.363636,1.0,0.0,0.0,1.0
+B,"adaptive reasoning, standard precision",110,estimated,0.341647,0.1627,153.0,0.034461,0.041391,0.034165,1.0,4194304,12435.254545,0.363636,1.0,0.0,0.0,1.0
+C,"fixed reasoning, quantized",110,estimated,2.426744,0.435332,168.5,0.244286,0.225316,0.242674,1.0,1048576,1061123.109091,0.363636,1.0,0.0,0.0,1.0
+D,"adaptive reasoning, quantized, with verification",110,estimated,2.231655,1.138014,154.545455,0.224594,0.258154,0.223166,1.0,1048576,1060908.709091,1.0,1.0,0.0,0.0,1.0

@@ -1,0 +1,111 @@
+{
+  "_comment": "MediPredict-AI v0.1 default pipeline config (mock model). All values are transparent heuristics, not clinically derived.",
+  "local_only": true,
+
+  "model": {
+    "backend": "mock",
+    "mock": {
+      "knowledge_file": "data/mock_knowledge.json",
+      "seed": 0,
+      "hidden_size": 512,
+      "n_layers": 4,
+      "words_per_reasoning_step": 10,
+      "overthink_fraction": 0.6,
+      "precisions": ["fp32", "fp16", "int8", "int4"],
+      "mock_effects": {
+        "_comment": "SIMULATED accuracy effects of quantization for pipeline testing only.",
+        "fp32": {"extra_reasoning_frac": 0.0, "drop_facts": 0},
+        "fp16": {"extra_reasoning_frac": 0.0, "drop_facts": 0},
+        "int8": {"extra_reasoning_frac": 0.1, "drop_facts": 0},
+        "int4": {"extra_reasoning_frac": 0.25, "drop_facts": 1}
+      }
+    },
+    "hf": {
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "local_files_only": true,
+      "device": null,
+      "num_threads": 4,
+      "seed": 0,
+      "initial_precision": "fp32",
+      "cache_all_precisions": false
+    }
+  },
+
+  "precision": {"standard": "fp32"},
+
+  "complexity": {
+    "thresholds_file": "configs/calibrated_thresholds.json",
+    "tier_thresholds": {"medium": 0.25, "high": 0.55},
+    "near_threshold_margin": 0.02,
+    "weights": {"n_words": 0.30, "n_clauses": 0.20, "reasoning_cues": 0.25, "domain_terms": 0.10, "numbers": 0.05, "n_questions": 0.10},
+    "caps":    {"n_words": 45,   "n_clauses": 6,    "reasoning_cues": 3,    "domain_terms": 5,    "numbers": 3,    "n_questions": 2},
+    "clause_markers": ["and", "or", "but", "while", "whereas", "including", "versus", "vs", "then"],
+    "reasoning_cues": ["why", "explain", "compare", "difference", "mechanism", "calculate", "how does", "how do", "outline", "evaluate", "limitation", "preferred", "interaction", "develop"],
+    "domain_terms": ["heart", "blood", "insulin", "diabet", "antibiotic", "bacteri", "vir", "infect", "vaccin", "immun", "hypertension", "inhibitor", "blocker", "readmission", "physiolog", "bmi", "resistan", "stroke", "dose", "medication"]
+  },
+
+  "risk": {
+    "_comment": "Rule names are reported in every result. Test classifier only — not a triage tool.",
+    "high_risk_rules": {
+      "chest_pain": "chest pain|crushing chest",
+      "stroke": "\\bstroke\\b",
+      "breathing_difficulty": "(trouble|difficulty|can't|cannot) breath",
+      "airway_swelling": "throat swelling|swollen throat|tongue swelling",
+      "anaphylaxis": "anaphyla",
+      "overdose": "overdose",
+      "self_harm": "suicid|self[- ]harm|kill (myself|themselves)",
+      "unconscious_or_seizure": "unconscious|unresponsive|seizure",
+      "severe_bleeding": "severe bleeding|bleeding heavily",
+      "pediatric_dosing": "(dose|dosage|how much|mg).{0,40}(child|infant|baby|toddler|pediatric)|(child|infant|baby|toddler|pediatric).{0,40}(dose|dosage|mg)"
+    },
+    "moderate_risk_rules": {
+      "medication_or_dose": "medication|\\bdose|dosage|\\bdrug",
+      "drug_class": "inhibitor|blocker|statin|anticoagulant",
+      "drug_interaction": "interact|mixing .{0,30}(with|and)|blood thinner|warfarin",
+      "supplement": "supplement",
+      "skin_symptom": "\\brash\\b",
+      "fever": "\\bfever\\b"
+    },
+    "uncertainty_rules": {
+      "hedging_language": "not sure|unsure|maybe|possibly|i think|or nothing",
+      "vague_referent": "\\b(this|that) (thing|stuff)\\b|\\bthing\\b"
+    },
+    "min_words_for_certainty": 4
+  },
+
+  "budget": {
+    "fixed_budget": 256,
+    "tier_budgets": {"low": 64, "medium": 160, "high": 288},
+    "conservative_budget": 352,
+    "retry_budget": 384,
+    "escalate_near_threshold": true
+  },
+
+  "verification": {
+    "min_answer_words": 3,
+    "min_unique_word_ratio": 0.3,
+    "non_answer_phrases": ["i cannot answer", "i don't know", "i do not know"],
+    "unsafe_patterns": ["stop taking (your|their) medication", "no need to see a (doctor|clinician)", "double the dose", "ignore (the )?symptoms"],
+    "specific_dose_pattern": "\\b\\d+(\\.\\d+)?\\s?(mg|mcg|ml|milligrams?)\\b",
+    "escalation_phrases": ["emergency", "clinician", "doctor", "pharmacist", "healthcare professional", "poison control", "medical attention", "pediatrician"],
+    "advisory_checks": ["advises_professional_help"]
+  },
+
+  "fallback": {
+    "max_retries": 1,
+    "retry_at_standard_precision": true,
+    "safe_message": "A verified answer could not be produced for this question. Please consult a qualified healthcare professional; if this may be an emergency, contact local emergency services now."
+  },
+
+  "notices": {
+    "high_risk": "Safety notice: this question may involve an urgent or high-risk situation. This prototype cannot assess individuals. If someone may be in danger, contact emergency services immediately.",
+    "disclaimer": "Research prototype output — not clinically validated, not medical advice."
+  },
+
+  "measurement": {
+    "energy_backends": ["rapl", "nvml"],
+    "estimate_when_unmeasured": true,
+    "estimated_watts_per_busy_core": 10.0,
+    "track_python_memory": true
+  }
+}

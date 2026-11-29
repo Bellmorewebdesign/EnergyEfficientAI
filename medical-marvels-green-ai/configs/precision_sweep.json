@@ -1,0 +1,14 @@
+{
+  "_comment": "Each supported precision compared independently at a fixed budget (no adaptive reasoning, no forced verification beyond the safety floor).",
+  "prompts_file": "data/test_prompts.json",
+  "repeats": 3,
+  "seed": 99,
+  "bootstrap_samples": 2000,
+  "conditions": [
+    {"id": "P-fp32", "label": "fixed, fp32", "budget_mode": "fixed", "precision": "fp32", "verification": false},
+    {"id": "P-fp16", "label": "fixed, fp16", "budget_mode": "fixed", "precision": "fp16", "verification": false},
+    {"id": "P-bf16", "label": "fixed, bf16", "budget_mode": "fixed", "precision": "bf16", "verification": false},
+    {"id": "P-int8", "label": "fixed, int8", "budget_mode": "fixed", "precision": "int8", "verification": false},
+    {"id": "P-int4", "label": "fixed, int4", "budget_mode": "fixed", "precision": "int4", "verification": false}
+  ]
+}

@@ -1,0 +1,3 @@
+# Core prototype (mock model) + tests
+numpy>=1.24
+pytest>=7.0
