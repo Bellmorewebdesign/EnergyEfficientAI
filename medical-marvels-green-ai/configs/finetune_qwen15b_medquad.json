@@ -1,0 +1,21 @@
+{
+  "_comment": "Larger option: Qwen2.5-1.5B-Instruct on one RTX 3080 (10 GB). bf16 LoRA with gradient checkpointing; set qlora_4bit=true (needs bitsandbytes) if you hit out-of-memory.",
+  "output_dir": "runs/qwen15b-medquad-lora",
+  "merged_model_dir": "models/medipredict-qwen2.5-1.5b-medquad",
+  "model": {"base_model": "Qwen/Qwen2.5-1.5B-Instruct", "allow_download": true, "device": "auto", "qlora_4bit": false},
+  "data": {
+    "source": {"kind": "xml", "path": "external/MedQuAD"},
+    "prepared_dir": "data/prepared/medquad",
+    "min_question_words": 3, "min_answer_words": 8, "eval_overlap_jaccard": 0.6,
+    "val_frac": 0.05, "test_frac": 0.05, "budget_mix_prob": 0.3, "n_eval_prompts": 60,
+    "max_train_examples": null, "max_val_examples": 800, "seed": 42
+  },
+  "lora": {"r": 16, "alpha": 32, "dropout": 0.05,
+           "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]},
+  "training": {
+    "max_seq_len": 768, "per_device_batch_size": 4, "gradient_accumulation_steps": 8,
+    "learning_rate": 1e-4, "num_train_epochs": 1, "max_steps": -1, "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine", "weight_decay": 0.0, "logging_steps": 10, "eval_steps": 200,
+    "gradient_checkpointing": true, "bf16": true, "seed": 42
+  }
+}

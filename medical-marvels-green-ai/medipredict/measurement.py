@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import glob
 import os
-import resource
+import sys
 import time
 import tracemalloc
 from dataclasses import dataclass, field
@@ -94,13 +94,27 @@ def _rss_bytes() -> int:
     try:
         with open("/proc/self/statm") as fh:
             return int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
-    except (OSError, ValueError):
-        return 0
+    except (OSError, ValueError, AttributeError):
+        try:
+            import psutil
+
+            return int(psutil.Process().memory_info().rss)
+        except Exception:
+            return 0
 
 
 def _peak_rss_bytes() -> int:
-    kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return kb * 1024 if os.uname().sysname == "Linux" else kb  # macOS reports bytes
+    try:
+        import resource  # POSIX only
+    except ImportError:  # Windows: fall back to psutil if installed
+        try:
+            import psutil
+
+            return int(getattr(psutil.Process().memory_info(), "peak_wset", 0))
+        except Exception:
+            return 0
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak if sys.platform == "darwin" else peak * 1024  # Linux reports KiB, macOS bytes
 
 
 class Meter:

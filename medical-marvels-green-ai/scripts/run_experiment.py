@@ -27,12 +27,15 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default="results/mock_A-D")
     ap.add_argument("--repeats", type=int, default=None)
     ap.add_argument("--run-id", default=None)
+    ap.add_argument("--prompts", default=None, help="override prompts_file, e.g. data/prepared/medquad/medquad_eval_prompts.json")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
     exp = load_json(args.experiment)
     if args.repeats is not None:
         exp["repeats"] = args.repeats
+    if args.prompts:
+        exp["prompts_file"] = args.prompts
     if args.run_id:
         exp["run_id"] = args.run_id
 

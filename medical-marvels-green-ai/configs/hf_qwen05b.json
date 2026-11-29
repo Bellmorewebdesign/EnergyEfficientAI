@@ -1,11 +1,9 @@
 {
-  "_comment": "Real local open-weight model. Requires requirements-hf.txt and a one-time local weight download (see README). Inference is offline.",
+  "_comment": "Base (not fine-tuned) Qwen2.5-0.5B-Instruct from the local Hugging Face cache, for base-vs-fine-tuned comparison. Offline. Uses the RTX 3080 when CUDA is available.",
   "base": "configs/default.json",
-  "model": {"backend": "hf"},
-  "budget": {
-    "fixed_budget": 256,
-    "tier_budgets": {"low": 64, "medium": 160, "high": 288},
-    "conservative_budget": 352,
-    "retry_budget": 384
-  }
+  "model": {
+    "backend": "hf",
+    "hf": {"model_id": "Qwen/Qwen2.5-0.5B-Instruct", "local_files_only": true, "device": null, "initial_precision": "bf16"}
+  },
+  "precision": {"standard": "bf16"}
 }

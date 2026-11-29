@@ -1,0 +1,13 @@
+{
+  "_comment": "A–D on a real model on the RTX 3080. Standard precision = bf16 (native on Ampere); quantized = int8 via bitsandbytes (falls back to bf16 and is labeled if bitsandbytes is missing). Run once per prompt set (synthetic + held-out MedQuAD).",
+  "prompts_file": "data/test_prompts.json",
+  "repeats": 3,
+  "seed": 1234,
+  "bootstrap_samples": 2000,
+  "conditions": [
+    {"id": "A", "label": "fixed reasoning, standard precision (bf16)",          "budget_mode": "fixed",    "precision": "bf16", "verification": false},
+    {"id": "B", "label": "adaptive reasoning, standard precision (bf16)",       "budget_mode": "adaptive", "precision": "bf16", "verification": false},
+    {"id": "C", "label": "fixed reasoning, quantized (int8)",                   "budget_mode": "fixed",    "precision": "int8", "verification": false},
+    {"id": "D", "label": "adaptive reasoning, quantized (int8), verification", "budget_mode": "adaptive", "precision": "int8", "verification": true}
+  ]
+}

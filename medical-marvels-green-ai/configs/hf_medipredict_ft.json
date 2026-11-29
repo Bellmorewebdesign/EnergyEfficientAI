@@ -1,0 +1,15 @@
+{
+  "_comment": "Deployment config: the merged fine-tuned MediPredict model, loaded from a local folder on the PC. Fully offline. Uses the RTX 3080 when CUDA is available.",
+  "base": "configs/default.json",
+  "model": {
+    "backend": "hf",
+    "hf": {
+      "model_id": "models/medipredict-qwen2.5-0.5b-medquad",
+      "adapter_path": null,
+      "local_files_only": true,
+      "device": null,
+      "initial_precision": "bf16"
+    }
+  },
+  "precision": {"standard": "bf16"}
+}

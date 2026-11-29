@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 .venv/
 results/smoke*/
+# v0.2 fine-tuning artifacts (large / third-party data: keep out of git)
+external/
+runs/
+models/
+data/prepared/

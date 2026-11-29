@@ -1,0 +1,13 @@
+# Fine-tuning + GPU inference on the training/deployment PC (RTX 3080).
+# 1) Install a CUDA build of PyTorch FIRST, matching your driver, e.g.:
+#      pip install torch --index-url https://download.pytorch.org/whl/cu124
+# 2) Then:
+#      pip install -r requirements-train.txt
+-r requirements.txt
+transformers>=4.56
+peft>=0.13
+accelerate>=1.0
+datasets>=2.20        # only needed for the "hf" MedQuAD source
+nvidia-ml-py>=12.0    # NVML: measured GPU energy (RTX 30xx supports the energy counter)
+bitsandbytes>=0.45    # int8/int4 inference + optional QLoRA (Linux & Windows)
+psutil>=5.9           # memory stats on Windows
