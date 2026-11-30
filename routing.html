@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Routing | G.R.E.E.N. AI</title>
+  <meta name="description" content="Sending simple health questions to smaller models and shorter answers.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <ul class="nav" id="nav">
+        <li><a href="routing.html" aria-current="page">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
+      </ul>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <span class="label kicker">01 · Route</span>
+        <h1>Not every question needs the biggest answer.</h1>
+        <p class="lede">We send simple health questions to a smaller model or a shorter answer. The heavy computing is saved for complex or risky questions.</p>
+      </div>
+    </section>
+
+    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
+      <div class="wrap">
+        <figure class="figure">
+          <div class="hbars" role="img" aria-label="Answer budgets: simple 64 tokens, explanatory 160, multi-step 288, high-risk or uncertain 352 plus an extra check and safety notice">
+            <div class="flow">Question → router → answer budget (tokens)</div>
+            <div class="hbar dim"><div class="row"><span>Simple</span><span class="v">64</span></div><div class="track"><span style="width:18.2%"></span></div></div>
+            <div class="hbar dim"><div class="row"><span>Explanatory</span><span class="v">160</span></div><div class="track"><span style="width:45.5%"></span></div></div>
+            <div class="hbar dim"><div class="row"><span>Multi-step</span><span class="v">288</span></div><div class="track"><span style="width:81.8%"></span></div></div>
+            <div class="hbar "><div class="row"><span>High-risk or uncertain</span><span class="v">352</span></div><div class="track"><span style="width:100%"></span></div><div class="note">+ extra check + safety notice</div></div>
+          </div>
+          <figcaption><span class="mono">Fig. 2</span><span>Answer budgets in our prototype router, in tokens (pieces of words). Risky questions always get the most room.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">What the research says</span>
+          <h2>Matching effort to the question saves energy.</h2>
+        </div>
+        <ul class="findings">
+          <li><div class="num">13<span class="u">×</span></div><div><p>More energy for an extended-reasoning query than a standard one: about 3.91 Wh versus 0.31 Wh.</p><span class="cite">Oviedo et al., 2026, Joule</span></div></li>
+          <li><div class="num">20–60<span class="u">%</span></div><div><p>Fewer reasoning tokens when a model predicts how hard a question is before answering, with accuracy maintained.</p><span class="cite">Li et al., 2026, ICLR</span></div></li>
+          <li><div class="num">18.8<span class="u">%</span></div><div><p>Less energy when a router picked between models by predicted accuracy and energy. Accuracy also rose slightly, from 73.72% to 74.66%.</p><span class="cite">Chadli, Botterweck &amp; Saber, 2026</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">What we built</span>
+          <h2>A router that never shortchanges risky questions</h2>
+        </div>
+        <div>
+          <p class="lede">Our prototype sorts each question by difficulty and checks it for risk before choosing a budget. Answers that fail a safety check are retried or replaced with a fixed safe message.</p>
+          <p class="muted">In our first test with a stand-in model, simple questions used about 73% fewer tokens. Risky questions got longer answers, so the overall energy saving wasn't statistically reliable.</p>
+          <a class="text-link" href="demo.html">Try the router in the model demo &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Still to test</span>
+          <h2>Questions for the RTX 3080</h2>
+        </div>
+        <ul class="questions">
+          <li>Does the fine-tuned model actually keep its answers within the budget it's given?</li>
+          <li>Do fewer tokens lower measured GPU energy, or do fixed costs per question dominate on a small model?</li>
+          <li>How often does the router misjudge a question's difficulty or risk?</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap next">
+        <h2>Next: shrink the model itself.</h2>
+        <a class="btn" href="compression.html">Compression <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Chadli, K., Botterweck, G., &amp; Saber, T. (2026). PEARL: Performance and energy aware routing for LLMs. <em>Future Generation Computer Systems, 176</em>. <a href="https://doi.org/10.1016/j.future.2025.108218">doi.org/10.1016/j.future.2025.108218</a></li>
+          <li>Li, P., Hou, B., Zhu, Y., Feng, Y., Ye, K., Lei, T., &amp; Du, X. (2026). Adaptive thinking: Large language models know when to think in latent space. <em>International Conference on Learning Representations</em>.</li>
+          <li>Oviedo, F., Kazhamiaka, F., Choukse, E., Kim, A., Luers, A., Nakagawa, M., &amp; Ferres, J. M. L. (2026). Energy use of AI inference, efficiency pathways, and test-time scaling. <em>Joule</em>. <a href="https://www.sciencedirect.com/science/article/pii/S2542435126001145">sciencedirect.com</a></li>
+          <li>G.R.E.E.N. AI team. (2026). <a href="https://github.com/Bellmorewebdesign/EnergyEfficientAI/blob/claude/redesign-preview/medical-marvels-green-ai/REPORT.md">MediPredict-AI prototype report</a>, v0.1.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
+        <li><a href="experiment.html">Experiment</a></li>
+        <li><a href="policy.html#petition">Petition</a></li>
+        <li><a href="policy.html#proposal">Full proposal</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+</body>
+</html>

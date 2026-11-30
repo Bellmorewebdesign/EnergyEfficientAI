@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cooling | G.R.E.E.N. AI</title>
+  <meta name="description" content="Turn our cooling design around and tap a part to see how it moves heat outdoors.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <ul class="nav" id="nav">
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html" aria-current="page">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
+      </ul>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <span class="label kicker">04 · Cool</span>
+        <h1>Our cooling loop</h1>
+        <p class="lede">Tap the outdoor radiator to see how our team plans to move the GPU's heat outside.</p>
+      </div>
+    </section>
+
+    <section aria-label="Interactive cooling assembly">
+      <div class="wrap">
+        <div class="stage-wrap bleed">
+          <div class="stage" id="stage">
+            <div class="stage-still" id="stage-still">
+              <svg class="dwg" viewBox="0 0 1200 700" role="img" aria-labelledby="dwg-title dwg-desc" preserveAspectRatio="xMidYMid meet">
+            <title id="dwg-title">Cooling loop schematic</title>
+            <desc id="dwg-desc">Warm coolant leaves the cold plate on the GPU, passes through the wall to an outdoor radiator where air carries the heat away, and returns cooled through the pump back to the cold plate.</desc>
+            <defs>
+              <pattern id="wall-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" class="hatch"/></pattern>
+              <marker id="m-warm" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="arrow-warm"/></marker>
+              <marker id="m-cool" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="arrow-cool"/></marker>
+            </defs>
+
+            <!-- zone labels -->
+            <text x="90" y="92">INDOOR</text>
+            <text x="700" y="92">OUTDOOR</text>
+
+            <!-- wall -->
+            <rect x="628" y="70" width="24" height="590" fill="url(#wall-hatch)" class="thin"/>
+            <text x="640" y="684" text-anchor="middle" class="t-small">WALL</text>
+
+            <!-- computer case + GPU -->
+            <rect x="90" y="220" width="330" height="250" class="part"/>
+            <text x="100" y="208" class="t-small">PC · RTX 3080</text>
+            <rect x="120" y="390" width="270" height="34" class="part"/>
+            <text x="255" y="446" text-anchor="middle" class="t-small">GPU</text>
+            <rect x="180" y="342" width="130" height="48" class="part-fill"/>
+            <line x1="192" y1="354" x2="298" y2="354" class="thin"/><line x1="192" y1="366" x2="298" y2="366" class="thin"/><line x1="192" y1="378" x2="298" y2="378" class="thin"/>
+
+            <!-- pump -->
+            <circle cx="470" cy="560" r="32" class="part-fill"/>
+            <path d="M470 560 L470 534 M470 560 L493 573 M470 560 L447 573" class="thin"/>
+
+            <!-- radiator -->
+            <rect x="790" y="200" width="290" height="300" class="part-fill"/>
+            <g>
+              <line x1="806" y1="214" x2="806" y2="486" class="fin"/><line x1="822" y1="214" x2="822" y2="486" class="fin"/><line x1="838" y1="214" x2="838" y2="486" class="fin"/><line x1="854" y1="214" x2="854" y2="486" class="fin"/><line x1="870" y1="214" x2="870" y2="486" class="fin"/><line x1="886" y1="214" x2="886" y2="486" class="fin"/><line x1="902" y1="214" x2="902" y2="486" class="fin"/><line x1="918" y1="214" x2="918" y2="486" class="fin"/><line x1="934" y1="214" x2="934" y2="486" class="fin"/><line x1="950" y1="214" x2="950" y2="486" class="fin"/><line x1="966" y1="214" x2="966" y2="486" class="fin"/><line x1="982" y1="214" x2="982" y2="486" class="fin"/><line x1="998" y1="214" x2="998" y2="486" class="fin"/><line x1="1014" y1="214" x2="1014" y2="486" class="fin"/><line x1="1030" y1="214" x2="1030" y2="486" class="fin"/><line x1="1046" y1="214" x2="1046" y2="486" class="fin"/><line x1="1062" y1="214" x2="1062" y2="486" class="fin"/>
+            </g>
+
+            <!-- air -->
+            <path d="M845 650 L845 168" class="air"/>
+            <path d="M1025 650 L1025 168" class="air"/>
+            <path d="M838 180 L845 166 L852 180" class="thin"/><path d="M1018 180 L1025 166 L1032 180" class="thin"/>
+            <text x="1040" y="666" class="t-small">AIR IN</text>
+            <text x="1040" y="176" class="t-small">AIR OUT</text>
+
+            <!-- warm pipe: cold plate → radiator -->
+            <path d="M310 360 L560 360 L560 140 L935 140 L935 200" class="pipe-warm"/>
+            <path d="M430 360 L452 360" class="pipe-warm" marker-end="url(#m-warm)"/>
+            <path d="M760 140 L782 140" class="pipe-warm" marker-end="url(#m-warm)"/>
+            <text x="700" y="124" class="t-warm">WARM COOLANT</text>
+
+            <!-- cool pipe: radiator → pump → cold plate -->
+            <path d="M935 500 L935 610 L470 610 L470 592" class="pipe-cool"/>
+            <path d="M438 560 L150 560 L150 372 L180 372" class="pipe-cool"/>
+            <path d="M800 610 L778 610" class="pipe-cool" marker-end="url(#m-cool)"/>
+            <path d="M150 470 L150 448" class="pipe-cool" marker-end="url(#m-cool)"/>
+            <text x="700" y="640" class="t-cool">COOLED COOLANT</text>
+
+            <!-- part callouts -->
+            <g class="callout"><line x1="245" y1="342" x2="245" y2="290" class="thin"/><text x="245" y="280" text-anchor="middle">COLD PLATE</text></g>
+            <text x="470" y="520" text-anchor="middle" class="callout">PUMP</text>
+            <g class="callout"><text x="1094" y="344">OUTDOOR</text><text x="1094" y="364">RADIATOR</text></g>
+          </svg>
+            </div>
+            <div id="still-hotspots"></div>
+            <div class="stage-bar">
+              <span class="stage-hint" id="stage-hint">Schematic · 3D model coming soon</span>
+              <button class="btn-quiet" id="load-3d" type="button" hidden>Rotate in 3D</button>
+            </div>
+          </div>
+
+          <div class="part-panel">
+            <div class="part-tabs" role="tablist" aria-label="Parts" id="part-tabs"></div>
+            <div class="part-body" id="part-body" role="tabpanel" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">How it works</span>
+          <h2>Heat leaves in three steps.</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="n warm-n">01</span><div><h3>Warm coolant carries heat outside.</h3><p>The cold plate on the GPU passes heat into the coolant, and the coolant flows through the wall to the radiator.</p></div></li>
+          <li><span class="n">02</span><div><h3>Air passes over the radiator.</h3><p>The radiator's thin metal fins give the heat a large surface to leave from, and outdoor air carries it away.</p></div></li>
+          <li><span class="n cool-n">03</span><div><h3>Cooled fluid returns to the system.</h3><p>The pump pushes the cooled coolant back to the cold plate, and the loop starts again.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <span class="label kicker">Passive and powered</span>
+        <h2 style="max-width:18ch">Heat moves on its own. Moving fluid and air takes power.</h2>
+        <div class="compare mt" style="margin-top:40px">
+          <div>
+            <span class="label">Passive · no electricity</span>
+            <h3>Heat transfer</h3>
+            <p>Heat always flows from warmer to cooler. From the hot chip into the coolant, and from the coolant into the fins and the colder outdoor air, this happens without using any electricity.</p>
+          </div>
+          <div>
+            <span class="label">Powered · uses electricity</span>
+            <h3>Pump and fans</h3>
+            <p>The pump has to move the coolant around the loop, and fans push more air through the radiator when still air isn't enough. We plan to measure their power so it counts against any saving.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="water">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Water</span>
+          <h2>Cool with outdoor air, not evaporated water.</h2>
+          <p class="muted" style="margin-top:20px">Many data centers cool servers by evaporating water, which then has to be replaced. Our sealed loop is designed to reuse the same coolant and let air carry the heat away.</p>
+        </div>
+        <ul class="findings">
+          <li><div class="num">2.1<span class="u">million gal</span></div><div><p>Water saved over two years when a national laboratory data center added a dry cooler to its closed loop. That was about half of the center's water use.</p><span class="cite">Sickinger et al., 2018, NREL</span></div></li>
+          <li><div class="num">700,000<span class="u">L</span></div><div><p>Fresh water one study estimates could be evaporated directly to train GPT-3 in Microsoft's U.S. data centers.</p><span class="cite">Li et al., arXiv:2304.03271</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Reusing the heat</span>
+          <h2>Waste heat can warm a building.</h2>
+        </div>
+        <div>
+          <p class="lede">Instead of only dumping heat outside, a closed loop can send it to warm nearby offices or labs. The same national laboratory data center already does this.</p>
+          <p class="muted">We're also asking whether some heat could be turned back into electricity. The coolant only gets moderately warm, which physically limits how much it can produce, so it stays under evaluation until a measurement shows a net gain.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Still to measure</span>
+          <h2>What we haven't tested yet</h2>
+          <p class="muted" style="margin-top:20px">Nothing on this list has been measured yet. We'll publish each value when it is.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="mtable">
+            <thead><tr><th>Measurement</th><th>Unit</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Coolant temperature leaving the cold plate and returning from the radiator</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
+              <tr><td>Outdoor air temperature during each test</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
+              <tr><td>GPU temperature under load, stock cooler vs our loop</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
+              <tr><td>Pump power draw</td><td class="unit">W</td><td><span class="status">Not yet measured</span></td></tr>
+              <tr><td>Radiator fan power draw, and how often fans are needed</td><td class="unit">W</td><td><span class="status">Not yet measured</span></td></tr>
+              <tr><td>Coolant top-up needed per month, if any</td><td class="unit">L</td><td><span class="status">Not yet measured</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap next">
+        <h2>Next: turn this into policy.</h2>
+        <a class="btn" href="policy.html">Policy <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Li, P., Yang, J., Islam, M. A., &amp; Ren, S. (2023). Making AI less "thirsty": Uncovering and addressing the secret water footprint of AI models. <a href="https://arxiv.org/abs/2304.03271">arXiv:2304.03271</a></li>
+          <li>Sickinger, D., Van Geet, O., Belmont, S., Carter, T., &amp; Martinez, D. (2018). <em>Thermosyphon cooler hybrid system for water savings in an energy-efficient HPC data center: Results from 24 months and impact on water usage effectiveness</em> (NREL/TP-2C00-72196). National Renewable Energy Laboratory. <a href="https://doi.org/10.2172/1471661">doi.org/10.2172/1471661</a></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
+        <li><a href="experiment.html">Experiment</a></li>
+        <li><a href="policy.html#petition">Petition</a></li>
+        <li><a href="policy.html#proposal">Full proposal</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+  <script src="js/cooling-config.js"></script>
+  <script src="js/cooling.js"></script>
+</body>
+</html>
