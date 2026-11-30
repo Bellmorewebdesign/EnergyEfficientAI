@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model demo | G.R.E.E.N. AI</title>
+  <meta name="description" content="Ask MediPredict a general health question and see what the run used on our RTX 3080.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <ul class="nav" id="nav">
+        <li><a href="cooling.html">Cooling loop</a></li>
+        <li><a href="demo.html" aria-current="page">Model demo</a></li>
+        <li><a href="energy.html">Energy</a></li>
+        <li><a href="water.html">Water</a></li>
+        <li><a href="policy.html">Policy</a></li>
+      </ul>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <h1>Ask MediPredict a health question.</h1>
+        <p class="lede">A small open model we're fine-tuning to answer general health questions on one RTX 3080. It is a research prototype, not medical advice.</p>
+      </div>
+    </section>
+
+    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
+      <div class="wrap">
+        <span class="conn" id="conn">Model offline</span>
+        <form class="ask" id="ask-form" autocomplete="off">
+          <label for="question" class="skip">Your question</label>
+          <input id="question" name="question" type="text" placeholder="Type a general health question" maxlength="400" required>
+          <button class="btn" type="submit">Ask <span class="arrow" aria-hidden="true">&rarr;</span></button>
+        </form>
+        <div class="examples">
+          <span class="label">Examples</span>
+          <button type="button" data-example>What are the warning signs of a stroke?</button>
+          <button type="button" data-example>Explain how vaccines work.</button>
+        </div>
+
+        <div class="answer" id="answer" hidden aria-live="polite">
+          <div class="q-echo" id="q-echo"></div>
+          <div class="a-text" id="a-text"></div>
+          <div class="notice" id="a-notice" hidden></div>
+
+          <details class="usage" id="usage" hidden>
+            <summary>What did this run use?</summary>
+            <span class="source-badge" id="usage-source"></span>
+            <div class="readings">
+              <div><span class="label">GPU temperature</span><div class="v" id="r-temp">—</div></div>
+              <div><span class="label">GPU utilization</span><div class="v" id="r-util">—</div></div>
+              <div><span class="label">Average power</span><div class="v" id="r-power">—</div></div>
+              <div><span class="label">Est. GPU energy</span><div class="v" id="r-energy">—</div></div>
+            </div>
+            <p class="usage-note" id="usage-note">Readings come from the GPU's own sensors (NVIDIA NVML) while this answer was generated. Energy covers the graphics card only, not the rest of the PC, the pump or the fans.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">How a question is handled</span>
+          <h2>Easy questions get short answers. Risky ones never do.</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="n">01</span><div><h3>Sort by difficulty</h3><p>A simple scoring rule sorts each question as simple, explanatory or multi-step. That sets an answer budget of about 64, 160 or 288 tokens.</p></div></li>
+          <li><span class="n">02</span><div><h3>Check for risk</h3><p>Named rules flag high-risk or uncertain questions, like emergencies or dosing. Those always get the largest budget, an extra check and a safety notice.</p></div></li>
+          <li><span class="n">03</span><div><h3>Check the answer</h3><p>A light check catches empty, cut-off, repetitive or unsafe answers. A failed answer is retried once, then replaced with a fixed safe message.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <span class="label kicker">Where the project stands</span>
+        <div class="ledger">
+          <div>
+            <span class="label">Built</span>
+            <ul>
+              <li>The routing, risk rules, answer checks and energy logging above</li>
+              <li>Fine-tuning code for Qwen2.5-0.5B-Instruct on the MedQuAD dataset</li>
+              <li>A block on outgoing network traffic, so questions stay on our PC</li>
+            </ul>
+          </div>
+          <div>
+            <span class="label">In progress</span>
+            <ul>
+              <li>Fine-tuning and running the model on our RTX 3080</li>
+              <li>Connecting this page to that PC</li>
+            </ul>
+          </div>
+          <div>
+            <span class="label">Measured</span>
+            <ul>
+              <li>Only early estimates from a stand-in model, not GPU readings. <a href="energy.html">See the results</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict is a research prototype. It is not clinically validated and does not give medical advice.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="cooling.html">Cooling loop</a></li>
+        <li><a href="demo.html">Model demo</a></li>
+        <li><a href="energy.html">Energy</a></li>
+        <li><a href="water.html">Water</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="policy.html#petition">Petition</a></li>
+        <li><a href="policy.html#proposal">Full proposal</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+  <script src="js/demo-config.js"></script>
+  <script src="js/demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "_comment": "Copy to data/recorded-run.json ONLY with values from a real run logged on the RTX 3080. Shown as 'Recorded example' on the demo page when the model is offline.",
+  "question": "What are the warning signs of a stroke?",
+  "answer": "<paste the model's real answer>",
+  "notice": "",
+  "telemetry": {
+    "gpu_temp_c": null,
+    "gpu_util_pct": null,
+    "power_w": null,
+    "energy_wh": null,
+    "duration_s": null,
+    "measured_at": "<ISO timestamp of the run>"
+  }
+}
