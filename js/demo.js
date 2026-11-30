@@ -1,4 +1,4 @@
-// MediPredict Lab chat. Each message gets its own run: the request travels to the PC,
+// MediPredict Lab chat. Each message gets its own run: the request travels to the remote PC,
 // the backend's chosen reasoning mode is highlighted, the GPU lights up while it works,
 // and the answer streams back. Stages advance only on backend events. Metrics the
 // backend doesn't send are hidden.
@@ -19,11 +19,11 @@
   var STAGES = ["sent", "received", "route", "gpu", "return"];
   var MIN = { sent: 900, received: 600, route: 1400, gpu: 1300, "return": 900 };
   var LABEL = {
-    sent: "Sending your question",
-    received: "Received by our PC",
+    sent: "Sending to remote PC",
+    received: "Received by remote PC",
     queued: "Waiting for the GPU",
     route: "Choosing a reasoning mode",
-    gpu: "GPU processing your question",
+    gpu: "Generating answer",
     "return": "Answer on its way back"
   };
   var MODE_NAME = { quick: "Quick answer", thinking: "Thinking", standard: "Standard" };
@@ -58,8 +58,8 @@
 
   function setConn(state) {
     conn.classList.toggle("on", state === "online");
-    conn.textContent = state === "online" ? "Our RTX 3080 is online"
-      : state === "offline" ? "Our RTX 3080 is offline" : "Our RTX 3080 PC";
+    conn.textContent = state === "online" ? "Remote PC online"
+      : state === "offline" ? "Remote PC offline" : "Remote PC";
   }
 
   function setBusy(b) {
@@ -159,7 +159,7 @@
   Run.prototype.request = function (attempt) {
     var self = this;
     if (!cfg.endpoint) {
-      setTimeout(function () { if (self.alive(attempt)) self.fail("Our RTX 3080 isn't connected right now."); }, MIN.sent + 300);
+      setTimeout(function () { if (self.alive(attempt)) self.fail("The remote PC isn't connected right now."); }, MIN.sent + 300);
       return;
     }
     var msgs = history.slice(-(cfg.historyLimit || 12)).concat([{ role: "user", content: this.text }]);
@@ -181,7 +181,7 @@
       return self.readStream(res.body, attempt);
     }).catch(function () {
       clearTimeout(timer);
-      if (self.alive(attempt)) self.fail(self.answer ? "The answer stopped early." : "Couldn't reach our RTX 3080.");
+      if (self.alive(attempt)) self.fail(self.answer ? "The answer stopped early." : "Couldn't reach the remote PC.");
     });
   };
 
@@ -244,11 +244,11 @@
         break;
       case "idle":     // optional: readings from before the request, model loaded
         (e.samples || []).forEach(function (s) {
-          this.idle.push({ t: s.t_s, power: s.power_w, temp: s.gpu_temp_c });
+          this.idle.push({ t: s.t_s, power: s.power_w, temp: s.gpu_temp_c, pc: s.pc_power_w });
         }, this);
         break;
       case "telemetry":
-        this.samples.push({ t: e.t_s != null ? e.t_s : this.now(), power: e.power_w, temp: e.gpu_temp_c });
+        this.samples.push({ t: e.t_s != null ? e.t_s : this.now(), power: e.power_w, temp: e.gpu_temp_c, pc: e.pc_power_w });
         if (e.active_requests > 1) this.shared = true;
         break;
       case "done":
@@ -263,7 +263,7 @@
         setBusy(false);
         break;
       case "error":
-        this.fail("Our RTX 3080 reported a problem.");
+        this.fail("The remote PC reported a problem.");
         break;
     }
   };
@@ -291,14 +291,17 @@
     }
     var parts = [];
     var last = this.samples[this.samples.length - 1];
+    var tip = [];
     if (name === "gpu" && last) {
-      if (last.temp != null) parts.push(Math.round(last.temp) + " °C");
-      if (last.power != null) parts.push(Math.round(last.power) + " W");
-      if (this.shared) parts.push("whole GPU");
+      if (last.temp != null) { parts.push(Math.round(last.temp) + " °C"); tip.push("GPU temperature " + Math.round(last.temp) + " °C"); }
+      if (last.power != null) { parts.push(Math.round(last.power) + " W"); tip.push("GPU power " + Math.round(last.power) + " W"); }
+      if (last.pc != null) { parts.push("PC " + Math.round(last.pc) + " W"); tip.push("Whole-PC power " + Math.round(last.pc) + " W"); }
+      if (this.shared) { parts.push("whole GPU"); tip.push("Shared with other visitors"); }
     }
     var total = (now - this.t0) / 1000;
     if (total > 3 && name !== "return") parts.push(total.toFixed(1) + " s");
     this.timeEl.textContent = parts.join(" · ");
+    this.timeEl.title = tip.join(", ");
     this.root.classList.toggle("thinking", name === "gpu" && inStage > 2500);
   };
 
@@ -408,6 +411,8 @@
     var scope = this.shared ? " · whole GPU, shared with other visitors" : "";
     if (temps.length) row("GPU temperature (°C)", "peak " + Math.round(Math.max.apply(null, temps)) + scope);
     if (powers.length) row("GPU power (W)", "average " + Math.round(powers.reduce(function (a, b) { return a + b; }, 0) / powers.length) + scope);
+    var pcs = this.samples.map(function (s) { return s.pc; }).filter(function (v) { return v != null; });
+    if (pcs.length) row("Whole-PC power (W)", "average " + Math.round(pcs.reduce(function (a, b) { return a + b; }, 0) / pcs.length) + (this.shared ? " · shared with other visitors" : ""));
     body.appendChild(dl);
     var note = el("p", "run-note");
     note.appendChild(document.createTextNode("Per-question GPU energy (Wh) and accuracy come from our benchmark runs. "));
@@ -426,7 +431,9 @@
     var W = 520, H = 210, L = 44, R = 44, T = 18, B = 34;
     var all = this.idle.concat(this.samples);
     var tMin = Math.min(0, all[0].t), tMax = Math.max(this.tEnd || 0, all[all.length - 1].t);
-    var pw = all.map(function (s) { return s.power; }).filter(function (v) { return v != null; });
+    var pw = all.map(function (s) { return s.power; }).concat(all.map(function (s) { return s.pc; })).filter(function (v) { return v != null; });
+    var hasPc = all.some(function (s) { return s.pc != null; });
+    if (hasPc) { H += 16; B += 16; }   // room for a second key line
     var tp = all.map(function (s) { return s.temp; }).filter(function (v) { return v != null; });
     var pMax = Math.max(50, Math.ceil(Math.max.apply(null, pw.length ? pw : [0]) / 50) * 50);
     var tLo = tp.length ? Math.floor(Math.min.apply(null, tp) / 10) * 10 : 0;
@@ -441,7 +448,7 @@
       return n;
     }
     var svg = node("svg", { viewBox: "0 0 " + W + " " + H, class: "run-graph", role: "img",
-      "aria-label": "GPU power in watts and GPU temperature in degrees Celsius during this run" });
+      "aria-label": "GPU power" + (hasPc ? ", whole-PC power" : "") + " and GPU temperature during this run, on the remote PC" });
     if (this.idle.length) {
       svg.appendChild(node("rect", { x: x(tMin), y: T, width: x(0) - x(tMin), height: H - T - B, class: "g-idle" }));
       svg.appendChild(node("text", { x: x(tMin) + 4, y: T + 12, class: "g-note" }, "Idle, model loaded"));
@@ -455,18 +462,23 @@
     });
     svg.appendChild(node("line", { x1: x(0), x2: x(0), y1: T - 6, y2: H - B, class: "g-start" }));
     svg.appendChild(node("text", { x: x(0) + 4, y: H - B - 6, class: "g-note" }, "Request began"));
-    function line(key, y, cls) {
+    function line(key, y, cls, tip) {
       var pts = all.filter(function (s) { return s[key] != null; }).map(function (s) { return x(s.t).toFixed(1) + "," + y(s[key]).toFixed(1); });
-      if (pts.length > 1) svg.appendChild(node("polyline", { points: pts.join(" "), class: cls }));
+      if (pts.length > 1) {
+        var pl = node("polyline", { points: pts.join(" "), class: cls });
+        pl.appendChild(node("title", {}, tip));
+        svg.appendChild(pl);
+      }
     }
-    line("power", yP, "g-power");
-    if (tp.length) line("temp", yT, "g-temp");
+    if (hasPc) line("pc", yP, "g-pc", "Whole-PC power (W)");
+    line("power", yP, "g-power", "GPU power (W)");
+    if (tp.length) line("temp", yT, "g-temp", "GPU temperature (°C)");
     var secs = Math.ceil(tMax);
     for (var s = Math.ceil(tMin); s <= secs; s += Math.max(1, Math.ceil((secs - tMin) / 6))) {
       svg.appendChild(node("text", { x: x(s), y: H - B + 16, class: "g-axis", "text-anchor": "middle" }, s + " s"));
     }
-    svg.appendChild(node("text", { x: L, y: H - 2, class: "g-key g-key-power" }, "— GPU power (W), left"));
-    if (tp.length) svg.appendChild(node("text", { x: W - R, y: H - 2, class: "g-key g-key-temp", "text-anchor": "end" }, "--- GPU temperature (°C), right"));
+    svg.appendChild(node("text", { x: L, y: H - (hasPc ? 18 : 2), class: "g-key g-key-power" }, "— GPU power (W)" + (hasPc ? "   ·· Whole-PC power (W)" : "") + ", left axis"));
+    if (tp.length) svg.appendChild(node("text", hasPc ? { x: L, y: H - 2, class: "g-key g-key-temp" } : { x: W - R, y: H - 2, class: "g-key g-key-temp", "text-anchor": "end" }, "--- GPU temperature (°C), right axis"));
     return svg;
   };
 

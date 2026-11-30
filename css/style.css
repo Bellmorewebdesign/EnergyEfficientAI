@@ -658,3 +658,11 @@ details.usage[open] > summary::after { content: "–"; }
   .scene .btn-quiet { min-height: 34px; padding: 0 10px; font-size: .8rem; }
   .scene-tag { font-size: .56rem; }
 }
+
+/* remote PC wording */
+.chat-top { gap: 12px; flex-wrap: wrap; }
+.chat-where { margin: 0; font-size: .98rem; color: var(--ink); }
+.chat-status { display: flex; align-items: center; gap: 18px; }
+.run-graph .g-pc { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 1 4; stroke-linecap: round; }
+.mtable.spec th { font-family: var(--sans); text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--ink-2); border-bottom-color: var(--line); width: 42%; }
+.mtable.spec tr:first-child th, .mtable.spec tr:first-child td { border-top: 1px solid var(--ink); }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MediPredict Lab | G.R.E.E.N. AI</title>
-  <meta name="description" content="Ask MediPredict a medical education question, watch it run on our RTX 3080, and see the experiments and results.">
+  <meta name="description" content="Ask MediPredict a medical education question, watch it run on our team's remote PC, and see the experiments and results.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -32,7 +32,7 @@
       <div class="wrap">
         <span class="label kicker">Part 1</span>
         <h1>MediPredict Lab</h1>
-        <p class="lede">We run medical education questions on an RTX 3080 to measure how reasoning mode changes answer quality, response time, and GPU energy use.</p>
+        <p class="lede">We run medical education questions on our team's remote PC to measure how reasoning mode changes answer quality, response time, and GPU energy use.</p>
       </div>
     </section>
 
@@ -40,8 +40,11 @@
       <div class="wrap">
         <div class="chat">
           <div class="chat-top">
-            <span class="conn" id="conn">Our RTX 3080 PC</span>
-            <button class="chat-clear" id="chat-clear" type="button" hidden>New conversation</button>
+            <p class="chat-where">Your question runs on our team's remote PC.</p>
+            <div class="chat-status">
+              <span class="conn" id="conn">Remote PC</span>
+              <button class="chat-clear" id="chat-clear" type="button" hidden>New conversation</button>
+            </div>
           </div>
           <ol class="thread" id="thread" aria-live="polite"></ol>
 
@@ -87,6 +90,7 @@
               <rect x="276" y="110" width="72" height="8" class="d-chip"/>
               <path class="d-work" d="M190 127 H206 M214 127 H230 M238 127 H254 M370 127 H386 M394 127 H410 M418 127 H434"/>
               <text x="186" y="104" class="d-gtext">GPU</text>
+              <text x="164" y="24" class="d-gtext">REMOTE PC</text>
             </g>
             <image class="d-pc-render" x="154" y="10" width="316" height="136" preserveAspectRatio="xMidYMid meet"/>
             <circle class="d-pulse" r="6" cx="66" cy="72"/>
@@ -95,7 +99,7 @@
         <div class="run-route" data-route hidden></div>
         <div class="run-status">
           <span class="run-step" data-step>1/5</span>
-          <span class="run-label" data-label>Sending your question</span>
+          <span class="run-label" data-label>Sending to remote PC</span>
           <span class="run-time" data-time></span>
         </div>
       </div>
@@ -110,7 +114,7 @@
         <ol class="steps">
           <li><span class="n">Quick</span><div><h3>Quick answer</h3><p>A definition or single fact, like &ldquo;What is hypertension?&rdquo;, can be answered directly.</p></div></li>
           <li><span class="n">Think</span><div><h3>Thinking</h3><p>A question that asks the model to compare several pieces of information works through the steps first. It takes longer and uses more GPU energy.</p></div></li>
-          <li><span class="n">Shown</span><div><h3>The mode our PC chose</h3><p>For every question, the animation highlights the mode the backend actually selected.</p></div></li>
+          <li><span class="n">Shown</span><div><h3>The mode the remote PC chose</h3><p>For every question, the animation highlights the mode the backend actually selected.</p></div></li>
         </ol>
       </div>
     </section>
@@ -122,8 +126,9 @@
           <h2>Reading the numbers</h2>
         </div>
         <ul class="findings legend">
-          <li><div class="num">°C</div><div><p><strong>GPU temperature (°C)</strong> is read from the RTX 3080's own sensor while it answers.</p></div></li>
-          <li><div class="num">W</div><div><p><strong>GPU power (W)</strong> is how fast the GPU draws electricity at each moment. Graphs mark when the PC was idle with the model loaded and when your request began. When several visitors ask at once, live readings cover the whole GPU.</p></div></li>
+          <li><div class="num">°C</div><div><p><strong>GPU temperature (°C)</strong> is read from the graphics card's own sensor on the remote PC while it answers.</p></div></li>
+          <li><div class="num">W</div><div><p><strong>GPU power (W)</strong> is how fast the graphics card draws electricity at each moment. Graphs mark when the remote PC was idle with the model loaded and when your request began. When several visitors ask at once, live readings cover the whole GPU.</p></div></li>
+          <li><div class="num">W</div><div><p><strong>Whole-PC power (W)</strong> covers the entire remote PC, including the processor, memory and fans. It appears when that reading is available.</p></div></li>
           <li><div class="num">Wh</div><div><p><strong>GPU energy (Wh)</strong> is power added up over time. Per-question energy comes from isolated benchmark runs, one question at a time.</p></div></li>
           <li><div class="num">%</div><div><p><strong>Accuracy</strong> comes from scored benchmark runs, where each answer is checked against a reference answer.</p></div></li>
         </ul>
@@ -152,9 +157,27 @@
           <li>Does routing each question to quick or thinking mode keep accuracy while using less energy?</li>
           <li>Does fine-tuning improve accuracy in quick mode?</li>
           <li>Does a 4-bit model use less GPU energy per answer than an 8-bit model, with the same accuracy?</li>
-          <li>How much GPU power does the RTX 3080 draw while idle with the model loaded?</li>
+          <li>How much GPU power does the remote PC draw while idle with the model loaded?</li>
           <li>How long does the last visitor wait when several people ask questions together?</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="section" id="hardware">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Experiment setup</span>
+          <h2>Hardware and software</h2>
+          <p class="muted" style="margin-top:20px">Every experiment and live answer runs on the same remote PC, so results can be reproduced on matching hardware.</p>
+        </div>
+        <table class="mtable spec">
+          <tbody>
+            <tr><th scope="row">Graphics card</th><td>NVIDIA GeForce RTX 3080</td></tr>
+            <tr><th scope="row">Model</th><td><span class="mono-inline">qwen2.5:7b</span>, served by Ollama</td></tr>
+            <tr><th scope="row">GPU temperature and GPU power</th><td>The graphics card's built-in sensors, read with <span class="mono-inline">nvidia-smi</span></td></tr>
+            <tr><th scope="row">GPU energy</th><td>GPU power added up over each isolated benchmark question</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 

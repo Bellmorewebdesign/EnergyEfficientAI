@@ -1,7 +1,7 @@
 /* MediPredict Lab chat settings.
  *
  * endpoint   URL the chat sends questions to (HTTPS, with CORS allowing this site).
- *            null = the RTX 3080 isn't connected; the chat shows that and offers Retry.
+ *            null = the remote PC isn't connected; the chat shows that and offers Retry.
  *
  * protocol   "medipredict": our bridge (medical-marvels-green-ai/server/bridge.py).
  *            POST {messages:[{role,content}...]} -> NDJSON stream, one event per line:
@@ -13,7 +13,8 @@
  *              {"type":"token","text":"..."}                      answer text
  *              {"type":"idle","samples":[{"t_s":-4,"power_w":38,"gpu_temp_c":44}, ...]}
  *                  optional: readings just before the request, model loaded (t_s < 0)
- *              {"type":"telemetry","t_s":1.2,"power_w":212,"gpu_temp_c":61,"active_requests":1}
+ *              {"type":"telemetry","t_s":1.2,"power_w":212,"gpu_temp_c":61,"pc_power_w":340,"active_requests":1}
+ *                  power_w = GPU power, pc_power_w = whole-PC power (e.g. from a wall meter), optional
  *                  t_s = seconds since the request arrived; active_requests > 1 labels
  *                  readings "whole GPU"
  *              {"type":"done","elapsed_s":4.8,"tokens":212,"active_requests_max":1}
@@ -25,7 +26,7 @@
  *
  * model, system   Used only with protocol "ollama".
  * historyLimit    Earlier messages sent with each question, so follow-ups make sense.
- * renders.pc      Optional image of the PC to replace the line drawing (316x136 box).
+ * renders.pc      Optional image of the remote PC to replace the line drawing (316x136 box).
  */
 window.DEMO_CONFIG = {
   endpoint: null,
