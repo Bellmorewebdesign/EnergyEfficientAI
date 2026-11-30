@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cooling loop | G.R.E.E.N. AI</title>
-  <meta name="description" content="Turn our cooling design around and tap a part to see how it moves heat from the GPU to an outdoor radiator.">
+  <title>Cooling | G.R.E.E.N. AI</title>
+  <meta name="description" content="Turn our cooling design around and tap a part to see how it moves heat outdoors.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,17 +19,19 @@
       <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
       <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
       <ul class="nav" id="nav">
-        <li><a href="cooling.html" aria-current="page">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html" aria-current="page">Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
       </ul>
     </div>
   </header>
   <main id="main">
     <section class="page-head">
       <div class="wrap">
+        <span class="label kicker">04 · Cool</span>
         <h1>Our cooling loop</h1>
         <p class="lede">Tap the outdoor radiator to see how our team plans to move the GPU's heat outside.</p>
       </div>
@@ -149,15 +151,29 @@
       </div>
     </section>
 
+    <section class="section" id="water">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Water</span>
+          <h2>Cool with outdoor air, not evaporated water.</h2>
+          <p class="muted" style="margin-top:20px">Many data centers cool servers by evaporating water, which then has to be replaced. Our sealed loop is designed to reuse the same coolant and let air carry the heat away.</p>
+        </div>
+        <ul class="findings">
+          <li><div class="num">2.1<span class="u">million gal</span></div><div><p>Water saved over two years when a national laboratory data center added a dry cooler to its closed loop. That was about half of the center's water use.</p><span class="cite">Sickinger et al., 2018, NREL</span></div></li>
+          <li><div class="num">700,000<span class="u">L</span></div><div><p>Fresh water one study estimates could be evaporated directly to train GPT-3 in Microsoft's U.S. data centers.</p><span class="cite">Li et al., arXiv:2304.03271</span></div></li>
+        </ul>
+      </div>
+    </section>
+
     <section class="section">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">Under evaluation</span>
-          <h2>Turning waste heat into electricity</h2>
+          <span class="label kicker">Reusing the heat</span>
+          <h2>Waste heat can warm a building.</h2>
         </div>
         <div>
-          <p class="lede">We're looking at whether some of the heat could be turned back into electricity. It isn't part of the final design.</p>
-          <p class="muted">The coolant only gets moderately warm, and physics limits how much electricity small temperature differences can produce. We'll only include it if a measurement shows it gives back more energy than it costs.</p>
+          <p class="lede">Instead of only dumping heat outside, a closed loop can send it to warm nearby offices or labs. The same national laboratory data center already does this.</p>
+          <p class="muted">We're also asking whether some heat could be turned back into electricity. The coolant only gets moderately warm, which physically limits how much it can produce, so it stays under evaluation until a measurement shows a net gain.</p>
         </div>
       </div>
     </section>
@@ -178,6 +194,7 @@
               <tr><td>GPU temperature under load, stock cooler vs our loop</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
               <tr><td>Pump power draw</td><td class="unit">W</td><td><span class="status">Not yet measured</span></td></tr>
               <tr><td>Radiator fan power draw, and how often fans are needed</td><td class="unit">W</td><td><span class="status">Not yet measured</span></td></tr>
+              <tr><td>Coolant top-up needed per month, if any</td><td class="unit">L</td><td><span class="status">Not yet measured</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -186,8 +203,18 @@
 
     <section class="section-tight">
       <div class="wrap next">
-        <h2>See what one answer uses.</h2>
-        <a class="btn" href="demo.html">Try the model demo <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <h2>Next: turn this into policy.</h2>
+        <a class="btn" href="policy.html">Policy <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Li, P., Yang, J., Islam, M. A., &amp; Ren, S. (2023). Making AI less "thirsty": Uncovering and addressing the secret water footprint of AI models. <a href="https://arxiv.org/abs/2304.03271">arXiv:2304.03271</a></li>
+          <li>Sickinger, D., Van Geet, O., Belmont, S., Carter, T., &amp; Martinez, D. (2018). <em>Thermosyphon cooler hybrid system for water savings in an energy-efficient HPC data center: Results from 24 months and impact on water usage effectiveness</em> (NREL/TP-2C00-72196). National Renewable Energy Laboratory. <a href="https://doi.org/10.2172/1471661">doi.org/10.2172/1471661</a></li>
+        </ol>
       </div>
     </section>
   </main>
@@ -195,15 +222,17 @@
     <div class="wrap">
       <div>
         <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
         <li><a href="policy.html#petition">Petition</a></li>
         <li><a href="policy.html#proposal">Full proposal</a></li>
       </ul>
