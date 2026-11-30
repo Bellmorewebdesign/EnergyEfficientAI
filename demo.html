@@ -29,87 +29,111 @@
     </div>
   </header>
   <main id="main">
-    <section class="page-head">
+    <section class="page-head chat-head">
       <div class="wrap">
         <h1>Ask MediPredict-AI a health question.</h1>
-        <p class="lede">A small open model we're fine-tuning to answer general health questions on one RTX 3080. It is a research prototype, not medical advice.</p>
+        <p class="lede">Watch your question travel to our RTX 3080 PC, see which route it takes, and get the answer back. A research prototype, not medical advice.</p>
       </div>
     </section>
 
-    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
+    <section class="chat-section" aria-label="Chat">
       <div class="wrap">
-        <span class="conn" id="conn">Model offline</span>
-        <form class="ask" id="ask-form" autocomplete="off">
-          <label for="question" class="skip">Your question</label>
-          <input id="question" name="question" type="text" placeholder="Type a general health question" maxlength="400" required>
-          <button class="btn" type="submit">Ask <span class="arrow" aria-hidden="true">&rarr;</span></button>
-        </form>
-        <div class="examples">
-          <span class="label">Examples</span>
-          <button type="button" data-example>What are the warning signs of a stroke?</button>
-          <button type="button" data-example>Explain how vaccines work.</button>
-        </div>
+        <div class="chat">
+          <div class="chat-top">
+            <span class="conn" id="conn">Model offline</span>
+            <button class="chat-clear" id="chat-clear" type="button" hidden>New conversation</button>
+          </div>
+          <ol class="thread" id="thread" aria-live="polite"></ol>
 
-        <div class="answer" id="answer" hidden aria-live="polite">
-          <div class="q-echo" id="q-echo"></div>
-          <div class="a-text" id="a-text"></div>
-          <div class="notice" id="a-notice" hidden></div>
-
-          <details class="usage" id="usage" hidden>
-            <summary>What did this run use?</summary>
-            <span class="source-badge" id="usage-source"></span>
-            <div class="readings">
-              <div><span class="label">GPU temperature</span><div class="v" id="r-temp">—</div></div>
-              <div><span class="label">GPU utilization</span><div class="v" id="r-util">—</div></div>
-              <div><span class="label">Average power</span><div class="v" id="r-power">—</div></div>
-              <div><span class="label">Est. GPU energy</span><div class="v" id="r-energy">—</div></div>
+          <div class="chat-empty" id="chat-empty">
+            <span class="label">Try one</span>
+            <div class="examples">
+              <button type="button" data-example>What is hypertension?</button>
+              <button type="button" data-example>Compare the warning signs of a stroke and a heart attack.</button>
             </div>
-            <p class="usage-note" id="usage-note">Readings come from the GPU's own sensors (NVIDIA NVML) while this answer was generated. Energy covers the graphics card only, not the rest of the PC, the pump or the fans.</p>
-          </details>
+          </div>
+
+          <form class="composer" id="ask-form" autocomplete="off">
+            <label for="question" class="skip">Your question</label>
+            <input id="question" name="question" type="text" placeholder="Ask a general health question" maxlength="600" required>
+            <button class="btn" type="submit" id="send">Send <span class="arrow" aria-hidden="true">&rarr;</span></button>
+          </form>
         </div>
       </div>
     </section>
+
+    <template id="run-template">
+      <div class="run">
+        <div class="run-stage">
+          <svg class="run-dwg" viewBox="0 0 640 172" aria-hidden="true">
+            <!-- visitor's bubble -->
+            <g class="d-bubble"><rect x="6" y="56" width="60" height="36" rx="8" class="d-line"/><path d="M50 92 L58 102 L58 92" class="d-line"/><path d="M18 68 H54 M18 78 H44" class="d-faint"/></g>
+            <!-- network path -->
+            <path id="net" class="d-net" d="M66 74 H192"/>
+            <!-- PC, side view -->
+            <g class="d-pc">
+              <rect x="196" y="16" width="200" height="132" rx="3" class="d-line"/>
+              <path d="M206 148 v8 M386 148 v8" class="d-line"/>
+              <rect x="190" y="66" width="10" height="16" class="d-port"/>
+              <!-- router + routes -->
+              <circle cx="240" cy="74" r="7" class="d-router"/>
+              <path d="M200 74 H233" class="d-faint"/>
+              <path class="d-route d-route-main" d="M247 74 H318"/>
+              <path class="d-route d-route-up" d="M247 74 C270 74 285 37 318 37"/>
+              <path class="d-route d-route-down" d="M247 74 C270 74 285 85 318 85"/>
+              <path class="d-stub" d="M247 70 C258 70 262 52 270 48 M247 78 C258 78 262 84 270 85"/>
+              <rect x="318" y="62" width="62" height="24" rx="2" class="d-model d-model-main"/>
+              <rect x="318" y="26" width="62" height="22" rx="2" class="d-model d-model-up"/><text x="349" y="41" class="d-mtext d-mtext-up">QUICK</text>
+              <rect x="318" y="74" width="62" height="22" rx="2" class="d-model d-model-down"/><text x="349" y="89" class="d-mtext d-mtext-down">THINK</text>
+              <!-- GPU -->
+              <path d="M349 86 V112" class="d-faint d-gpu-link"/>
+              <rect x="216" y="120" width="164" height="14" class="d-line d-gpu"/>
+              <rect x="276" y="112" width="44" height="8" class="d-chip"/>
+            </g>
+            <image class="d-pc-render" x="196" y="16" width="200" height="132" preserveAspectRatio="xMidYMid meet"/>
+            <!-- cooling loop -->
+            <path class="d-pipe d-warm" d="M320 116 H432 V36 H560 V44"/>
+            <path class="d-pipe d-cool" d="M560 136 V160 H262 V116 H276"/>
+            <path class="d-flow d-warm-flow" d="M320 116 H432 V36 H560 V44"/>
+            <path class="d-flow d-cool-flow" d="M560 136 V160 H262 V116 H276"/>
+            <path d="M470 8 V168" class="d-wall"/>
+            <g class="d-rad">
+              <rect x="530" y="44" width="60" height="92" class="d-line"/>
+              <path d="M540 50 V130 M550 50 V130 M560 50 V130 M570 50 V130 M580 50 V130" class="d-fin"/>
+            </g>
+            <image class="d-rad-render" x="530" y="44" width="60" height="92" preserveAspectRatio="xMidYMid meet"/>
+            <!-- pulse -->
+            <circle class="d-pulse" r="6" cx="66" cy="74"/>
+          </svg>
+          <span class="run-tag" data-tag></span>
+        </div>
+        <div class="run-route" data-route hidden></div>
+        <div class="run-status">
+          <span class="run-step" data-step>1/5</span>
+          <span class="run-label" data-label>Sending your question</span>
+          <span class="run-time" data-time></span>
+        </div>
+      </div>
+    </template>
 
     <section class="section">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">How a question is handled</span>
-          <h2>Easy questions get short answers. Risky ones never do.</h2>
+          <span class="label kicker">How a question is routed</span>
+          <h2>Quick answers for simple questions. Thinking for hard ones.</h2>
         </div>
         <ol class="steps">
-          <li><span class="n">01</span><div><h3>Sort by difficulty</h3><p>A simple scoring rule sorts each question as simple, explanatory or multi-step. That sets an answer budget of about 64, 160 or 288 tokens.</p></div></li>
-          <li><span class="n">02</span><div><h3>Check for risk</h3><p>Named rules flag high-risk or uncertain questions, like emergencies or dosing. Those always get the largest budget, an extra check and a safety notice.</p></div></li>
-          <li><span class="n">03</span><div><h3>Check the answer</h3><p>A light check catches empty, cut-off, repetitive or unsafe answers. A failed answer is retried once, then replaced with a fixed safe message.</p></div></li>
+          <li><span class="n">Today</span><div><h3>One route</h3><p>Every question goes to <span class="mono-inline">qwen2.5:7b</span> on our RTX 3080. The animation shows that single route.</p></div></li>
+          <li><span class="n">Next</span><div><h3>Quick answer or thinking</h3><p>A definition could take the quick path. A question that asks the model to compare several pieces of information could take the thinking path, which uses more energy.</p></div></li>
+          <li><span class="n">Always</span><div><h3>Show the choice</h3><p>For every question, the animation highlights the route our PC actually chose and explains why.</p></div></li>
         </ol>
       </div>
     </section>
 
-    <section class="section">
-      <div class="wrap">
-        <span class="label kicker">Where the project stands</span>
-        <div class="ledger">
-          <div>
-            <span class="label">Built</span>
-            <ul>
-              <li>The routing, risk rules, answer checks and energy logging above</li>
-              <li>Fine-tuning code for Qwen2.5-0.5B-Instruct on the MedQuAD dataset</li>
-              <li>A block on outgoing network traffic, so questions stay on our PC</li>
-            </ul>
-          </div>
-          <div>
-            <span class="label">In progress</span>
-            <ul>
-              <li>Fine-tuning and running the model on our RTX 3080</li>
-              <li>Connecting this page to that PC</li>
-            </ul>
-          </div>
-          <div>
-            <span class="label">Measured</span>
-            <ul>
-              <li>Only early estimates from a stand-in model, not GPU readings. <a href="compression.html#first-test">See the results</a></li>
-            </ul>
-          </div>
-        </div>
+    <section class="section-tight">
+      <div class="wrap next">
+        <h2>Does routing save energy without losing accuracy?</h2>
+        <a class="btn" href="experiment.html">See our experiment <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
     </section>
   </main>
@@ -128,6 +152,7 @@
         <li><a href="cooling.html">Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
         <li><a href="demo.html">Model demo</a></li>
+        <li><a href="experiment.html">Experiment</a></li>
         <li><a href="policy.html#petition">Petition</a></li>
         <li><a href="policy.html#proposal">Full proposal</a></li>
       </ul>

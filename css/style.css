@@ -461,3 +461,120 @@ details.usage[open] > summary::after { content: "–"; }
   .chart { overflow-x: auto; }
   .chart figcaption { position: sticky; left: 0; max-width: calc(100vw - 2 * var(--gutter)); }
 }
+
+/* ---------- Chat ---------- */
+.chat-head { padding-bottom: 20px; }
+.chat-section { padding-bottom: clamp(56px, 8vw, 112px); }
+.chat { max-width: 780px; border-top: 1px solid var(--ink); }
+.chat-top { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; }
+.chat-top .conn { margin-bottom: 0; }
+.chat-clear { background: none; border: 0; font: inherit; font-size: .88rem; color: var(--green); cursor: pointer; padding: 6px 0; }
+.chat-clear:hover { text-decoration: underline; }
+.thread { list-style: none; margin: 0; padding: 8px 0 0; }
+.msg { margin: 18px 0 0; }
+.msg-user { display: flex; flex-direction: column; align-items: flex-end; }
+.bubble-user {
+  max-width: 85%; background: var(--ink); color: var(--paper); padding: 12px 16px; border-radius: 14px 14px 2px 14px;
+  font-size: 1.02rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+.msg-bot .bubble-bot { font-size: 1.05rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40em; }
+.msg-bot .bubble-bot:empty { display: none; }
+.msg-bot .after { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: .88rem; }
+.msg-bot .after a { font-weight: 600; text-decoration: none; }
+.msg-bot .after a:hover { text-decoration: underline; }
+.chat-empty { padding: 20px 0 6px; }
+.chat-empty .examples { margin-top: 8px; }
+.composer {
+  position: sticky; bottom: 0; z-index: 5; display: flex; margin-top: 22px;
+  background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 -10px 18px var(--paper);
+}
+.composer input { flex: 1; min-width: 0; border: 0; background: #fff; font: inherit; font-size: 1.05rem; padding: 0 16px; min-height: 56px; color: var(--ink); }
+.composer input:focus { outline: none; }
+.composer:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.composer .btn { border-radius: 0; min-height: 56px; padding: 0 20px; }
+.composer .btn[disabled] { background: var(--ink-3); border-color: var(--ink-3); cursor: default; }
+.mono-inline { font-family: var(--mono); font-size: .9em; }
+
+/* ---------- Run animation (one per message) ---------- */
+.run { width: 100%; max-width: 560px; margin-top: 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.run-stage { position: relative; padding: 8px 0 2px; }
+.run-dwg { width: 100%; height: auto; max-height: 172px; }
+.run-tag { position: absolute; right: 0; top: 6px; font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); background: var(--paper); padding: 2px 4px; }
+.run-tag:empty { display: none; }
+.run-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0 2px; font-size: .9rem; color: var(--ink-2); }
+.run-route b { font-family: var(--mono); font-weight: 500; font-size: .82rem; color: var(--ink); letter-spacing: .02em; }
+.run-status { display: flex; align-items: baseline; gap: 10px; padding: 6px 0 10px; min-height: 36px; }
+.run-step { font-family: var(--mono); font-size: .72rem; color: var(--ink-3); flex-shrink: 0; }
+.run-label { font-weight: 600; font-size: .95rem; }
+.run-time { margin-left: auto; font-family: var(--mono); font-size: .78rem; color: var(--ink-2); white-space: nowrap; }
+.run-status .btn-quiet { margin-left: auto; min-height: 36px; }
+.run.failed .run-label { color: #A3261B; }
+
+.run-dwg .d-line { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.run-dwg .d-faint { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+.run-dwg .d-fin { stroke: var(--ink); stroke-width: 1; }
+.run-dwg .d-wall { stroke: var(--line); stroke-width: 6; }
+.run-dwg .d-net { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.run-dwg .d-port { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; transition: fill .3s; }
+.run-dwg .d-router { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.run-dwg .d-route { fill: none; stroke: var(--line); stroke-width: 2; display: none; transition: stroke .3s, stroke-width .3s; }
+.run-dwg .d-route-main { display: inline; }
+.run-dwg .d-stub { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.run-dwg .d-model { fill: var(--paper); stroke: var(--ink-3); stroke-width: 1; display: none; transition: fill .3s, stroke .3s; }
+.run-dwg .d-model-main { display: inline; }
+.run-dwg .d-gpu { transition: fill .4s; fill: var(--paper); }
+.run-dwg .d-chip { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; transition: fill .4s; }
+.run-dwg .d-pipe { fill: none; stroke-width: 3; opacity: .28; stroke-linejoin: round; transition: opacity .4s; }
+.run-dwg .d-warm { stroke: var(--warm); }
+.run-dwg .d-cool { stroke: var(--cool); }
+.run-dwg .d-flow { fill: none; stroke-width: 3; stroke-dasharray: 10 14; opacity: 0; stroke-linejoin: round; transition: opacity .4s; }
+.run-dwg .d-warm-flow { stroke: var(--warm); }
+.run-dwg .d-cool-flow { stroke: var(--cool); }
+.run-dwg .d-pulse { fill: var(--ink); opacity: 0; }
+.run-dwg image:not([href]) { display: none; }
+.run-dwg.has-pc-render .d-pc > *:not(.d-route):not(.d-model):not(.d-router):not(.d-stub):not(.d-port) { opacity: 0; }
+.run-dwg.has-rad-render .d-rad { display: none; }
+
+/* states */
+.run[data-port="on"] .d-port { fill: var(--ink); }
+.run[data-route-on="true"] .d-route.chosen { stroke: var(--ink); stroke-width: 3; }
+.run[data-route-on="true"] .d-model.chosen { fill: var(--ink); stroke: var(--ink); }
+.run[data-route-on="true"] .d-route:not(.chosen) { stroke: var(--line); }
+.run.forked .d-route-up, .run.forked .d-route-down, .run.forked .d-model-up, .run.forked .d-model-down { display: inline; }
+.run.forked .d-route-main, .run.forked .d-model-main, .run.forked .d-stub { display: none; }
+.run[data-gpu="on"] .d-chip { fill: var(--warm); }
+.run[data-gpu="on"] .d-pipe { opacity: .55; }
+.run[data-gpu="on"] .d-flow { opacity: 1; animation: flow 1.1s linear infinite; }
+.run[data-gpu="on"] .d-cool-flow { animation-duration: 1.4s; }
+.run[data-gpu="waiting"] .d-chip { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+@keyframes breathe { 50% { fill: var(--paper-2); } }
+.run.thinking .d-chip { animation: breathe-warm 1.8s ease-in-out infinite; }
+@keyframes breathe-warm { 0%, 100% { fill: var(--warm); } 50% { fill: #E89A73; } }
+
+/* collapsed details */
+.run-details { width: 100%; max-width: 560px; margin-top: 8px; font-size: .88rem; color: var(--ink-2); text-align: right; }
+.run-details summary { cursor: pointer; color: var(--green); font-weight: 600; list-style: none; display: inline; }
+.run-details summary::-webkit-details-marker { display: none; }
+.run-details summary:hover { text-decoration: underline; }
+.run-details summary .meta { color: var(--ink-3); font-weight: 400; font-family: var(--mono); font-size: .78rem; margin-left: 6px; }
+.run-details dl { text-align: left; margin: 10px 0 0; border-top: 1px solid var(--line); }
+.run-details dl div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.run-details dt { font-family: var(--mono); font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
+.run-details dd { margin: 0; color: var(--ink); }
+
+@media (max-width: 640px) {
+  .bubble-user { max-width: 92%; }
+  .run-dwg { max-height: 104px; }
+  .run-status { padding-bottom: 8px; }
+  .run-details dl div { grid-template-columns: 96px 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-dwg .d-flow { animation: none !important; stroke-dasharray: none; }
+  .run-dwg .d-chip { animation: none !important; }
+  .run-dwg * { transition: none !important; }
+}
+.run-dwg .d-mtext { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-anchor: middle; fill: var(--ink-3); display: none; }
+.run.forked .d-mtext { display: inline; }
+.run.forked .d-gpu-link { display: none; }
+.run[data-route-on="true"] .d-model.chosen + .d-mtext { fill: var(--paper); }

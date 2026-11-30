@@ -18,7 +18,8 @@ The site follows one question through four places we cut energy, then turns it i
 | `servers.html` | Busy vs idle vs asleep power + SMART system | Next: Cooling |
 | `cooling.html` | Cooling assembly with tappable parts, water and heat reuse | Next: Policy |
 | `policy.html` | Five asks with evidence → petition → full proposal | Sign the petition |
-| `demo.html` | One question box | Ask |
+| `demo.html` | Chat with a per-message run animation | Send |
+| `experiment.html` | Research question + three-strategy table | Open the model demo |
 
 `energy.html`, `water.html` and `petition.html` redirect to their new homes.
 
@@ -31,10 +32,13 @@ The 3D viewer ([`<model-viewer>`](https://modelviewer.dev/) 3.5.0) only loads wh
 
 ## Connecting the RTX 3080
 
-Set `endpoint` in `js/demo-config.js`. The file documents the request and response shape, including
-the telemetry fields shown under **What did this run use?** To show a recorded example while the
-model is offline, copy `data/recorded-run.example.json` to `data/recorded-run.json` and fill it only
-with values from a real logged run.
+The chat page (`demo.html`) animates each message's trip to the PC and back, one run per message,
+and keeps chat history for follow-ups. Settings are in `js/demo-config.js`. To connect it, run the
+bridge described in [`medical-marvels-green-ai/server/README.md`](medical-marvels-green-ai/server/README.md)
+and set `endpoint`. Until then the page says the PC is offline and offers Retry.
+
+`experiment.html` shows the research question and fills its table only from `data/experiment.json`
+with `"measured": true` (format in `js/experiment.js`).
 
 ## Design rules
 
