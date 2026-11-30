@@ -21,7 +21,7 @@ tested on CPU with stand-ins:
 | Ollama client and benchmark (fresh chats, `think` field, identical options, timing, flags, no reasoning text saved) | A fake Ollama server that streams like the real one: thinking chunks, inline `<think>` tags split across chunks, truncation, errors | Real Ollama or Qwen3 behaviour, real timings |
 | GPU energy | A fake `nvidia-smi` power stream; the "unavailable" label | **The NVML energy counter on a real RTX 3080**. Watt-hours have never been measured. |
 | Qwen3 chat formatting for training | A tiny random Qwen3-architecture model with a template that mimics Qwen3's thinking switch. On the PC, `check_qwen3_template()` checks the **real** template and stops if it doesn't match. | The real Qwen3 template, until your first run |
-| Fine-tuner | 2 CPU training steps on the tiny model in Qwen3 non-thinking format | **4-bit QLoRA (bitsandbytes), paged 8-bit AdamW, GPU memory use, the 8B model**. None of these ran. |
+| Fine-tuner | 2 CPU training steps on the tiny model in Qwen3 non-thinking format. The 4-bit preparation was tested on CPU with a stand-in 4-bit parameter and with real Qwen3-8B shapes on the meta device. | **4-bit QLoRA (bitsandbytes), paged 8-bit AdamW, GPU memory use, the 8B model**. None of these ran. |
 | Router | Fitting, leave-one-out validation, refusal to fit on the baseline set, decision reasons; synthetic results | Results on real Qwen3 answers |
 | Ollama export | Modelfile generation (only FROM replaced; template kept); refusal to overwrite `qwen3:8b`; dry run | Merge, GGUF conversion, quantization, `ollama create` |
 
@@ -218,8 +218,15 @@ git clone https://github.com/abachaa/MedQuAD external/MedQuAD
 python scripts/prepare_medquad.py --config configs/finetune_qwen3_8b_qlora.json
 ```
 
-Measure real GPU memory before claiming the model fits. The probe trains a few steps on the
-longest examples, then reports peak memory and headroom:
+Measure real GPU memory before claiming the model fits. The probe runs 3 complete optimizer
+steps (16 accumulation micro-batches each, plus the paged 8-bit AdamW step) on the longest
+examples. It prints VRAM after each stage and checks that:
+- only LoRA adapters are trainable, in FP32;
+- the base is frozen;
+- the embedding and output head stay in BF16;
+- every adapter gets finite, nonzero gradients.
+
+It exits with code 1 if any check fails. Results go to `runs/memory_probe/memory_probe.json`.
 
 ```bash
 python scripts/gpu_memory_probe.py --config configs/finetune_qwen3_8b_qlora.json

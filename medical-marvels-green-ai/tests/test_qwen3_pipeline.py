@@ -240,6 +240,8 @@ def test_qwen3_template_check_and_smoke_training(tmp_path, cfg, baseline_file):
     assert s["per_device_batch_size"] == 1 and s["gradient_checkpointing"] is True
     assert s["qlora_4bit"] is False  # 4-bit needs CUDA + bitsandbytes: NOT exercised on CPU
     assert (tmp_path / "run" / "adapter" / "adapter_config.json").exists()
+    assert s["lora_check"]["trainable_tensors"] == 2 * 2 * 7 and s["lora_check"]["base_frozen"]
+    assert s["gradient_checks"]["all_ok"] and s["gradient_checks"]["optimizer_steps_checked"] == 2
 
 
 def test_report_lists_thinking_that_cost_more_and_was_wrong():

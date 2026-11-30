@@ -67,7 +67,7 @@ QWEN3_LIKE_TEMPLATE = (
 )
 
 
-def build_tiny_model(out: Path, arch: str = "qwen2") -> Path:
+def build_tiny_model(out: Path, arch: str = "qwen2", tie: bool = True) -> Path:
     from tokenizers import Tokenizer, models, pre_tokenizers, trainers
     from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM, Qwen3Config, Qwen3ForCausalLM
 
@@ -92,7 +92,7 @@ def build_tiny_model(out: Path, arch: str = "qwen2") -> Path:
     extra = {"head_dim": 8} if arch == "qwen3" else {}
     cfg = Cfg(vocab_size=len(hf_tok), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
               num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=1024,
-              eos_token_id=hf_tok.eos_token_id, pad_token_id=hf_tok.pad_token_id, tie_word_embeddings=True, **extra)
+              eos_token_id=hf_tok.eos_token_id, pad_token_id=hf_tok.pad_token_id, tie_word_embeddings=tie, **extra)
     import torch
 
     torch.manual_seed(0)

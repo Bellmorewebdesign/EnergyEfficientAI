@@ -1,5 +1,5 @@
 {
-  "_comment": "4-bit QLoRA of Qwen/Qwen3-8B on MedQuAD for ONE RTX 3080 (10 GB). Batch size 1 + gradient checkpointing + paged 8-bit AdamW. Whether it fits is NOT assumed: run scripts/gpu_memory_probe.py first; it reports the measured peak. Rough pre-probe estimate only: ~6 GB 4-bit weights (embeddings/lm_head stay 16-bit) + ~0.3 GB LoRA/optimizer + activations/logits for <=512 tokens + CUDA context => roughly 7.5-9 GB, i.e. tight. Ollama must not hold the GPU while training.",
+  "_comment": "4-bit QLoRA of Qwen/Qwen3-8B on MedQuAD for ONE RTX 3080 (10 GB). Batch size 1 + gradient checkpointing + paged 8-bit AdamW. Preparation uses medipredict/finetune/qlora.py, NOT peft.prepare_model_for_kbit_training (which upcast the 2 x 1.16 GiB bf16 embedding/output head to 2 x 2.32 GiB fp32 and ran out of memory on the 3080). Fit is measured, not assumed: run scripts/gpu_memory_probe.py. Ollama must not hold the GPU while training.",
   "output_dir": "runs/qwen3-8b-medquad-qlora",
   "merged_model_dir": "models/medipredict-qwen3-8b-merged",
 

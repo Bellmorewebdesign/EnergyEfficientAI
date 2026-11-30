@@ -1,8 +1,8 @@
 """LoRA / QLoRA fine-tuning of one open-weight causal LM on prepared MedQuAD data.
 
 Designed for a single consumer GPU (default target: RTX 3080, 10 GB):
-  * bf16 LoRA on Qwen2.5-0.5B/1.5B-Instruct fits comfortably with gradient
-    checkpointing; optional QLoRA (4-bit base) for larger models.
+  * bf16 LoRA on small models; 4-bit QLoRA for 8B via medipredict.finetune.qlora (NOT
+    peft.prepare_model_for_kbit_training, which would upcast the 8B embeddings to fp32).
   * Loss is computed on the answer tokens only (prompt tokens masked).
   * Prompts are built with medipredict.prompting — identical to inference.
   * Training energy is recorded with the same Meter backends as inference
@@ -197,7 +197,9 @@ def summarize_training_energy(final: dict, meter: Meter) -> dict:
 # --------------------------------------------------------------------------- main entry
 def train(ft: dict, measurement_cfg: dict) -> dict:
     import torch
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import LoraConfig, get_peft_model
+
+    from .qlora import enable_checkpointing, make_probe_callback, prepare_4bit_for_lora, verify_lora_setup, vram_snapshot
     from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, set_seed
 
     m, d, t, lcfg = ft["model"], ft["data"], ft["training"], ft["lora"]
@@ -226,29 +228,43 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
                                "Stop other GPU users first, e.g. `ollama stop qwen3:8b`.")
         torch.cuda.reset_peak_memory_stats()
 
-    load_kwargs = {"local_files_only": local_only_files}
-    if m.get("qlora_4bit") and cuda:
+    qlora = bool(m.get("qlora_4bit") and cuda)
+    # dtype for every frozen non-4-bit weight (embeddings, output head); stated explicitly so
+    # they can never load as fp32 by default.
+    keep_dtype = torch.bfloat16 if bf16 else (torch.float16 if cuda else torch.float32)
+    load_kwargs = {"local_files_only": local_only_files, "dtype": keep_dtype}
+    if qlora:
         from transformers import BitsAndBytesConfig
 
         load_kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
             bnb_4bit_compute_dtype=torch.bfloat16 if bf16 else torch.float16)
         load_kwargs["device_map"] = {"": 0}
-    else:
-        load_kwargs["dtype"] = torch.bfloat16 if bf16 else torch.float32
     model = AutoModelForCausalLM.from_pretrained(base_ref, **load_kwargs)
+    vram_stages = [vram_snapshot("after_load")]
     gc_kwargs = {"use_reentrant": False}
-    if m.get("qlora_4bit") and cuda:
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=t.get("gradient_checkpointing", True),
-                                                gradient_checkpointing_kwargs=gc_kwargs)
-    elif t.get("gradient_checkpointing", True):
-        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs=gc_kwargs)
-        model.enable_input_require_grads()
-    model.config.use_cache = False
+    use_gc = bool(t.get("gradient_checkpointing", True))
+    prep_report = None
+    if qlora:
+        # NOT peft.prepare_model_for_kbit_training: it would copy the 622M-parameter embedding
+        # and output head to fp32 (2.32 GiB each). See medipredict/finetune/qlora.py.
+        prep_report = prepare_4bit_for_lora(model, keep_dtype, gradient_checkpointing=use_gc, gc_kwargs=gc_kwargs)
+    else:
+        for p_ in model.parameters():
+            p_.requires_grad = False
+        if use_gc:
+            enable_checkpointing(model, gc_kwargs)
+            model.enable_input_require_grads()
+        model.config.use_cache = False
+    vram_stages.append(vram_snapshot("after_prepare"))
 
     model = get_peft_model(model, LoraConfig(
         task_type="CAUSAL_LM", r=int(lcfg["r"]), lora_alpha=int(lcfg["alpha"]),
-        lora_dropout=float(lcfg["dropout"]), target_modules=lcfg["target_modules"], bias="none"))
+        lora_dropout=float(lcfg["dropout"]), target_modules=lcfg["target_modules"], bias="none"),
+        autocast_adapter_dtype=True)  # adapters in fp32
+    lora_check = verify_lora_setup(model, lcfg["target_modules"], keep_dtype,
+                                   n_layers=getattr(model.config, "num_hidden_layers", None))
+    vram_stages.append(vram_snapshot("after_lora"))
     trainable, total = model.get_nb_trainable_parameters()
 
     max_len = int(t["max_seq_len"])
@@ -298,11 +314,12 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     )
     meter = Meter(measurement_cfg)
     energy_log: list = []
+    probe: dict = {}
     trainer = Trainer(
         model=model, args=args,
         train_dataset=_ListDataset(train_items), eval_dataset=_ListDataset(val_items),
         data_collator=PadCollator(tokenizer.pad_token_id),
-        callbacks=[make_energy_callback(meter, energy_log)],
+        callbacks=[make_energy_callback(meter, energy_log), make_probe_callback(probe)],
     )
     with local_only(True):
         result = trainer.train()
@@ -317,6 +334,8 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     tokenizer.save_pretrained(str(adapter_dir))
 
     final = next(e for e in reversed(energy_log) if e.get("final"))
+    grads = probe.get("gradients", [])
+    bad_grads = [g for g in grads if not g["ok"]]
     summary = {
         "base_model": m["base_model"],
         "adapter_dir": str(adapter_dir),
@@ -329,7 +348,11 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
         "format": d.get("format", "budget_hint"), "chat_template_check": template_check,
         "vram_before_load": vram_before, "peak_vram_during_training": peak,
         "per_device_batch_size": int(t["per_device_batch_size"]), "max_seq_len": max_len,
-        "gradient_checkpointing": bool(t.get("gradient_checkpointing", True)), "optim": args.optim,
+        "gradient_checkpointing": use_gc, "optim": args.optim,
+        "kbit_preparation": prep_report, "lora_check": lora_check,
+        "vram_stages": vram_stages + probe.get("memory", []),
+        "gradient_checks": {"optimizer_steps_checked": len(grads), "all_ok": bool(grads) and not bad_grads,
+                            "first": grads[:3], "last": grads[-1] if grads else None, "failures": bad_grads[:5]},
         "train_metrics": result.metrics, "eval_metrics": eval_metrics,
         "training_energy": summarize_training_energy(final, meter),
         "measurement_capabilities": meter.capabilities(),
