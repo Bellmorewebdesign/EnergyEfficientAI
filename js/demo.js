@@ -1,6 +1,7 @@
-// MediPredict-AI chat: every message gets its own run, which animates the trip to our
-// RTX 3080 PC and back. A stage only advances when the backend confirms it; anything the
-// backend can't confirm is labeled as an illustration.
+// MediPredict Lab chat. Each message gets its own run: the request travels to the PC,
+// the backend's chosen reasoning mode is highlighted, the GPU lights up while it works,
+// and the answer streams back. Stages advance only on backend events. Metrics the
+// backend doesn't send are hidden.
 (function () {
   "use strict";
   var cfg = window.DEMO_CONFIG || {};
@@ -14,23 +15,22 @@
   var tpl = document.getElementById("run-template");
   var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
-  // Natural pace for each stage (ms). Total is about five seconds.
+  // Natural pace for each stage (ms), about five seconds in total.
   var STAGES = ["sent", "received", "route", "gpu", "return"];
   var MIN = { sent: 900, received: 600, route: 1400, gpu: 1300, "return": 900 };
   var LABEL = {
     sent: "Sending your question",
     received: "Received by our PC",
     queued: "Waiting for the GPU",
-    route: "Choosing a route",
-    gpu: "GPU writing the answer",
+    route: "Choosing a reasoning mode",
+    gpu: "GPU processing your question",
     "return": "Answer on its way back"
   };
-  var MODE_NAME = { standard: "Standard", quick: "Quick answer", thinking: "Thinking" };
+  var MODE_NAME = { quick: "Quick answer", thinking: "Thinking", standard: "Standard" };
 
-  var history = [];      // completed turns only: {role, content}
+  var history = [];      // completed turns only
   var busy = false;
   var latestRun = null;
-  var runCount = 0;
 
   setConn(cfg.endpoint ? "idle" : "offline");
 
@@ -43,7 +43,7 @@
     var text = input.value.trim();
     if (!text || busy) return;
     input.value = "";
-    startConversationTurn(text);
+    newTurn(text);
   });
 
   clearBtn.addEventListener("click", function () {
@@ -59,7 +59,7 @@
   function setConn(state) {
     conn.classList.toggle("on", state === "online");
     conn.textContent = state === "online" ? "Our RTX 3080 is online"
-      : state === "offline" ? "Our PC is offline" : "Our RTX 3080 PC";
+      : state === "offline" ? "Our RTX 3080 is offline" : "Our RTX 3080 PC";
   }
 
   function setBusy(b) {
@@ -79,11 +79,10 @@
     return window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
   }
 
-  function startConversationTurn(text) {
+  function newTurn(text) {
     empty.hidden = true;
     clearBtn.hidden = false;
     if (latestRun && latestRun.state === "failed") latestRun.dropRetry();
-
     var userLi = el("li", "msg msg-user");
     userLi.appendChild(el("div", "bubble-user", text));
     var botLi = el("li", "msg msg-bot");
@@ -91,7 +90,6 @@
     botLi.appendChild(botText);
     thread.appendChild(userLi);
     thread.appendChild(botLi);
-
     var run = new Run(text, userLi, botLi, botText);
     latestRun = run;
     run.start();
@@ -100,7 +98,6 @@
 
   // ---------------------------------------------------------------------------
   function Run(text, userLi, botLi, botText) {
-    this.id = ++runCount;
     this.text = text;
     this.userLi = userLi;
     this.botLi = botLi;
@@ -110,13 +107,11 @@
 
   Run.prototype.start = function () {
     var self = this;
-    this.attempt += 1;
-    var attempt = this.attempt;
+    var attempt = ++this.attempt;
     if (this.root) this.root.remove();
-    if (this.details) { this.details.remove(); this.details = null; }
+    var old = this.botLi.querySelector(".after");
+    if (old) old.remove();
     this.botText.textContent = "";
-    var after = this.botLi.querySelector(".after");
-    if (after) after.remove();
 
     this.root = tpl.content.firstElementChild.cloneNode(true);
     this.userLi.appendChild(this.root);
@@ -127,19 +122,19 @@
     this.stepEl = this.root.querySelector("[data-step]");
     this.timeEl = this.root.querySelector("[data-time]");
     this.routeEl = this.root.querySelector("[data-route]");
-    this.tagEl = this.root.querySelector("[data-tag]");
-    this.applyRenders();
+    if (cfg.renders && cfg.renders.pc) {
+      this.svg.querySelector(".d-pc-render").setAttribute("href", cfg.renders.pc);
+      this.svg.classList.add("has-pc-render");
+    }
 
     this.state = "running";
-    this.ev = {};            // confirmed backend events
-    this.confirmed = [];     // names, in order, for run details
-    this.telemetry = null;
+    this.ev = {};
+    this.samples = [];        // {t, power, temp} in seconds from request start
+    this.idle = [];           // samples before the request, model loaded
+    this.shared = false;      // several requests on the GPU at once
     this.answer = "";
     this.t0 = performance.now();
-    this.stage = -1;
     this.tween = null;
-    this.coolingTag = cfg.coolingInstalled ? "" : "Proposed cooling design";
-    this.tagEl.textContent = "Illustration" + (this.coolingTag ? " · " + this.coolingTag : "");
     setBusy(true);
 
     this.enter(0);
@@ -152,9 +147,7 @@
     this.raf = requestAnimationFrame(loop);
   };
 
-  Run.prototype.alive = function (attempt) {
-    return attempt === this.attempt && this.state === "running";
-  };
+  Run.prototype.alive = function (attempt) { return attempt === this.attempt && this.state === "running"; };
 
   Run.prototype.cancel = function () {
     this.state = "cancelled";
@@ -162,48 +155,33 @@
     cancelAnimationFrame(this.raf);
   };
 
-  Run.prototype.applyRenders = function () {
-    var r = cfg.renders || {};
-    if (r.pc) { this.svg.querySelector(".d-pc-render").setAttribute("href", r.pc); this.svg.classList.add("has-pc-render"); }
-    if (r.radiator) { this.svg.querySelector(".d-rad-render").setAttribute("href", r.radiator); this.svg.classList.add("has-rad-render"); }
-  };
-
-  Run.prototype.confirm = function (name) {
-    if (this.confirmed.indexOf(name) === -1) this.confirmed.push(name);
-  };
-
   // ---- backend ---------------------------------------------------------------
   Run.prototype.request = function (attempt) {
     var self = this;
     if (!cfg.endpoint) {
-      setTimeout(function () {
-        if (self.alive(attempt)) self.fail("Our PC isn't connected right now.");
-      }, MIN.sent + 300);
+      setTimeout(function () { if (self.alive(attempt)) self.fail("Our RTX 3080 isn't connected right now."); }, MIN.sent + 300);
       return;
     }
     var msgs = history.slice(-(cfg.historyLimit || 12)).concat([{ role: "user", content: this.text }]);
     var body = cfg.protocol === "ollama"
       ? { model: cfg.model, stream: true, messages: (cfg.system ? [{ role: "system", content: cfg.system }] : []).concat(msgs) }
       : { messages: msgs };
-
     this.ctrl = new AbortController();
-    var connectTimer = setTimeout(function () { self.ctrl.abort(); }, cfg.connectTimeoutMs || 20000);
-
+    var timer = setTimeout(function () { self.ctrl.abort(); }, cfg.connectTimeoutMs || 20000);
     fetch(cfg.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: this.ctrl.signal
     }).then(function (res) {
-      clearTimeout(connectTimer);
+      clearTimeout(timer);
       if (!self.alive(attempt)) return;
       if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
       if (cfg.protocol === "ollama") self.onEvent({ type: "ack" }, attempt);
       return self.readStream(res.body, attempt);
-    }).catch(function (err) {
-      clearTimeout(connectTimer);
-      if (!self.alive(attempt)) return;
-      self.fail(self.answer ? "The answer stopped early." : "Couldn't reach our PC.");
+    }).catch(function () {
+      clearTimeout(timer);
+      if (self.alive(attempt)) self.fail(self.answer ? "The answer stopped early." : "Couldn't reach our RTX 3080.");
     });
   };
 
@@ -237,57 +215,55 @@
     else this.onEvent(msg, attempt);
   };
 
-  // Map Ollama's /api/chat stream onto our events. Only what Ollama reports is confirmed.
+  // Ollama reports the model, the text and final timings, but not a reasoning mode.
   Run.prototype.fromOllama = function (m, attempt) {
-    if (m.error) return this.onEvent({ type: "error", message: m.error }, attempt);
-    if (!this.ev.route && m.model) {
-      this.onEvent({ type: "route", model: m.model, mode: "standard", options: ["standard"], reason: null, reasonFromPage: true, confirmAs: "model name" }, attempt);
-    }
+    if (m.error) return this.onEvent({ type: "error" }, attempt);
+    if (!this.ev.route && m.model) this.onEvent({ type: "route", model: m.model }, attempt);
     var t = m.message && m.message.content;
-    if (t) {
-      if (!this.ev.start) this.onEvent({ type: "start" }, attempt);
-      this.onEvent({ type: "token", text: t }, attempt);
-    }
+    if (t) this.onEvent({ type: "token", text: t }, attempt);
     if (m.done) {
-      var tokens = m.eval_count || null;
-      var gen = m.eval_duration ? m.eval_duration / 1e9 : null;
-      this.onEvent({ type: "done", tokens: tokens, gen_s: gen, elapsed_s: m.total_duration ? m.total_duration / 1e9 : null }, attempt);
+      this.onEvent({ type: "done", tokens: m.eval_count || null, gen_s: m.eval_duration ? m.eval_duration / 1e9 : null }, attempt);
     }
   };
+
+  Run.prototype.now = function () { return (performance.now() - this.t0) / 1000; };
 
   Run.prototype.onEvent = function (e, attempt) {
     if (!this.alive(attempt)) return;
     switch (e.type) {
-      case "ack": this.ev.ack = true; this.confirm("received"); setConn("online"); break;
-      case "queued": this.ev.queued = e.position || true; this.confirm("queued"); break;
-      case "route": this.ev.queued = false; this.ev.route = e; this.confirm(e.confirmAs || "route chosen"); break;
-      case "start": this.ev.queued = false; this.ev.start = true; this.confirm("generation started"); break;
+      case "ack": this.ev.ack = true; setConn("online"); break;
+      case "queued": this.ev.queued = true; break;
+      case "route": this.ev.queued = false; this.ev.route = e; break;
+      case "start": this.ev.queued = false; this.ev.start = true; break;
       case "token":
-        if (!this.ev.start) { this.ev.start = true; this.confirm("generation started"); }
+        this.ev.start = true;
         this.answer += e.text || "";
         var stick = nearBottom();
         this.botText.textContent = this.answer;
         if (stick) window.scrollTo(0, document.body.scrollHeight);
         break;
+      case "idle":     // optional: readings from before the request, model loaded
+        (e.samples || []).forEach(function (s) {
+          this.idle.push({ t: s.t_s, power: s.power_w, temp: s.gpu_temp_c });
+        }, this);
+        break;
       case "telemetry":
-        this.telemetry = this.telemetry || { samples: 0, peak: null };
-        this.telemetry.temp = e.gpu_temp_c; this.telemetry.power = e.power_w; this.telemetry.util = e.util_pct;
-        if (e.gpu_temp_c != null) this.telemetry.peak = Math.max(this.telemetry.peak || 0, e.gpu_temp_c);
-        this.telemetry.samples++;
-        this.confirm("GPU readings");
-        this.tagEl.textContent = this.coolingTag || "Live GPU readings";
+        this.samples.push({ t: e.t_s != null ? e.t_s : this.now(), power: e.power_w, temp: e.gpu_temp_c });
+        if (e.active_requests > 1) this.shared = true;
         break;
       case "done":
-        this.ev.done = e; this.confirm("answer finished");
-        if (!this.ev.ack) { this.ev.ack = true; }
-        if (!this.ev.route) { this.ev.route = { model: cfg.model, mode: "standard", options: ["standard"], reasonFromPage: true }; }
+        this.ev.done = e;
+        this.ev.ack = true;
+        if (!this.ev.route) this.ev.route = { model: cfg.model };
         this.ev.start = true;
+        this.tEnd = this.now();
+        if (e.active_requests_max > 1) this.shared = true;
         history.push({ role: "user", content: this.text });
         history.push({ role: "assistant", content: this.answer });
         setBusy(false);
         break;
       case "error":
-        this.fail(e.message ? "Our PC reported a problem." : "Couldn't reach our PC.");
+        this.fail("Our RTX 3080 reported a problem.");
         break;
     }
   };
@@ -307,34 +283,26 @@
     var now = performance.now();
     var inStage = now - this.stageT0;
     var name = STAGES[this.stage];
-
     if (this.tween) this.stepTween(now);
-
-    if (name === "received") {
-      this.setLabel(this.ev.queued ? LABEL.queued : LABEL.received);
-      this.root.setAttribute("data-gpu", this.ev.queued ? "waiting" : "");
-    }
-
+    if (name === "received") this.setLabel(this.ev.queued ? LABEL.queued : LABEL.received);
     if (inStage >= MIN[name]) {
       if (this.stage === STAGES.length - 1) return this.finish();
       if (this.gateOpen(this.stage + 1)) this.enter(this.stage + 1);
     }
-
-    // Elapsed time and live readings. Long runs keep subtle motion at the GPU.
-    var total = (now - this.t0) / 1000;
     var parts = [];
-    if (name === "gpu" && this.telemetry) {
-      if (this.telemetry.temp != null) parts.push(Math.round(this.telemetry.temp) + " °C");
-      if (this.telemetry.power != null) parts.push(Math.round(this.telemetry.power) + " W");
+    var last = this.samples[this.samples.length - 1];
+    if (name === "gpu" && last) {
+      if (last.temp != null) parts.push(Math.round(last.temp) + " °C");
+      if (last.power != null) parts.push(Math.round(last.power) + " W");
+      if (this.shared) parts.push("whole GPU");
     }
+    var total = (now - this.t0) / 1000;
     if (total > 3 && name !== "return") parts.push(total.toFixed(1) + " s");
     this.timeEl.textContent = parts.join(" · ");
     this.root.classList.toggle("thinking", name === "gpu" && inStage > 2500);
   };
 
-  Run.prototype.setLabel = function (t) {
-    if (this.labelEl.textContent !== t) this.labelEl.textContent = t;
-  };
+  Run.prototype.setLabel = function (t) { if (this.labelEl.textContent !== t) this.labelEl.textContent = t; };
 
   Run.prototype.enter = function (i) {
     this.stage = i;
@@ -347,7 +315,6 @@
       this.moveAlong(this.net, 0, 1, MIN.sent);
     } else if (name === "received") {
       r.setAttribute("data-port", "on");
-      this.setLabel(this.ev.queued ? LABEL.queued : LABEL.received);
     } else if (name === "route") {
       this.showRoute(this.ev.route);
     } else if (name === "gpu") {
@@ -356,45 +323,43 @@
       this.setLabel(LABEL.gpu);
     } else if (name === "return") {
       r.setAttribute("data-gpu", "");
-      r.setAttribute("data-port", "on");
       this.setLabel(LABEL["return"]);
       this.moveAlong(this.net, 1, 0, MIN["return"]);
     }
   };
 
   Run.prototype.showRoute = function (route) {
-    var opts = (route.options && route.options.length) ? route.options : [route.mode || "standard"];
+    var opts = route.options || [];
     var forked = opts.length > 1;
+    var hasMode = !!route.mode;
     this.root.classList.toggle("forked", forked);
-    var key = "main";
-    if (forked) key = opts.indexOf(route.mode) === 0 ? "up" : "down";
+    var key = forked ? (opts.indexOf(route.mode) === 0 ? "up" : "down") : "main";
     var path = this.svg.querySelector(".d-route-" + key);
     path.classList.add("chosen");
     this.svg.querySelector(".d-model-" + key).classList.add("chosen");
+    var mainText = this.svg.querySelector(".d-mtext-main");
+    mainText.textContent = (hasMode ? (MODE_NAME[route.mode] || route.mode) : (route.model || "")).toUpperCase().slice(0, 14);
     this.root.setAttribute("data-route-on", "true");
     this.moveAlong(path, 0, 1, 700);
 
-    var mode = MODE_NAME[route.mode] || route.mode || "Standard";
-    var reason = route.reason || (opts.length <= 1 ? "Only route set up so far." : "");
-    this.setLabel("Route: " + mode);
+    var modeName = hasMode ? (MODE_NAME[route.mode] || route.mode) : null;
+    this.setLabel(modeName ? "Mode: " + modeName : "Model selected");
     this.routeEl.hidden = false;
     this.routeEl.innerHTML = "";
-    this.routeEl.appendChild(el("b", null, route.model || cfg.model || "model"));
-    this.routeEl.appendChild(el("span", null, reason));
+    this.routeEl.appendChild(el("b", null, route.model || cfg.model || ""));
+    if (route.reason) this.routeEl.appendChild(el("span", null, route.reason));
   };
 
-  // Move the pulse along a path from fraction a to b.
   Run.prototype.moveAlong = function (path, a, b, ms) {
     var len = path.getTotalLength();
+    this.pulse.style.opacity = 1;
     if (motionQuery.matches) {
       var p = path.getPointAtLength(len * b);
       this.pulse.setAttribute("cx", p.x); this.pulse.setAttribute("cy", p.y);
-      this.pulse.style.opacity = 1;
       this.tween = null;
       return;
     }
     this.tween = { path: path, len: len, a: a, b: b, t0: performance.now(), ms: ms * 0.85 };
-    this.pulse.style.opacity = 1;
   };
 
   Run.prototype.stepTween = function (now) {
@@ -405,9 +370,9 @@
     this.pulse.setAttribute("cx", p.x); this.pulse.setAttribute("cy", p.y);
     if (k >= 1) {
       this.tween = null;
-      // waiting at the port for the backend: blink gently
-      if (STAGES[this.stage] === "sent" || STAGES[this.stage] === "received") this.pulse.style.opacity = .55;
-      if (STAGES[this.stage] === "return") this.pulse.style.opacity = 0;
+      var name = STAGES[this.stage];
+      if (name === "sent" || name === "received") this.pulse.style.opacity = .55;
+      if (name === "return") this.pulse.style.opacity = 0;
     }
   };
 
@@ -415,53 +380,94 @@
   Run.prototype.finish = function () {
     this.state = "done";
     cancelAnimationFrame(this.raf);
+    this.root.remove();
+    this.root = null;
+
     var d = this.ev.done || {};
     var route = this.ev.route || {};
-    var clientS = (performance.now() - this.t0) / 1000;
-    var mode = MODE_NAME[route.mode] || route.mode || "Standard";
-    var opts = route.options || ["standard"];
-    var elapsed = d.elapsed_s != null ? d.elapsed_s : clientS;
+    var modeName = route.mode ? (MODE_NAME[route.mode] || route.mode) : null;
+    var elapsed = d.elapsed_s != null ? d.elapsed_s : (this.tEnd || this.now());
 
+    var after = el("div", "after");
     var det = el("details", "run-details");
     var sum = el("summary", null, "View run details");
-    sum.appendChild(el("span", "meta", (route.model || cfg.model) + " · " + mode + " · " + elapsed.toFixed(1) + " s"));
+    sum.appendChild(el("span", "meta", [route.model || cfg.model, modeName, elapsed.toFixed(1) + " s"].filter(Boolean).join(" · ")));
     det.appendChild(sum);
+
+    var body = el("div", "run-body");
+    if (this.samples.length >= 2) body.appendChild(this.graph());
     var dl = el("dl");
     function row(k, v) { var w = el("div"); w.appendChild(el("dt", null, k)); w.appendChild(el("dd", null, v)); dl.appendChild(w); }
     row("Model", route.model || cfg.model);
-    row("Mode", mode + (opts.length <= 1 ? " (the only route set up so far)" : ""));
-    var reason = route.reason || (opts.length <= 1 ? "Only one route is set up, so every question uses it." : "Not reported.");
-    row("Why", reason + (route.reasonFromPage ? " (explained by this page; our PC didn't send a reason)" : ""));
-    var time = elapsed.toFixed(1) + " s total";
-    if (d.tokens) time += " · " + d.tokens + " tokens";
-    if (d.tokens && d.gen_s) time += " · " + (d.tokens / d.gen_s).toFixed(0) + " tokens/s";
-    row("Time", time);
-    if (this.telemetry) {
-      var g = [];
-      if (d.gpu_temp_peak_c != null || this.telemetry.peak != null) g.push("peak " + Math.round(d.gpu_temp_peak_c != null ? d.gpu_temp_peak_c : this.telemetry.peak) + " °C");
-      if (d.power_avg_w != null) g.push("avg " + Math.round(d.power_avg_w) + " W");
-      if (d.energy_wh != null) g.push(d.energy_wh.toFixed(3) + " Wh" + (d.energy_method ? " (" + d.energy_method + ")" : ""));
-      row("GPU", g.join(" · ") || "Readings received");
-    } else {
-      row("GPU", "Our PC didn't send GPU readings for this run.");
-    }
-    row("Confirmed", this.confirmed.length ? "Our PC reported: " + this.confirmed.join(", ") + "." : "Nothing confirmed.");
-    var illus = ["the cooling loop (proposed design" + (cfg.coolingInstalled ? "" : ", not installed yet") + ")"];
-    if (!this.telemetry) illus.unshift("GPU heat");
-    if (this.confirmed.indexOf("queued") === -1 && cfg.protocol === "ollama") illus.unshift("queue status");
-    row("Illustrated", illus.join(", ") + ".");
-    det.appendChild(dl);
-
-    this.root.remove();
-    this.root = null;
-    this.details = det;
-    this.userLi.appendChild(det);
-
-    var after = el("div", "after");
-    var a = el("a", null, "See our experiment →");
-    a.href = cfg.experimentUrl || "experiment.html";
-    after.appendChild(a);
+    if (modeName) row("Reasoning mode", modeName);
+    if (route.reason) row("Why this mode", route.reason);
+    row("Response time", elapsed.toFixed(1) + " s");
+    if (d.tokens) row("Tokens", d.tokens + (d.gen_s ? " · " + Math.round(d.tokens / d.gen_s) + " per second" : ""));
+    var temps = this.samples.map(function (s) { return s.temp; }).filter(function (v) { return v != null; });
+    var powers = this.samples.map(function (s) { return s.power; }).filter(function (v) { return v != null; });
+    var scope = this.shared ? " · whole GPU, shared with other visitors" : "";
+    if (temps.length) row("GPU temperature (°C)", "peak " + Math.round(Math.max.apply(null, temps)) + scope);
+    if (powers.length) row("GPU power (W)", "average " + Math.round(powers.reduce(function (a, b) { return a + b; }, 0) / powers.length) + scope);
+    body.appendChild(dl);
+    var note = el("p", "run-note");
+    note.appendChild(document.createTextNode("Per-question GPU energy (Wh) and accuracy come from our benchmark runs. "));
+    var link = el("a", null, "See experiments");
+    link.href = cfg.experimentUrl || "demo.html#experiments";
+    note.appendChild(link);
+    body.appendChild(note);
+    det.appendChild(body);
+    after.appendChild(det);
     this.botLi.appendChild(after);
+  };
+
+  // GPU power and temperature over the run, with idle and request-start markers.
+  Run.prototype.graph = function () {
+    var ns = "http://www.w3.org/2000/svg";
+    var W = 520, H = 210, L = 44, R = 44, T = 18, B = 34;
+    var all = this.idle.concat(this.samples);
+    var tMin = Math.min(0, all[0].t), tMax = Math.max(this.tEnd || 0, all[all.length - 1].t);
+    var pw = all.map(function (s) { return s.power; }).filter(function (v) { return v != null; });
+    var tp = all.map(function (s) { return s.temp; }).filter(function (v) { return v != null; });
+    var pMax = Math.max(50, Math.ceil(Math.max.apply(null, pw.length ? pw : [0]) / 50) * 50);
+    var tLo = tp.length ? Math.floor(Math.min.apply(null, tp) / 10) * 10 : 0;
+    var tHi = tp.length ? Math.ceil(Math.max.apply(null, tp) / 10) * 10 + (Math.max.apply(null, tp) % 10 === 0 ? 10 : 0) : 100;
+    function x(t) { return L + (t - tMin) / ((tMax - tMin) || 1) * (W - L - R); }
+    function yP(v) { return T + (1 - v / pMax) * (H - T - B); }
+    function yT(v) { return T + (1 - (v - tLo) / ((tHi - tLo) || 1)) * (H - T - B); }
+    function node(tag, attrs, text) {
+      var n = document.createElementNS(ns, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    var svg = node("svg", { viewBox: "0 0 " + W + " " + H, class: "run-graph", role: "img",
+      "aria-label": "GPU power in watts and GPU temperature in degrees Celsius during this run" });
+    if (this.idle.length) {
+      svg.appendChild(node("rect", { x: x(tMin), y: T, width: x(0) - x(tMin), height: H - T - B, class: "g-idle" }));
+      svg.appendChild(node("text", { x: x(tMin) + 4, y: T + 12, class: "g-note" }, "Idle, model loaded"));
+    }
+    [0, pMax / 2, pMax].forEach(function (v) {
+      svg.appendChild(node("line", { x1: L, x2: W - R, y1: yP(v), y2: yP(v), class: "g-grid" }));
+      svg.appendChild(node("text", { x: L - 6, y: yP(v) + 4, class: "g-axis", "text-anchor": "end" }, String(v)));
+    });
+    if (tp.length) [tLo, tHi].forEach(function (v) {
+      svg.appendChild(node("text", { x: W - R + 6, y: yT(v) + 4, class: "g-axis g-temp-t" }, String(v)));
+    });
+    svg.appendChild(node("line", { x1: x(0), x2: x(0), y1: T - 6, y2: H - B, class: "g-start" }));
+    svg.appendChild(node("text", { x: x(0) + 4, y: H - B - 6, class: "g-note" }, "Request began"));
+    function line(key, y, cls) {
+      var pts = all.filter(function (s) { return s[key] != null; }).map(function (s) { return x(s.t).toFixed(1) + "," + y(s[key]).toFixed(1); });
+      if (pts.length > 1) svg.appendChild(node("polyline", { points: pts.join(" "), class: cls }));
+    }
+    line("power", yP, "g-power");
+    if (tp.length) line("temp", yT, "g-temp");
+    var secs = Math.ceil(tMax);
+    for (var s = Math.ceil(tMin); s <= secs; s += Math.max(1, Math.ceil((secs - tMin) / 6))) {
+      svg.appendChild(node("text", { x: x(s), y: H - B + 16, class: "g-axis", "text-anchor": "middle" }, s + " s"));
+    }
+    svg.appendChild(node("text", { x: L, y: H - 2, class: "g-key g-key-power" }, "— GPU power (W), left"));
+    if (tp.length) svg.appendChild(node("text", { x: W - R, y: H - 2, class: "g-key g-key-temp", "text-anchor": "end" }, "--- GPU temperature (°C), right"));
+    return svg;
   };
 
   Run.prototype.fail = function (message) {
@@ -483,7 +489,6 @@
     setBusy(false);
   };
 
-  // A newer message changes the history, so an older failed run can't be retried.
   Run.prototype.dropRetry = function () {
     if (this.retryBtn) this.retryBtn.remove();
     this.retryBtn = null;

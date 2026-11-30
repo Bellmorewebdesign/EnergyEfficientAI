@@ -8,37 +8,38 @@ Static site (HTML, CSS, JS; no build step) for GitHub Pages. The MediPredict pro
 
 ## Pages
 
-The site follows one question through four places we cut energy, then turns it into policy.
+The project has two parts, plus the policy that ties them together.
 
-| Page | Focal point | Primary action |
+| Page | What it is | Primary action |
 |---|---|---|
-| `index.html` | "Where does the energy behind an AI answer go?" + four-station figure | Follow one question |
-| `routing.html` | Answer budgets in our router | Next: Compression |
-| `compression.html` | Memory at each precision + our first test | Next: Servers |
-| `servers.html` | Busy vs idle vs asleep power + SMART system | Next: Cooling |
-| `cooling.html` | Cooling assembly with tappable parts, water and heat reuse | Next: Policy |
-| `policy.html` | Five asks with evidence → petition → full proposal | Sign the petition |
-| `demo.html` | Chat with a per-message run animation | Send |
-| `experiment.html` | Research question + three-strategy table | Open the model demo |
+| `index.html` | One sentence and one action for each part | Try MediPredict / Explore the cooling design |
+| `demo.html` | **MediPredict Lab**: chat with a per-message run animation, reasoning modes, how to read the measurements, Results, Next experiments | Send |
+| `cooling.html` | **Data Center Cooling**: interactive 3D scene of the proposed loop, cooling systems compared, research, trade-offs, Design questions | Select a part |
+| `policy.html` | Five asks with evidence, petition, full proposal | Sign the petition |
+| `routing.html`, `compression.html`, `servers.html` | Background research, linked from the Lab | |
 
-`energy.html`, `water.html` and `petition.html` redirect to their new homes.
+`experiment.html`, `energy.html`, `water.html` and `petition.html` redirect to their new homes.
 
-## Adding the Blender artwork
+## MediPredict Lab
 
-See [`assets/README.md`](assets/README.md). In short: drop `assets/renders/hero.jpg` for the homepage,
-then set `poster` and `model` in `js/cooling-config.js`. Until then, a line schematic fills the space.
-The 3D viewer ([`<model-viewer>`](https://modelviewer.dev/) 3.5.0) only loads when a visitor taps
-**Rotate in 3D**, so phones get the still image by default.
+- Chat settings and the backend event format are in `js/demo-config.js`. To connect the RTX 3080, run the bridge
+  in [`medical-marvels-green-ai/server/`](medical-marvels-green-ai/server/README.md) and set `endpoint`.
+- Run details show only what the backend sends. GPU readings get a graph with "Idle, model loaded" and
+  "Request began" markers when the backend sends `idle` and `telemetry` events. Readings are labeled
+  "whole GPU" when `active_requests` is above 1.
+- **Results:** when a test is complete, add it to `data/lab-results.json` (format in `js/lab-results.js`) with its
+  date, model, sample size and measured outcome. It appears under Results and leaves Next experiments
+  automatically if the question text matches.
 
-## Connecting the RTX 3080
+## Data Center Cooling
 
-The chat page (`demo.html`) animates each message's trip to the PC and back, one run per message,
-and keeps chat history for follow-ups. Settings are in `js/demo-config.js`. To connect it, run the
-bridge described in [`medical-marvels-green-ai/server/README.md`](medical-marvels-green-ai/server/README.md)
-and set `endpoint`. Until then the page says the PC is offline and offers Retry.
+The 3D scene (`js/cooling3d.js`, three.js r160 vendored in `js/vendor/three/`) is built in the browser.
+Part text, label positions and the coolant path are in `js/cooling-config.js`. To use the team's Blender model
+instead, export a `.glb`, set `model`, and list each part's mesh names. Without WebGL, the page shows a line drawing.
 
-`experiment.html` shows the research question and fills its table only from `data/experiment.json`
-with `"measured": true` (format in `js/experiment.js`).
+## Favicon
+
+`favicon.svg` (a G drawn as one pipe with square bends), `favicon-32.png` and `apple-touch-icon.png` (180 × 180).
 
 ## Design rules
 

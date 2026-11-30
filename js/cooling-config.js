@@ -1,54 +1,63 @@
-/* Cooling page settings. Edit this file when the Blender artwork is ready.
+/* Data Center Cooling scene settings.
  *
- * model   Path to the .glb exported from Blender, e.g. "assets/models/cooling-loop.glb".
- *         Leave null until it exists; the "Rotate in 3D" button stays hidden.
- * poster  Still render shown first (and the only view on phones unless the visitor
- *         taps "Rotate in 3D"). Export at a 12:7 ratio, e.g. 2400x1400 JPG.
- *         If null or missing, the line schematic is shown instead.
- * camera  Starting camera for the 3D view (model-viewer camera-orbit syntax).
- *
- * Each part has two positions:
- *   still: where its label sits on the poster/schematic, in % of width and height.
- *          The current numbers match the schematic. Update them to match your render.
- *   model: the 3D point on the .glb (data-position) and surface normal (data-normal),
- *          in model units. In model-viewer you can find these by clicking the model
- *          and reading positionAndNormalFromPoint(); or use the model-viewer editor.
+ * The page builds a 3D scene of the proposed design in the browser (three.js).
+ * To show the team's own Blender model instead, export it as .glb and set `model`.
+ * Then update each part's `anchor` (where its label sits, in model units) and
+ * `meshes` (mesh names in the .glb that select that part), and `loop` (the coolant
+ * path the flow animation follows, in order, starting at the cold plate).
  */
 window.COOLING_CONFIG = {
   model: null,
-  poster: null,
-  camera: "-35deg 68deg 105%",
   defaultPart: "radiator",
   parts: [
     {
       id: "cold-plate",
-      name: "Cold plate",
+      name: "Server cold plate",
       side: "warm",
       sideLabel: "Picks up heat",
-      text: "A metal block clamped onto the GPU. Coolant runs through channels inside it and takes away the heat the chip gives off while MediPredict answers questions.",
-      specs: [["Location", "On the RTX 3080"], ["Uses electricity", "No"]],
-      still: { x: 20.4, y: 52.3 },
-      model: { position: "0m 0m 0m", normal: "0m 1m 0m" }
+      text: "A metal plate clamped onto each server's processors. Coolant flows through channels inside it and absorbs the heat the chips give off.",
+      specs: [["Location", "Inside each server"], ["Heat source", "Processors and GPUs"]],
+      anchor: [-2.1, 1.62, 1.05],
+      meshes: []
     },
     {
-      id: "pump",
-      name: "Pump",
-      side: "cool",
-      sideLabel: "Moves coolant",
-      text: "Keeps coolant moving around the loop. It is one of the only parts that uses electricity, so we plan to measure its power alongside the GPU's.",
-      specs: [["Location", "Indoors, return line"], ["Uses electricity", "Yes · power to be measured"]],
-      still: { x: 39.2, y: 80 },
-      model: { position: "0m 0m 0m", normal: "0m 1m 0m" }
+      id: "warm-outlet",
+      name: "Warm outlet",
+      side: "warm",
+      sideLabel: "Carries heat out",
+      text: "Carries the heated coolant out of the rack, up over the aisle and through the wall to the radiator outside.",
+      specs: [["Coolant", "Warm"], ["Route", "Rack to wall to radiator"]],
+      anchor: [-0.9, 2.45, -0.7],
+      meshes: []
     },
     {
       id: "radiator",
       name: "Outdoor radiator",
       side: "warm",
       sideLabel: "Releases heat outside",
-      text: "Warm coolant flows through thin tubes lined with metal fins. Outdoor air passing over the fins carries the heat away, and the cooled coolant flows back inside.",
-      specs: [["Location", "Outside the wall"], ["Heat transfer", "Passive"], ["Fans", "Only when needed · power to be measured"]],
-      still: { x: 77.9, y: 50 },
-      model: { position: "0m 0m 0m", normal: "0m 0m 1m" }
+      text: "Warm coolant snakes through finned tubes. Outdoor air passing over the fins carries the heat away into the outside air, so no water is evaporated.",
+      specs: [["Location", "Outside the wall"], ["Heat transfer", "Passive"], ["Fans", "When the air is still"]],
+      anchor: [2.85, 1.2, -0.5],
+      meshes: []
+    },
+    {
+      id: "cooled-return",
+      name: "Cooled return",
+      side: "cool",
+      sideLabel: "Brings it back",
+      text: "Brings the cooled coolant back indoors along the floor, where a pump sends it to the cold plates again.",
+      specs: [["Coolant", "Cooled"], ["Pump", "Indoors, on this line"]],
+      anchor: [0.9, 0.3, -0.7],
+      meshes: []
     }
-  ]
+  ],
+  // Coolant path, starting at the cold plate. Used for the pipes and the flow animation.
+  loop: [
+    [-2.1, 1.27, 0.95], [-2.0, 1.27, 0.95], [-2.0, 1.27, -0.7], [-2.0, 2.45, -0.7],
+    [2.1, 2.45, -0.7], [2.1, 1.62, -0.7],
+    [3.5, 1.62, -0.7], [3.5, 1.2, -0.7], [2.1, 1.2, -0.7], [2.1, 0.78, -0.7], [3.5, 0.78, -0.7],
+    [3.78, 0.78, -0.7], [3.78, 0.3, -0.7], [-2.2, 0.3, -0.7], [-2.2, 1.27, -0.7], [-2.2, 1.27, 0.95]
+  ],
+  // Indices in `loop` where each section ends: warm outlet, radiator, cooled return.
+  sections: { warmEnd: 5, radiatorEnd: 10, returnEnd: 15 }
 };

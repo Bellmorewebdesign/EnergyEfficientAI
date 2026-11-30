@@ -2,119 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Experiment | G.R.E.E.N. AI</title>
-  <meta name="description" content="Accuracy, GPU energy and response time for three routing strategies on the same questions.">
-  <meta name="theme-color" content="#F7F7F2">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <title>Experiments | G.R.E.E.N. AI</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta http-equiv="refresh" content="0; url=demo.html#experiments">
+  <link rel="canonical" href="demo.html#experiments">
+  <style>body{background:#F7F7F2;color:#171C19;font-family:system-ui,sans-serif;padding:40px 16px}a{color:#165B46}</style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
-      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
-      <ul class="nav" id="nav">
-        <li><a href="routing.html">Routing</a></li>
-        <li><a href="compression.html">Compression</a></li>
-        <li><a href="servers.html">Servers</a></li>
-        <li><a href="cooling.html">Cooling</a></li>
-        <li><a href="policy.html">Policy</a></li>
-        <li><a href="demo.html">Demo</a></li>
-      </ul>
-    </div>
-  </header>
-  <main id="main">
-    <section class="page-head">
-      <div class="wrap">
-        <span class="label kicker">Experiment</span>
-        <h1>Does routing save energy without losing accuracy?</h1>
-        <p class="lede">We'll ask the same test questions three ways, and measure accuracy, GPU energy and response time for each.</p>
-      </div>
-    </section>
-
-    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
-      <div class="wrap">
-        <div class="pull" style="max-width:860px">
-          <span class="label">Research question</span>
-          <p class="lede" style="margin-top:14px;color:var(--ink);max-width:34em">On the same health questions, how do accuracy, GPU energy and response time compare when every question takes the quick path, every question takes the thinking path, or our router picks a path for each one?</p>
-        </div>
-
-        <div class="table-scroll" style="margin-top:48px;max-width:860px">
-          <table class="mtable" id="exp-table">
-            <thead><tr><th>Strategy</th><th>Accuracy</th><th>GPU energy / question</th><th>Response time</th></tr></thead>
-            <tbody>
-              <tr data-strategy="quick"><td>Always quick answer</td><td class="num" data-k="accuracy"><span class="status">Not yet measured</span></td><td class="num" data-k="energy_wh"><span class="status">Not yet measured</span></td><td class="num" data-k="time_s"><span class="status">Not yet measured</span></td></tr>
-              <tr data-strategy="thinking"><td>Always thinking</td><td class="num" data-k="accuracy"><span class="status">Not yet measured</span></td><td class="num" data-k="energy_wh"><span class="status">Not yet measured</span></td><td class="num" data-k="time_s"><span class="status">Not yet measured</span></td></tr>
-              <tr data-strategy="routed"><td>Router chooses</td><td class="num" data-k="accuracy"><span class="status">Not yet measured</span></td><td class="num" data-k="energy_wh"><span class="status">Not yet measured</span></td><td class="num" data-k="time_s"><span class="status">Not yet measured</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="source" id="exp-meta" style="margin-top:14px">No measured results yet. This table fills in from our RTX 3080 runs.</p>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Method</span>
-          <h2>Same questions, three strategies</h2>
-        </div>
-        <ol class="steps">
-          <li><span class="n">01</span><div><h3>One fixed question set</h3><p>Every strategy answers the exact same health questions, in a shuffled order, on the same RTX 3080.</p></div></li>
-          <li><span class="n">02</span><div><h3>Energy from the GPU</h3><p>The GPU's own energy counter records watt-hours for each answer. Estimates are labeled as estimates.</p></div></li>
-          <li><span class="n">03</span><div><h3>Accuracy against reference answers</h3><p>Each answer is graded against a trusted reference answer for the same question.</p></div></li>
-          <li><span class="n">04</span><div><h3>Time from send to last word</h3><p>Response time runs from the moment a question is sent until the answer is complete.</p></div></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Earlier result</span>
-          <h2>Why we measure instead of assuming</h2>
-        </div>
-        <div>
-          <p class="lede">In our first test on a stand-in model, shorter answers alone didn't give a reliable energy saving. Real savings have to be measured on real hardware.</p>
-          <a class="text-link" href="routing.html">See the routing results &rarr;</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-tight">
-      <div class="wrap next">
-        <h2>Try the router yourself.</h2>
-        <a class="btn" href="demo.html">Open the model demo <span class="arrow" aria-hidden="true">&rarr;</span></a>
-      </div>
-    </section>
-  </main>
-  <footer class="site-footer">
-    <div class="wrap">
-      <div>
-        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
-        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
-      </div>
-      <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="routing.html">Routing</a></li>
-        <li><a href="compression.html">Compression</a></li>
-        <li><a href="servers.html">Servers</a></li>
-        <li><a href="cooling.html">Cooling</a></li>
-        <li><a href="policy.html">Policy</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="experiment.html">Experiment</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
-      </ul>
-    </div>
-  </footer>
-  <script src="js/site.js"></script>
-  <script src="js/experiment.js"></script>
+  <p>The experiments are now part of <a href="demo.html#experiments">MediPredict Lab</a>.</p>
 </body>
 </html>

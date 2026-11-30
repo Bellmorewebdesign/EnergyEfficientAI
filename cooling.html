@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cooling | G.R.E.E.N. AI</title>
-  <meta name="description" content="Where the heat from an AI answer goes: cooling systems compared, and our closed loop that moves heat outdoors without wasting water.">
+  <title>Data Center Cooling | G.R.E.E.N. AI</title>
+  <meta name="description" content="An interactive 3D model of our proposed closed-loop cooling design, from server cold plates to an outdoor radiator.">
   <meta name="theme-color" content="#F7F7F2">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {"imports": {"three": "./js/vendor/three/three.module.min.js", "three/addons/": "./js/vendor/three/addons/"}}
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -19,29 +24,26 @@
       <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
       <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
       <ul class="nav" id="nav">
-        <li><a href="routing.html">Routing</a></li>
-        <li><a href="compression.html">Compression</a></li>
-        <li><a href="servers.html">Servers</a></li>
-        <li><a href="cooling.html" aria-current="page">Cooling</a></li>
+        <li><a href="demo.html">MediPredict Lab</a></li>
+        <li><a href="cooling.html" aria-current="page">Data Center Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
-        <li><a href="demo.html">Demo</a></li>
       </ul>
     </div>
   </header>
   <main id="main">
     <section class="page-head">
       <div class="wrap">
-        <span class="label kicker">04 · Cool</span>
-        <h1 style="max-width:14ch">Where does the heat from an AI answer go?</h1>
-        <p class="lede">Our cooling design carries it outdoors with air, instead of evaporating water or running an energy-hungry chiller. That is how it cuts water use and emissions. Tap the radiator to see how.</p>
+        <span class="label kicker">Part 2</span>
+        <h1>Data Center Cooling</h1>
+        <p class="lede">Explore our proposed closed-loop design for carrying heat from server racks to an outdoor radiator.</p>
       </div>
     </section>
 
-    <section aria-label="Interactive cooling assembly">
+    <section aria-label="Interactive 3D cooling design">
       <div class="wrap">
         <div class="stage-wrap bleed">
-          <div class="stage" id="stage">
-            <div class="stage-still" id="stage-still">
+          <div class="stage scene" id="scene">
+            <div class="stage-still" id="scene-fallback" hidden>
               <svg class="dwg" viewBox="0 0 1200 700" role="img" aria-labelledby="dwg-title dwg-desc" preserveAspectRatio="xMidYMid meet">
             <title id="dwg-title">Cooling loop schematic</title>
             <desc id="dwg-desc">Warm coolant leaves the cold plate on the GPU, passes through the wall to an outdoor radiator where air carries the heat away, and returns cooled through the pump back to the cold plate.</desc>
@@ -61,9 +63,9 @@
 
             <!-- computer case + GPU -->
             <rect x="90" y="220" width="330" height="250" class="part"/>
-            <text x="100" y="208" class="t-small">PC · RTX 3080</text>
+            <text x="100" y="208" class="t-small">SERVER RACK</text>
             <rect x="120" y="390" width="270" height="34" class="part"/>
-            <text x="255" y="446" text-anchor="middle" class="t-small">GPU</text>
+            <text x="255" y="446" text-anchor="middle" class="t-small">SERVER</text>
             <rect x="180" y="342" width="130" height="48" class="part-fill"/>
             <line x1="192" y1="354" x2="298" y2="354" class="thin"/><line x1="192" y1="366" x2="298" y2="366" class="thin"/><line x1="192" y1="378" x2="298" y2="378" class="thin"/>
 
@@ -103,18 +105,18 @@
             <g class="callout"><text x="1094" y="344">OUTDOOR</text><text x="1094" y="364">RADIATOR</text></g>
           </svg>
             </div>
-            <div id="still-hotspots"></div>
+            <div class="scene-spots" id="scene-spots"></div>
             <div class="stage-bar">
-              <span class="stage-hint" id="stage-hint">Schematic · 3D model coming soon</span>
-              <button class="btn-quiet" id="load-3d" type="button" hidden>Rotate in 3D</button>
+              <span class="stage-hint" id="scene-hint">Loading the 3D design</span>
+              <button class="btn-quiet" id="flow-toggle" type="button" hidden>Pause flow</button>
             </div>
           </div>
-
           <div class="part-panel">
             <div class="part-tabs" role="tablist" aria-label="Parts" id="part-tabs"></div>
             <div class="part-body" id="part-body" role="tabpanel" aria-live="polite"></div>
           </div>
         </div>
+        <p class="scene-key"><span><i class="swatch warm"></i>Warm coolant</span><span><i class="swatch cool"></i>Cooled coolant</span></p>
       </div>
     </section>
 
@@ -146,12 +148,12 @@
       <div class="wrap two-col">
         <div>
           <span class="label kicker">How it works</span>
-          <h2>Heat leaves in three steps.</h2>
+          <h2>Where the heat goes, in three steps</h2>
         </div>
         <ol class="steps">
-          <li><span class="n warm-n">01</span><div><h3>Warm coolant carries heat outside.</h3><p>The cold plate on the GPU passes heat into the coolant, and the coolant flows through the wall to the radiator.</p></div></li>
+          <li><span class="n warm-n">01</span><div><h3>Warm coolant carries heat outside.</h3><p>Cold plates on each server pass heat into the coolant, and the warm outlet carries it through the wall to the radiator.</p></div></li>
           <li><span class="n">02</span><div><h3>Air passes over the radiator.</h3><p>The radiator's thin metal fins give the heat a large surface to leave from, and outdoor air carries it away.</p></div></li>
-          <li><span class="n cool-n">03</span><div><h3>Cooled fluid returns to the system.</h3><p>The pump pushes the cooled coolant back to the cold plate, and the loop starts again.</p></div></li>
+          <li><span class="n cool-n">03</span><div><h3>Cooled fluid returns to the system.</h3><p>The cooled return brings it back indoors, and a pump sends it to the cold plates again.</p></div></li>
         </ol>
       </div>
     </section>
@@ -169,7 +171,7 @@
           <div>
             <span class="label">Powered · uses electricity</span>
             <h3>Pump and fans</h3>
-            <p>The pump has to move the coolant around the loop, and fans push more air through the radiator when still air isn't enough. We plan to measure their power so it counts against any saving.</p>
+            <p>The pump has to move the coolant around the loop, and fans push more air through the radiator when still air isn't enough. Their power counts against the savings, which is why it shapes the radiator size.</p>
           </div>
         </div>
       </div>
@@ -198,31 +200,24 @@
         </div>
         <div>
           <p class="lede">Instead of only dumping heat outside, a closed loop can send it to warm nearby offices or labs. The same national laboratory data center already does this.</p>
-          <p class="muted">We're also asking whether some heat could be turned back into electricity. The coolant only gets moderately warm, which physically limits how much it can produce, so it stays under evaluation until a measurement shows a net gain.</p>
-        </div>
+                  </div>
       </div>
     </section>
 
     <section class="section">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">Still to measure</span>
-          <h2>What we haven't tested yet</h2>
-          <p class="muted" style="margin-top:20px">Nothing on this list has been measured yet. We'll publish each value when it is.</p>
+          <span class="label kicker">Design questions</span>
+          <h2>What we're working out next</h2>
         </div>
-        <div class="table-scroll">
-          <table class="mtable">
-            <thead><tr><th>Measurement</th><th>Unit</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td>Coolant temperature leaving the cold plate and returning from the radiator</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
-              <tr><td>Outdoor air temperature during each test</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
-              <tr><td>GPU temperature under load, stock cooler vs our loop</td><td class="unit">°C</td><td><span class="status">Not yet measured</span></td></tr>
-              <tr><td>Pump power draw</td><td class="unit">W</td><td><span class="status">Not yet measured</span></td></tr>
-              <tr><td>Radiator fan power draw, and how often fans are needed</td><td class="unit">W</td><td><span class="status">Not yet measured</span></td></tr>
-              <tr><td>Coolant top-up needed per month, if any</td><td class="unit">L</td><td><span class="status">Not yet measured</span></td></tr>
-            </tbody>
-          </table>
-        </div>
+        <ul class="questions">
+          <li>How large must the outdoor radiator be to carry away a full rack's heat?</li>
+          <li>How hot can the outside air get before the loop needs help from a chiller?</li>
+          <li>Which coolant mix keeps the outdoor radiator from freezing in winter?</li>
+          <li>How much power do the pump and fans use compared with a chiller?</li>
+          <li>How would we detect a leak where the pipes pass through the wall?</li>
+          <li>Can the waste heat warm nearby rooms, or be turned back into electricity for a net gain?</li>
+        </ul>
       </div>
     </section>
 
@@ -248,25 +243,25 @@
     <div class="wrap">
       <div>
         <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict answers medical education questions and does not give medical advice.</p>
         <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
+        <li><a href="demo.html">MediPredict Lab</a></li>
+        <li><a href="cooling.html">Data Center Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="policy.html#petition">Petition</a></li>
+        <li><a href="policy.html#proposal">Full proposal</a></li>
         <li><a href="routing.html">Routing</a></li>
         <li><a href="compression.html">Compression</a></li>
         <li><a href="servers.html">Servers</a></li>
-        <li><a href="cooling.html">Cooling</a></li>
-        <li><a href="policy.html">Policy</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="experiment.html">Experiment</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
       </ul>
     </div>
   </footer>
   <script src="js/site.js"></script>
   <script src="js/cooling-config.js"></script>
-  <script src="js/cooling.js"></script>
+  <script src="js/cooling-ui.js"></script>
+  <script type="module" src="js/cooling3d.js"></script>
 </body>
 </html>
