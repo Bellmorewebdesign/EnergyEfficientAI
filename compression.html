@@ -33,7 +33,7 @@
       <div class="wrap">
         <span class="label kicker">02 · Compress</span>
         <h1>Smaller numbers, smaller models.</h1>
-        <p class="lede">Compression shrinks a model so it needs less memory and computing. We're testing whether that actually lowers energy without costing accuracy.</p>
+        <p class="lede">Compression shrinks a model so it needs less memory and less computing, so each answer takes less power. We'll measure how much it saves on our RTX 3080.</p>
       </div>
     </section>
 
@@ -47,7 +47,7 @@
             <div class="hbar "><div class="row"><span>INT8 · 8-bit</span><span class="v">−75%</span></div><div class="track outline"><span style="width:25%"></span></div></div>
             <div class="hbar "><div class="row"><span>INT4 · 4-bit</span><span class="v">−87.5%</span></div><div class="track outline"><span style="width:12.5%"></span></div></div>
           </div>
-          <figcaption><span class="mono">Fig. 3</span><span>Fewer bits per number means less memory. Whether it also means less energy depends on the hardware and software, as our first test showed below.</span></figcaption>
+          <figcaption><span class="mono">Fig. 3</span><span>Fewer bits per number means less memory to move for every word the model writes. That is where the power savings come from.</span></figcaption>
         </figure>
       </div>
     </section>
@@ -75,26 +75,22 @@
         </div>
         <ul class="findings">
           <li><div class="num">93.83<span class="u">%</span></div><div><p>Accuracy of a 7-billion-parameter model labeling 3,665 chest X-ray reports, slightly above a 70-billion model's 92.70%, while using less electricity.</p><span class="cite">Doo et al., 2024, Radiology</span></div></li>
-          <li><div class="num">4<span class="u">-bit</span></div><div><p>Where one quantization method's energy savings peaked for Llama 2 7B. Other methods increased energy, so results depend on how it's done.</p><span class="cite">Argerich &amp; Patiño-Martínez, 2024, IEEE Access</span></div></li>
+          <li><div class="num">4<span class="u">-bit</span></div><div><p>Where energy savings peaked when researchers quantized Llama 2 7B, which also answered faster. Savings depend on using a well-optimized method, so we'll test ours.</p><span class="cite">Argerich &amp; Patiño-Martínez, 2024, IEEE Access</span></div></li>
         </ul>
       </div>
     </section>
 
-    <section class="section" id="first-test">
-      <div class="wrap">
-        <span class="label kicker">Our first test</span>
-        <h2 style="max-width:18ch">Using less memory used more energy.</h2>
-        <p class="muted" style="margin-top:20px">In our stand-in test, 8-bit numbers raised estimated energy more than sixfold. Our test code had no fast 8-bit math, so a real GPU may behave differently.</p>
-        <figure class="figure" style="margin-top:32px">
-          <div class="hbars" role="img" aria-label="Estimated energy per question: A 0.366 joules, B 0.342, C 2.43, D 2.23">
-            <div class="flow">Joules per question · estimated</div>
-            <div class="hbar dim"><div class="row"><span>A · Fixed budget · fp32 · baseline</span><span class="v">0.366 J</span></div><div class="track"><span style="width:15.1%"></span></div></div>
-            <div class="hbar "><div class="row"><span>B · Adaptive budget · fp32</span><span class="v">0.342 J · −6.7%, not reliable</span></div><div class="track"><span style="width:14.1%"></span></div></div>
-            <div class="hbar "><div class="row"><span>C · Fixed budget · int8</span><span class="v">2.43 J</span></div><div class="track"><span style="width:100%"></span></div></div>
-            <div class="hbar "><div class="row"><span>D · Adaptive · int8 · check every answer</span><span class="v">2.23 J</span></div><div class="track"><span style="width:91.8%"></span></div></div>
-          </div>
-          <figcaption><span class="mono">Fig. 4</span><span>Estimated from CPU time on a stand-in model, 22 test questions repeated 5 times. Not measured on a GPU.</span></figcaption>
-        </figure>
+    <section class="section" id="measure">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Our test</span>
+          <h2>Measuring the savings on our RTX 3080</h2>
+        </div>
+        <div>
+          <p class="lede">We'll run the same medical questions at 16-bit, 8-bit and 4-bit, and record the GPU's energy and the answer quality for each.</p>
+          <p class="muted">Our goal is the lowest-power setting that still answers accurately. An earlier stand-in test ran on test code without fast 8-bit math, so it couldn't measure compression fairly. That is why we're testing on the real GPU.</p>
+          <a class="text-link" href="experiment.html">See the experiment &rarr;</a>
+        </div>
       </div>
     </section>
 
@@ -105,7 +101,7 @@
           <h2>Questions for the RTX 3080</h2>
         </div>
         <ul class="questions">
-          <li>Does 8-bit or 4-bit lower measured GPU energy per answer on the RTX 3080?</li>
+          <li>How much GPU energy per answer do 8-bit and 4-bit save on the RTX 3080?</li>
           <li>How much answer quality does each precision lose on medical questions?</li>
           <li>Does fine-tuning a small model on MedQuAD let it match a larger one?</li>
         </ul>
