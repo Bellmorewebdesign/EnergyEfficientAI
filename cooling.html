@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cooling | G.R.E.E.N. AI</title>
-  <meta name="description" content="Turn our cooling design around and tap a part to see how it moves heat outdoors.">
+  <meta name="description" content="Where the heat from an AI answer goes: cooling systems compared, and our closed loop that moves heat outdoors without wasting water.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,8 +32,8 @@
     <section class="page-head">
       <div class="wrap">
         <span class="label kicker">04 · Cool</span>
-        <h1>Our cooling loop</h1>
-        <p class="lede">Tap the outdoor radiator to see how our team plans to move the GPU's heat outside.</p>
+        <h1 style="max-width:14ch">Where does the heat from an AI answer go?</h1>
+        <p class="lede">Our cooling design carries it outdoors with air, instead of evaporating water or running an energy-hungry chiller. That is how it cuts water use and emissions. Tap the radiator to see how.</p>
       </div>
     </section>
 
@@ -119,6 +119,30 @@
     </section>
 
     <section class="section">
+      <div class="wrap">
+        <span class="label kicker">Cooling systems</span>
+        <h2 style="max-width:16ch">Three common ways to cool AI hardware</h2>
+        <div class="ledger" style="margin-top:40px">
+          <div>
+            <span class="label">Air and chillers</span>
+            <h3 style="margin-top:10px">Cold air blown over the chips</h3>
+            <p class="muted" style="margin-top:8px">Fans push air across the servers, and chillers refrigerate that air. Running chillers takes a lot of electricity, which means more emissions.</p>
+          </div>
+          <div>
+            <span class="label">Evaporative towers</span>
+            <h3 style="margin-top:10px">Water that leaves as vapor</h3>
+            <p class="muted" style="margin-top:8px">Evaporating water carries heat away efficiently, but the water is lost to the air and must be replaced. In dry regions, that strains local supplies.</p>
+          </div>
+          <div>
+            <span class="label">Closed loop · our design</span>
+            <h3 style="margin-top:10px">Coolant to an outdoor radiator</h3>
+            <p class="muted" style="margin-top:8px">Coolant carries heat straight from the chip to a radiator outside, where air takes it away. No water evaporates, and no chiller runs when the outdoor air is cool enough.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
       <div class="wrap two-col">
         <div>
           <span class="label kicker">How it works</span>
@@ -159,6 +183,7 @@
           <p class="muted" style="margin-top:20px">Many data centers cool servers by evaporating water, which then has to be replaced. Our sealed loop is designed to reuse the same coolant and let air carry the heat away.</p>
         </div>
         <ul class="findings">
+          <li><div class="num">2<span class="u">L per kWh</span></div><div><p>Water a data center needs for cooling for each kilowatt-hour of energy it uses.</p><span class="cite">Zewe, 2025, MIT News</span></div></li>
           <li><div class="num">2.1<span class="u">million gal</span></div><div><p>Water saved over two years when a national laboratory data center added a dry cooler to its closed loop. That was about half of the center's water use.</p><span class="cite">Sickinger et al., 2018, NREL</span></div></li>
           <li><div class="num">700,000<span class="u">L</span></div><div><p>Fresh water one study estimates could be evaporated directly to train GPT-3 in Microsoft's U.S. data centers.</p><span class="cite">Li et al., arXiv:2304.03271</span></div></li>
         </ul>
@@ -214,6 +239,7 @@
         <ol>
           <li>Li, P., Yang, J., Islam, M. A., &amp; Ren, S. (2023). Making AI less "thirsty": Uncovering and addressing the secret water footprint of AI models. <a href="https://arxiv.org/abs/2304.03271">arXiv:2304.03271</a></li>
           <li>Sickinger, D., Van Geet, O., Belmont, S., Carter, T., &amp; Martinez, D. (2018). <em>Thermosyphon cooler hybrid system for water savings in an energy-efficient HPC data center: Results from 24 months and impact on water usage effectiveness</em> (NREL/TP-2C00-72196). National Renewable Energy Laboratory. <a href="https://doi.org/10.2172/1471661">doi.org/10.2172/1471661</a></li>
+          <li>Zewe, A. (2025). Explained: Generative AI's environmental impact. <em>MIT News</em>. <a href="https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117">news.mit.edu</a></li>
         </ol>
       </div>
     </section>
