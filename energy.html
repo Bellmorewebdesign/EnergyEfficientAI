@@ -3,148 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Energy | G.R.E.E.N. AI</title>
-  <meta name="description" content="What we built, what we propose, and what we have measured about MediPredict's energy use.">
-  <meta name="theme-color" content="#F7F7F2">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Energy Conservation | G.R.E.E.N. AI</title>
+  <meta name="description" content="How MediPredict AI reduces the energy footprint of clinical AI.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f7a6a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='Georgia'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap">
-      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
-      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
-      <ul class="nav" id="nav">
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html" aria-current="page">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+    <nav class="container nav" aria-label="Main">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span class="brand-text"><strong>G.R.E.E.N. AI</strong><span>Policy in Healthcare</span></span>
+      </a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
         <li><a href="policy.html">Policy</a></li>
+        <li><a href="energy.html" aria-current="page">Energy Conservation</a></li>
+        <li><a href="water.html">Water Conservation</a></li>
+        <li class="nav-cta"><a href="petition.html">Sign the Petition</a></li>
       </ul>
-    </div>
+    </nav>
   </header>
+
   <main id="main">
-    <section class="page-head">
-      <div class="wrap">
-        <h1>We measure before we claim a saving.</h1>
-        <p class="lede">Our only numbers so far are estimates from a stand-in model. One of the savings we expected turned out to cost more energy.</p>
-      </div>
-    </section>
-
-    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
-      <div class="wrap">
-        <figure class="figure chart">
-          <svg viewBox="0 0 680 350" role="img" aria-labelledby="c-title c-desc">
-            <title id="c-title">Estimated energy per question for four test setups</title>
-            <desc id="c-desc">A, fixed budget at full precision: 0.366 joules. B, adaptive budget: 0.342 joules. C, fixed budget with int8 numbers: 2.43 joules. D, adaptive with int8 and every answer checked: 2.23 joules.</desc>
-            <g transform="translate(0,10)">
-              <line x1="0" y1="0" x2="0" y2="282" class="grid"/>
-              <line x1="240" y1="0" x2="240" y2="282" class="grid"/>
-              <line x1="480" y1="0" x2="480" y2="282" class="grid"/>
-              <text x="0" y="304" class="axis-t">0</text>
-              <text x="240" y="304" class="axis-t" text-anchor="middle">1.0</text>
-              <text x="480" y="304" class="axis-t" text-anchor="middle">2.0</text>
-              <text x="0" y="330" class="axis-t">Joules per question, estimated</text>
-
-              <text x="0" y="18">A  Fixed budget · fp32 · baseline</text>
-              <rect x="0" y="28" width="88" height="26" class="bar-base"/>
-              <text x="96" y="47">0.366 J</text>
-
-              <text x="0" y="88">B  Adaptive budget · fp32</text>
-              <rect x="0" y="98" width="82" height="26" class="bar"/>
-              <text x="90" y="117">0.342 J  −6.7%, not reliable</text>
-
-              <text x="0" y="158">C  Fixed budget · int8</text>
-              <rect x="0" y="168" width="583" height="26" class="bar"/>
-              <text x="575" y="187" text-anchor="end" fill="#F7F7F2" style="fill:#F7F7F2">2.43 J</text>
-
-              <text x="0" y="228">D  Adaptive · int8 · check every answer</text>
-              <rect x="0" y="238" width="535" height="26" class="bar"/>
-              <text x="527" y="257" text-anchor="end" style="fill:#F7F7F2">2.23 J</text>
-            </g>
-          </svg>
-          <figcaption><span class="mono">Fig. 2</span><span>Estimated energy per question on a stand-in model, 22 test questions repeated 5 times. Estimated from CPU time, not measured on a GPU. <a href="https://github.com/Bellmorewebdesign/EnergyEfficientAI/blob/claude/intelligent-albattani-vghcz7/medical-marvels-green-ai/REPORT.md">Full report</a></span></figcaption>
-        </figure>
-
-        <div class="compare" style="margin-top:56px">
+    <section class="hero page-hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Pillar 02 &middot; Energy Conservation</span>
+          <h1>Smarter AI, smaller energy bill</h1>
+          <p class="lede">The most efficient prediction is one that is accurate, fast, and uses no more computing power than it needs. Here is how MediPredict AI gets there.</p>
+        </div>
+        <div class="placeholder" style="min-height:240px" role="img" aria-label="Energy image placeholder">
           <div>
-            <span class="label">Shorter answers</span>
-            <h3>Fewer words didn't reliably save energy.</h3>
-            <p>Simple questions used about 73% fewer tokens. But risky questions get longer, safer answers, so the overall saving wasn't statistically reliable.</p>
-          </div>
-          <div>
-            <span class="label">Compressed numbers (int8)</span>
-            <h3>Using less memory used more energy.</h3>
-            <p>Int8 cut the model's memory by 75% but raised the energy estimate more than sixfold. Our test code had no fast int8 math, so a real GPU may behave differently.</p>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            Energy illustration
+            <small>e.g. server room or solar array &middot; 900&times;600</small>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">What we propose</span>
-          <h2>Fine-tune a small model and run it on one GPU.</h2>
+    <section>
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="tag">Where energy goes</span>
+          <h2>Training vs. everyday use</h2>
+          <p>AI uses energy in two stages. Training builds the model once (or occasionally). Inference happens every time a clinician asks for a prediction, so in a busy hospital it can add up to most of the total.</p>
         </div>
-        <div>
-          <p class="lede">We plan to fine-tune Qwen2.5-0.5B-Instruct, an existing open model, on MedQuAD, a public set of NIH health questions and answers.</p>
-          <p class="muted">Each training example includes a target answer length, so the model learns to follow the budget our router picks. Training and answering both happen on our RTX 3080, and the GPU's own energy counter records every run.</p>
+        <div class="grid grid-2">
+          <div class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div>
+            <h3>Training</h3>
+            <p>Large, infrequent jobs. Savings come from reusing pre-trained models, smarter experiments, and running on clean power.</p>
+          </div>
+          <div class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+            <h3>Inference</h3>
+            <p>Small, constant jobs. Savings come from compact models, batching, caching, and running close to where data lives.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Next on the RTX 3080</span>
-          <h2>Questions we still have to test</h2>
+    <section class="section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="tag">MediPredict AI strategies</span>
+          <h2>Six ways MediPredict AI saves energy</h2>
         </div>
-        <ul class="questions">
-          <li>Does fine-tuning make the model's answer length follow the budget it's given?</li>
-          <li>Do fewer generated tokens lower measured GPU energy, or do fixed costs per question dominate on a small model?</li>
-          <li>Does int8 or int4 lower GPU energy, or make it slower and costlier as in our first test?</li>
-          <li>How many questions does it take for the savings to pay back the energy spent on fine-tuning?</li>
-        </ul>
+        <div class="grid grid-3">
+          <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l4 4 12-12"/></svg></div><h3>Right-sized models</h3><p>Start with the simplest model that meets clinical accuracy targets, and only scale up when the data shows it is needed.</p></div>
+          <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM9 9h6v6H9z"/></svg></div><h3>Compression</h3><p>Techniques like quantization, pruning, and distillation shrink models so they run faster on less hardware.</p></div>
+          <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div><h3>Batching</h3><p>Group routine predictions, like overnight risk scores, into efficient batches instead of one-by-one requests.</p></div>
+          <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></div><h3>Carbon-aware scheduling</h3><p>Run non-urgent jobs when renewable energy is plentiful on the grid. Urgent clinical requests always run immediately.</p></div>
+          <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></div><h3>Caching</h3><p>Reuse results when patient data has not changed, so the same prediction is not computed twice.</p></div>
+          <div class="card reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div><h3>Edge inference</h3><p>Run small models on local hospital devices, cutting data transfer and helping clinics with weak internet.</p></div>
+        </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="wrap two-col">
-        <div class="pull">
-          <div class="figure-num">320<span class="u">W</span></div>
-          <p class="source">Rated board power of the RTX 3080. <a href="https://www.pcworld.com/article/393472/nvidia-geforce-rtx-3080-founders-edition-review.html">PCWorld</a></p>
+    <section>
+      <div class="container split">
+        <div class="reveal">
+          <span class="tag">Metrics</span>
+          <h2>What we measure</h2>
+          <p>You cannot reduce what you do not measure. MediPredict AI tracks a small set of clear metrics that any hospital can report.</p>
+          <ul class="checklist">
+            <li><strong>kWh per 1,000 predictions</strong> &mdash; the core efficiency number</li>
+            <li><strong>Carbon intensity</strong> &mdash; grams of CO<sub>2</sub>e per prediction, based on the local grid</li>
+            <li><strong>Training energy</strong> &mdash; total kWh for each model version</li>
+            <li><strong>Accuracy per watt</strong> &mdash; making sure savings never cost patient safety</li>
+            <li><strong>PUE</strong> &mdash; data center Power Usage Effectiveness</li>
+          </ul>
         </div>
-        <div>
-          <h2>Almost every watt becomes heat.</h2>
-          <p class="muted" style="margin-top:20px">Almost all the electricity a GPU uses ends up as heat in the room. That's why the energy question leads straight to our cooling design.</p>
-          <a class="btn" href="cooling.html" style="margin-top:12px">Explore the cooling loop <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <div class="placeholder tall reveal" role="img" aria-label="Energy chart placeholder">
+          <div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
+            Chart placeholder
+            <small>e.g. energy before vs. after optimization</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="tag">Results</span>
+          <h2>MediPredict AI efficiency targets</h2>
+          <p>Placeholder values. Replace with measured or projected results.</p>
+        </div>
+        <div class="stats reveal">
+          <div class="stat stat-light"><div class="num">XX%</div><div class="label">Less energy per prediction</div></div>
+          <div class="stat stat-light"><div class="num">XX&times;</div><div class="label">Smaller model size</div></div>
+          <div class="stat stat-light"><div class="num">XX ms</div><div class="label">Average prediction time</div></div>
+          <div class="stat stat-light"><div class="num">0%</div><div class="label">Loss in clinical accuracy</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="callout reveal">
+          <div>
+            <h2>Next: water conservation</h2>
+            <p>Energy is only half the story. See how AI's cooling needs affect water.</p>
+          </div>
+          <a class="btn btn-primary" href="water.html">Explore Water &rarr;</a>
         </div>
       </div>
     </section>
   </main>
+
   <footer class="site-footer">
-    <div class="wrap">
-      <div>
-        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict is a research prototype. It is not clinically validated and does not give medical advice.</p>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="index.html">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span class="brand-text"><strong>G.R.E.E.N. AI</strong><span>Policy in Healthcare</span></span>
+          </a>
+          <p>Guidelines for Required Energy Efficient and Equitable Networks: AI integrated policy in healthcare. A Medical Marvels competition project featuring MediPredict AI.</p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="policy.html">Policy</a></li>
+            <li><a href="energy.html">Energy Conservation</a></li>
+            <li><a href="water.html">Water Conservation</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Take action</h4>
+          <ul>
+            <li><a href="petition.html">Sign the Petition</a></li>
+            <li><a href="petition.html#bill">Read the Proposed Law</a></li>
+            <li><a href="petition.html#faq">FAQ</a></li>
+          </ul>
+        </div>
       </div>
-      <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
-        <li><a href="policy.html">Policy</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
-      </ul>
+      <div class="footer-bottom">
+        <span>&copy; <span id="year">2026</span> G.R.E.E.N. AI Project &middot; Medical Marvels Competition</span>
+        <span>Student project. Not affiliated with any government body.</span>
+      </div>
     </div>
   </footer>
-  <script src="js/site.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
