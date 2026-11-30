@@ -1,4 +1,5 @@
-# Fine-tuning + GPU inference on the training/deployment PC (RTX 3080).
+# Fine-tuning, Qwen3 benchmark and GPU inference on the RTX 3080 PC (Ubuntu).
+# On Linux, plain `pip install torch` already installs a CUDA build.
 # 1) Install a CUDA build of PyTorch FIRST, matching your driver, e.g.:
 #      pip install torch --index-url https://download.pytorch.org/whl/cu124
 # 2) Then:

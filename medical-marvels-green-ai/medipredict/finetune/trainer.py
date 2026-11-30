@@ -1,4 +1,4 @@
-"""LoRA fine-tuning of one small open-weight causal LM on prepared MedQuAD data.
+"""LoRA / QLoRA fine-tuning of one open-weight causal LM on prepared MedQuAD data.
 
 Designed for a single consumer GPU (default target: RTX 3080, 10 GB):
   * bf16 LoRA on Qwen2.5-0.5B/1.5B-Instruct fits comfortably with gradient
@@ -30,26 +30,80 @@ IGNORE = -100
 
 
 # --------------------------------------------------------------------------- tokenization
-def encode_example(tokenizer, ex: dict, max_len: int) -> dict | None:
-    """input_ids = prompt + target + eos; labels mask the prompt.
+QWEN3_EMPTY_THINK = "<think>\n\n</think>\n\n"
+IM_END = "<|im_end|>"
 
-    Returns None (example skipped) if the full target does not fit in max_len:
-    cutting it would teach the model to stop mid-sentence. Answers are already
-    trimmed to their budget at preparation time, so this is rare at max_len=768.
+
+class TemplateError(RuntimeError):
+    pass
+
+
+def _ids(x) -> list[int]:
+    if not isinstance(x, list):  # transformers 5.x returns a BatchEncoding
+        x = x["input_ids"]
+    return list(x)
+
+
+def qwen3_prompt_text(tokenizer, question: str) -> str:
+    """Qwen3 chat template, rendered EXPLICITLY in non-thinking mode.
+
+    With enable_thinking=False the official template ends the generation prompt
+    with an empty think block ("<think>\n\n</think>\n\n"); the training target
+    then follows it, exactly as Ollama serves think=false at inference.
     """
-    if getattr(tokenizer, "chat_template", None):
-        prompt_ids = tokenizer.apply_chat_template(
-            build_messages(ex["question"], ex["budget"]), add_generation_prompt=True, tokenize=True)
-        if not isinstance(prompt_ids, list):  # transformers 5.x returns a BatchEncoding
-            prompt_ids = prompt_ids["input_ids"]
+    from ..thinking.prompts import messages_for
+
+    return tokenizer.apply_chat_template(messages_for({"question": question}), tokenize=False,
+                                         add_generation_prompt=True, enable_thinking=False)
+
+
+def check_qwen3_template(tokenizer) -> dict:
+    """Fail loudly if this tokenizer's chat template is not Qwen3-style hybrid thinking."""
+    from ..thinking.prompts import messages_for
+
+    msgs = messages_for({"question": "What is anemia?"})
+    off = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    on = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=True)
+    if not off.endswith("<|im_start|>assistant\n" + QWEN3_EMPTY_THINK):
+        raise TemplateError("chat template does not render the Qwen3 non-thinking prompt "
+                            "(expected an empty <think></think> block). Is this a Qwen3 tokenizer?")
+    if on.endswith(QWEN3_EMPTY_THINK):
+        raise TemplateError("chat template ignores enable_thinking=True; cannot tell the modes apart")
+    full = tokenizer.apply_chat_template(msgs + [{"role": "assistant", "content": "Anemia is low hemoglobin."}],
+                                         tokenize=False)
+    if not full.startswith(off + "Anemia is low hemoglobin." + IM_END):
+        raise TemplateError("prompt + target does not reproduce the template's own rendering of the "
+                            "assistant turn; training format would not match inference")
+    im_end = tokenizer.convert_tokens_to_ids(IM_END)
+    if im_end is None or im_end == tokenizer.unk_token_id:
+        raise TemplateError(f"{IM_END} is not a single special token")
+    return {"non_thinking_suffix_ok": True, "thinking_prompt_differs": True, "full_turn_matches": True,
+            "im_end_id": im_end}
+
+
+def encode_example(tokenizer, ex: dict, max_len: int) -> dict | None:
+    """input_ids = prompt + target + end token; labels mask the prompt.
+
+    Two formats:
+      * style "qwen3_nothink": Qwen3 chat template with enable_thinking=False,
+        MediPredict system prompt, target = final answer, terminated by <|im_end|>.
+      * default ("budget_hint", v0.2): budget-hinted prompt for small models.
+    Returns None (example skipped) if the full target does not fit in max_len:
+    cutting it would teach the model to stop mid-sentence.
+    """
+    if ex.get("style") == "qwen3_nothink":
+        prompt_ids = _ids(tokenizer(qwen3_prompt_text(tokenizer, ex["question"]), add_special_tokens=False))
+        end = [tokenizer.convert_tokens_to_ids(IM_END)]
     else:
-        prompt_ids = tokenizer(plain_prompt(ex["question"], ex["budget"]), add_special_tokens=False)["input_ids"]
-    prompt_ids = list(prompt_ids)
-    target_ids = tokenizer(ex["target"], add_special_tokens=False)["input_ids"]
-    eos = tokenizer.eos_token_id
-    if len(prompt_ids) + len(target_ids) + 1 > max_len:
+        if getattr(tokenizer, "chat_template", None):
+            prompt_ids = _ids(tokenizer.apply_chat_template(
+                build_messages(ex["question"], ex["budget"]), add_generation_prompt=True, tokenize=True))
+        else:
+            prompt_ids = _ids(tokenizer(plain_prompt(ex["question"], ex["budget"]), add_special_tokens=False))
+        end = [tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else []
+    target_ids = _ids(tokenizer(ex["target"], add_special_tokens=False)) + end
+    if len(prompt_ids) + len(target_ids) > max_len:
         return None
-    target_ids = target_ids + ([eos] if eos is not None else [])
     return {
         "input_ids": prompt_ids + target_ids,
         "labels": [IGNORE] * len(prompt_ids) + target_ids,
@@ -160,6 +214,17 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     tokenizer = AutoTokenizer.from_pretrained(base_ref, local_files_only=local_only_files)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
+    template_check = check_qwen3_template(tokenizer) if d.get("format") == "qwen3_nothink" else None
+
+    vram_before = None
+    if cuda:
+        free, total_b = torch.cuda.mem_get_info()
+        vram_before = {"free_mib": round(free / 2**20), "total_mib": round(total_b / 2**20)}
+        min_free = float(t.get("min_free_vram_mib", 0))
+        if min_free and vram_before["free_mib"] < min_free:
+            raise RuntimeError(f"only {vram_before['free_mib']} MiB VRAM free (< {min_free:.0f}). "
+                               "Stop other GPU users first, e.g. `ollama stop qwen3:8b`.")
+        torch.cuda.reset_peak_memory_stats()
 
     load_kwargs = {"local_files_only": local_only_files}
     if m.get("qlora_4bit") and cuda:
@@ -172,10 +237,12 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     else:
         load_kwargs["dtype"] = torch.bfloat16 if bf16 else torch.float32
     model = AutoModelForCausalLM.from_pretrained(base_ref, **load_kwargs)
+    gc_kwargs = {"use_reentrant": False}
     if m.get("qlora_4bit") and cuda:
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=t.get("gradient_checkpointing", True))
+        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=t.get("gradient_checkpointing", True),
+                                                gradient_checkpointing_kwargs=gc_kwargs)
     elif t.get("gradient_checkpointing", True):
-        model.gradient_checkpointing_enable()
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs=gc_kwargs)
         model.enable_input_require_grads()
     model.config.use_cache = False
 
@@ -195,6 +262,10 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
 
     train_items, skipped_tr = load_split("train", d.get("max_train_examples"))
     val_items, skipped_va = load_split("val", d.get("max_val_examples"))
+    if t.get("longest_first"):  # memory probe: train only on the longest examples (worst case)
+        train_items.sort(key=lambda e: len(e["input_ids"]), reverse=True)
+        train_items = train_items[: int(t.get("probe_examples", 64))]
+    longest = max((len(e["input_ids"]) for e in train_items), default=0)
 
     import inspect
 
@@ -223,6 +294,7 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
         dataloader_num_workers=0,  # Windows-safe
         report_to="none",
         use_cpu=not cuda,
+        optim=t.get("optim", "adamw_torch") if cuda else "adamw_torch",
     )
     meter = Meter(measurement_cfg)
     energy_log: list = []
@@ -234,7 +306,11 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     )
     with local_only(True):
         result = trainer.train()
-        eval_metrics = trainer.evaluate()
+        peak = None
+        if cuda:
+            peak = {"max_allocated_mib": round(torch.cuda.max_memory_allocated() / 2**20),
+                    "max_reserved_mib": round(torch.cuda.max_memory_reserved() / 2**20)}
+        eval_metrics = trainer.evaluate() if not t.get("skip_final_eval") else {}
 
     adapter_dir = out_dir / "adapter"
     trainer.model.save_pretrained(str(adapter_dir))
@@ -249,6 +325,11 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
         "trainable_params": trainable, "total_params": total,
         "train_examples": len(train_items), "val_examples": len(val_items),
         "skipped_too_long_for_max_seq_len": skipped_tr + skipped_va,
+        "longest_train_sequence_tokens": longest,
+        "format": d.get("format", "budget_hint"), "chat_template_check": template_check,
+        "vram_before_load": vram_before, "peak_vram_during_training": peak,
+        "per_device_batch_size": int(t["per_device_batch_size"]), "max_seq_len": max_len,
+        "gradient_checkpointing": bool(t.get("gradient_checkpointing", True)), "optim": args.optim,
         "train_metrics": result.metrics, "eval_metrics": eval_metrics,
         "training_energy": summarize_training_energy(final, meter),
         "measurement_capabilities": meter.capabilities(),
@@ -272,7 +353,9 @@ def merge_adapter(base_model: str, adapter_dir: str, out_dir: str, dtype: str = 
 
     base_ref = str(resolve_path(base_model)) if resolve_path(base_model).exists() else base_model
     torch_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}[dtype]
-    model = AutoModelForCausalLM.from_pretrained(base_ref, dtype=torch_dtype, local_files_only=not allow_download)
+    # CPU merge: an 8B model needs ~17 GB of free RAM in bf16.
+    model = AutoModelForCausalLM.from_pretrained(base_ref, dtype=torch_dtype, local_files_only=not allow_download,
+                                                 device_map="cpu", low_cpu_mem_usage=True)
     model = PeftModel.from_pretrained(model, str(resolve_path(adapter_dir))).merge_and_unload()
     out = resolve_path(out_dir)
     os.makedirs(out, exist_ok=True)
@@ -280,6 +363,7 @@ def merge_adapter(base_model: str, adapter_dir: str, out_dir: str, dtype: str = 
     AutoTokenizer.from_pretrained(str(resolve_path(adapter_dir))).save_pretrained(str(out))
     Path(out, "MEDIPREDICT_MODEL_CARD.md").write_text(
         f"# MediPredict-AI fine-tuned model\n\nBase: `{base_model}`\nAdapter: `{adapter_dir}`\n"
-        "Training data: MedQuAD (Ben Abacha & Demner-Fushman, 2019), CC BY 4.0.\n\n"
+        "Training data: MedQuAD (Ben Abacha & Demner-Fushman, 2019), CC BY 4.0. "
+        "Format: final answers only, Qwen3 non-thinking chat format where applicable.\n\n"
         "**Research prototype. Not clinically validated. Not medical advice.**\n", encoding="utf-8")
     return str(out)

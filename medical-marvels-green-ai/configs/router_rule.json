@@ -1,0 +1,9 @@
+{
+  "conditions": [
+    {"feature": "reasoning_cues", "threshold": 2},
+    {"feature": "numbers", "threshold": 2}
+  ],
+  "rule": "think if reasoning_cues >= 2 OR numbers >= 2",
+  "status": "HAND-SET STARTING POINT — not fitted. Replace by running scripts/qwen3_router_fit.py on router-development results.",
+  "fitted_on": null
+}

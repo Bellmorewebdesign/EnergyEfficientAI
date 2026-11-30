@@ -1,0 +1,67 @@
+{
+  "_comment": "4-bit QLoRA of Qwen/Qwen3-8B on MedQuAD for ONE RTX 3080 (10 GB). Batch size 1 + gradient checkpointing + paged 8-bit AdamW. Whether it fits is NOT assumed: run scripts/gpu_memory_probe.py first; it reports the measured peak. Rough pre-probe estimate only: ~6 GB 4-bit weights (embeddings/lm_head stay 16-bit) + ~0.3 GB LoRA/optimizer + activations/logits for <=512 tokens + CUDA context => roughly 7.5-9 GB, i.e. tight. Ollama must not hold the GPU while training.",
+  "output_dir": "runs/qwen3-8b-medquad-qlora",
+  "merged_model_dir": "models/medipredict-qwen3-8b-merged",
+
+  "model": {
+    "base_model": "Qwen/Qwen3-8B",
+    "allow_download": true,
+    "device": "auto",
+    "qlora_4bit": true
+  },
+
+  "data": {
+    "format": "qwen3_nothink",
+    "_format_note": "MedQuAD has final answers only (no reasoning traces), so examples use Qwen3's non-thinking chat format (enable_thinking=False). Thinking mode is checked before/after tuning with scripts/qwen3_compare.py.",
+    "n_sentences": 3,
+    "max_answer_words": 120,
+    "source": {"kind": "xml", "path": "external/MedQuAD"},
+    "prepared_dir": "data/prepared/medquad_qwen3",
+    "exclude_holdouts": ["data/holdout/qwen25_7b_baseline/manifest.json"],
+    "require_holdouts": true,
+    "exclude_question_files": ["data/router_dev/router_dev.json", "data/router_dev/reasoning_check.json"],
+    "min_question_words": 3,
+    "min_answer_words": 8,
+    "eval_overlap_jaccard": 0.6,
+    "val_frac": 0.05,
+    "test_frac": 0.05,
+    "budget_mix_prob": 0.0,
+    "n_eval_prompts": 60,
+    "max_train_examples": null,
+    "max_val_examples": 300,
+    "seed": 42
+  },
+
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  },
+
+  "training": {
+    "max_seq_len": 512,
+    "per_device_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "learning_rate": 1e-4,
+    "num_train_epochs": 1,
+    "max_steps": -1,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "weight_decay": 0.0,
+    "logging_steps": 10,
+    "eval_steps": 200,
+    "gradient_checkpointing": true,
+    "optim": "paged_adamw_8bit",
+    "bf16": true,
+    "min_free_vram_mib": 8000,
+    "seed": 42
+  },
+
+  "ollama": {
+    "base_model": "qwen3:8b",
+    "new_model": "medipredict-qwen3-8b-medquad",
+    "quantization": "Q4_K_M",
+    "gguf_dir": "models/gguf"
+  }
+}

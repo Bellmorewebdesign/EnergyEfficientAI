@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from medipredict.config import load_config, load_json, resolve_path  # noqa: E402
 from medipredict.finetune import data as D  # noqa: E402
+from medipredict.thinking.questions import Exclusion  # noqa: E402
 
 
 def prepare(ft: dict, pipeline_cfg: dict) -> dict:
@@ -37,12 +38,26 @@ def prepare(ft: dict, pipeline_cfg: dict) -> dict:
     eval_qs += [p["prompt"] for p in load_json("data/calibration_prompts.json")["prompts"]]
     rows, n_overlap = D.drop_eval_overlap(rows, eval_qs, float(d["eval_overlap_jaccard"]))
 
+    # Protected sets: hold-out baselines (checksum-verified) and router-development questions.
+    manifests = [resolve_path(m) for m in d.get("exclude_holdouts", []) if resolve_path(m).exists()]
+    missing = [m for m in d.get("exclude_holdouts", []) if not resolve_path(m).exists()]
+    if missing and d.get("require_holdouts", False):
+        raise SystemExit(f"hold-out manifest(s) not found: {missing}. Register the baseline first "
+                         "(scripts/register_holdout.py) or set require_holdouts=false for a smoke test.")
+    qfiles = [resolve_path(f) for f in d.get("exclude_question_files", []) if resolve_path(f).exists()]
+    excl = Exclusion.from_files(manifests, qfiles, float(d["eval_overlap_jaccard"]))
+    rows, n_protected = excl.filter(rows)
+
     splits = D.split_by_document(rows, float(d["val_frac"]), float(d["test_frac"]), seed)
     tiers = pipeline_cfg["budget"]["tier_budgets"]
     out = resolve_path(d["prepared_dir"])
     formatted = {}
     for name, part in splits.items():
-        formatted[name] = [D.format_example(r, tiers, seed, float(d["budget_mix_prob"])) for r in part]
+        if d.get("format") == "qwen3_nothink":
+            formatted[name] = [D.format_example_qwen3(r, int(d.get("n_sentences", 3)), int(d.get("max_answer_words", 120)))
+                               for r in part]
+        else:
+            formatted[name] = [D.format_example(r, tiers, seed, float(d["budget_mix_prob"])) for r in part]
         D.write_jsonl(out / f"{name}.jsonl", formatted[name])
 
     eval_prompts = D.to_eval_prompts(splits["test"], int(d["n_eval_prompts"]), seed)
@@ -57,9 +72,13 @@ def prepare(ft: dict, pipeline_cfg: dict) -> dict:
         "raw_pairs": len(raw),
         "filter_stats": dict(stats),
         "dropped_eval_overlap": n_overlap,
+        "dropped_protected_overlap": n_protected,
+        "protected_sets": {"holdouts": [str(m) for m in manifests], "missing_holdouts": missing,
+                           "question_files": [str(f) for f in qfiles], "n_protected_questions": len(excl)},
+        "format": d.get("format", "budget_hint"),
         "split_sizes": {k: len(v) for k, v in formatted.items()},
         "split_unit": "source document (no document appears in two splits)",
-        "budget_distribution_train": dict(Counter(e["budget"] for e in formatted["train"])),
+        "budget_distribution_train": dict(Counter(e.get("budget", "n/a") for e in formatted["train"])),
         "trimmed_fraction_train": round(sum(e["trimmed"] for e in formatted["train"]) / max(len(formatted["train"]), 1), 4),
         "qtype_distribution_train": dict(Counter(e["qtype"] for e in formatted["train"]).most_common(20)),
         "n_eval_prompts": len(eval_prompts["prompts"]),
