@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>G.R.E.E.N. AI</title>
-  <meta name="description" content="A student engineering team's plan to move the heat from a medical AI model outdoors, and the policy we propose for healthcare AI.">
+  <meta name="description" content="A student engineering team's plan to cut the energy, carbon and water behind medical AI answers, and the policy we propose for healthcare.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,89 +19,89 @@
       <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
       <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
       <ul class="nav" id="nav">
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
       </ul>
     </div>
   </header>
   <main id="main">
     <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-text">
-          <h1>Where does the heat from an AI prediction go?</h1>
-          <p class="lede">We're a student team designing a liquid cooling loop that carries the heat from MediPredict, our medical question-answering model, outdoors to a radiator.</p>
-        </div>
-        <figure class="figure hero-figure bleed" data-render="assets/renders/hero.jpg" data-render-alt="Render of the complete cooling assembly">
-          <div class="frame">
-            <svg class="dwg" viewBox="0 0 1200 700" role="img" aria-labelledby="dwg-title dwg-desc" preserveAspectRatio="xMidYMid meet">
-            <title id="dwg-title">Cooling loop schematic</title>
-            <desc id="dwg-desc">Warm coolant leaves the cold plate on the GPU, passes through the wall to an outdoor radiator where air carries the heat away, and returns cooled through the pump back to the cold plate.</desc>
-            <defs>
-              <pattern id="wall-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" class="hatch"/></pattern>
-              <marker id="m-warm" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="arrow-warm"/></marker>
-              <marker id="m-cool" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="arrow-cool"/></marker>
-            </defs>
+      <div class="wrap">
+        <h1 style="max-width:14ch">Where does the energy behind an AI answer go?</h1>
+        <p class="lede" style="margin-top:24px">We're a student team redesigning MediPredict-AI to use less energy at every step: choosing the right model, compressing it, waking only the servers it needs, and carrying its heat outdoors.</p>
+        <a class="btn" href="routing.html" style="margin-top:28px">Follow one question <span class="arrow" aria-hidden="true">&rarr;</span></a>
 
-            <!-- zone labels -->
-            <text x="90" y="92">INDOOR</text>
-            <text x="700" y="92">OUTDOOR</text>
-
-            <!-- wall -->
-            <rect x="628" y="70" width="24" height="590" fill="url(#wall-hatch)" class="thin"/>
-            <text x="640" y="684" text-anchor="middle" class="t-small">WALL</text>
-
-            <!-- computer case + GPU -->
-            <rect x="90" y="220" width="330" height="250" class="part"/>
-            <text x="100" y="208" class="t-small">PC · RTX 3080</text>
-            <rect x="120" y="390" width="270" height="34" class="part"/>
-            <text x="255" y="446" text-anchor="middle" class="t-small">GPU</text>
-            <rect x="180" y="342" width="130" height="48" class="part-fill"/>
-            <line x1="192" y1="354" x2="298" y2="354" class="thin"/><line x1="192" y1="366" x2="298" y2="366" class="thin"/><line x1="192" y1="378" x2="298" y2="378" class="thin"/>
-
-            <!-- pump -->
-            <circle cx="470" cy="560" r="32" class="part-fill"/>
-            <path d="M470 560 L470 534 M470 560 L493 573 M470 560 L447 573" class="thin"/>
-
-            <!-- radiator -->
-            <rect x="790" y="200" width="290" height="300" class="part-fill"/>
-            <g>
-              <line x1="806" y1="214" x2="806" y2="486" class="fin"/><line x1="822" y1="214" x2="822" y2="486" class="fin"/><line x1="838" y1="214" x2="838" y2="486" class="fin"/><line x1="854" y1="214" x2="854" y2="486" class="fin"/><line x1="870" y1="214" x2="870" y2="486" class="fin"/><line x1="886" y1="214" x2="886" y2="486" class="fin"/><line x1="902" y1="214" x2="902" y2="486" class="fin"/><line x1="918" y1="214" x2="918" y2="486" class="fin"/><line x1="934" y1="214" x2="934" y2="486" class="fin"/><line x1="950" y1="214" x2="950" y2="486" class="fin"/><line x1="966" y1="214" x2="966" y2="486" class="fin"/><line x1="982" y1="214" x2="982" y2="486" class="fin"/><line x1="998" y1="214" x2="998" y2="486" class="fin"/><line x1="1014" y1="214" x2="1014" y2="486" class="fin"/><line x1="1030" y1="214" x2="1030" y2="486" class="fin"/><line x1="1046" y1="214" x2="1046" y2="486" class="fin"/><line x1="1062" y1="214" x2="1062" y2="486" class="fin"/>
-            </g>
-
-            <!-- air -->
-            <path d="M845 650 L845 168" class="air"/>
-            <path d="M1025 650 L1025 168" class="air"/>
-            <path d="M838 180 L845 166 L852 180" class="thin"/><path d="M1018 180 L1025 166 L1032 180" class="thin"/>
-            <text x="1040" y="666" class="t-small">AIR IN</text>
-            <text x="1040" y="176" class="t-small">AIR OUT</text>
-
-            <!-- warm pipe: cold plate → radiator -->
-            <path d="M310 360 L560 360 L560 140 L935 140 L935 200" class="pipe-warm"/>
-            <path d="M430 360 L452 360" class="pipe-warm" marker-end="url(#m-warm)"/>
-            <path d="M760 140 L782 140" class="pipe-warm" marker-end="url(#m-warm)"/>
-            <text x="700" y="124" class="t-warm">WARM COOLANT</text>
-
-            <!-- cool pipe: radiator → pump → cold plate -->
-            <path d="M935 500 L935 610 L470 610 L470 592" class="pipe-cool"/>
-            <path d="M438 560 L150 560 L150 372 L180 372" class="pipe-cool"/>
-            <path d="M800 610 L778 610" class="pipe-cool" marker-end="url(#m-cool)"/>
-            <path d="M150 470 L150 448" class="pipe-cool" marker-end="url(#m-cool)"/>
-            <text x="700" y="640" class="t-cool">COOLED COOLANT</text>
-
-            <!-- part callouts -->
-            <g class="callout"><line x1="245" y1="342" x2="245" y2="290" class="thin"/><text x="245" y="280" text-anchor="middle">COLD PLATE</text></g>
-            <text x="470" y="520" text-anchor="middle" class="callout">PUMP</text>
-            <g class="callout"><text x="1094" y="344">OUTDOOR</text><text x="1094" y="364">RADIATOR</text></g>
-          </svg>
+        <figure class="figure" style="margin-top:clamp(40px,6vw,72px)">
+          <div class="stations">
+            <a class="station" href="routing.html">
+              <span class="label">01 · Route</span>
+              <svg class="mini" viewBox="0 0 240 130" aria-hidden="true">
+                <path d="M10 65 H70" class="ink"/>
+                <path d="M70 65 L100 25 H140 M70 65 L100 65 H180 M70 65 L100 105 H225" class="ink"/>
+                <text x="146" y="29">64</text><text x="186" y="69">160</text><text x="196" y="96">288</text>
+              </svg>
+              <h3>Right-size each answer</h3>
+              <p>Simple questions get a small model or a short answer.</p>
+              <span class="go">Routing &rarr;</span>
+            </a>
+            <a class="station" href="compression.html">
+              <span class="label">02 · Compress</span>
+              <svg class="mini" viewBox="0 0 240 130" aria-hidden="true">
+                <rect x="10" y="10" width="160" height="16" class="ink-fill"/><text x="178" y="23">FP32</text>
+                <rect x="10" y="40" width="80" height="16" class="ink-fill"/><text x="98" y="53">FP16</text>
+                <rect x="10" y="70" width="40" height="16" class="ink-fill"/><text x="58" y="83">INT8</text>
+                <rect x="10" y="100" width="20" height="16" class="ink-fill"/><text x="38" y="113">INT4</text>
+              </svg>
+              <h3>Shrink the model</h3>
+              <p>Fewer bits per number and fewer parts that don't help.</p>
+              <span class="go">Compression &rarr;</span>
+            </a>
+            <a class="station" href="servers.html">
+              <span class="label">03 · Serve</span>
+              <svg class="mini" viewBox="0 0 240 130" aria-hidden="true">
+                <rect x="10" y="10" width="150" height="28" class="ink"/><circle cx="26" cy="24" r="5" class="ink-fill"/><text x="170" y="29">ON</text>
+                <rect x="10" y="51" width="150" height="28" class="dash"/><text x="170" y="70">SLEEP</text>
+                <rect x="10" y="92" width="150" height="28" class="dash"/><text x="170" y="111">SLEEP</text>
+              </svg>
+              <h3>Wake only what's needed</h3>
+              <p>Idle servers sleep, and every watt is tracked.</p>
+              <span class="go">Servers &rarr;</span>
+            </a>
+            <a class="station" href="cooling.html">
+              <span class="label">04 · Cool</span>
+              <svg class="mini" viewBox="0 0 240 130" aria-hidden="true">
+                <rect x="14" y="62" width="50" height="30" class="ink"/><text x="22" y="82">GPU</text>
+                <path d="M64 70 H110 V25 H170 V40" fill="none" stroke="#D2602A" stroke-width="4"/>
+                <path d="M170 110 V120 H40 V92" fill="none" stroke="#2D6FA6" stroke-width="4"/>
+                <rect x="140" y="40" width="60" height="70" class="ink"/>
+                <path d="M152 46 V104 M164 46 V104 M176 46 V104 M188 46 V104" stroke="#171C19" stroke-width="1"/>
+              </svg>
+              <h3>Carry heat outdoors</h3>
+              <p>A closed loop moves heat to a radiator outside.</p>
+              <span class="go">Cooling &rarr;</span>
+            </a>
           </div>
-          <figcaption><span class="mono">Fig. 1</span><span data-caption>The cooling loop. Orange carries heat out, blue brings cooled coolant back.</span></figcaption>
+          <figcaption><span class="mono">Fig. 1</span><span>Four places we plan to cut energy along one question's path.</span></figcaption>
         </figure>
-        <div class="hero-action">
-          <a class="btn" href="cooling.html">Explore the cooling loop <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Why it matters</span>
+          <h2>AI's footprint is growing fast.</h2>
+          <p class="muted" style="margin-top:20px">Healthcare already produces a large share of U.S. emissions. AI should help patients without adding to that burden.</p>
         </div>
+        <ul class="findings">
+          <li><div class="num">731–1,125<span class="u">million m³</span></div><div><p>Water that U.S. AI servers could consume each year between 2024 and 2030.</p><span class="cite">Xiao et al., 2025, Nature Sustainability</span></div></li>
+          <li><div class="num">24–44<span class="u">Mt CO₂e</span></div><div><p>Yearly emissions those servers could produce over the same period.</p><span class="cite">Xiao et al., 2025</span></div></li>
+          <li><div class="num">86<span class="u">%</span></div><div><p>Cut in water use the same study found possible by combining efficient servers, cleaner power, better cooling and smarter siting. Carbon could fall by up to 73%.</p><span class="cite">Xiao et al., 2025</span></div></li>
+        </ul>
       </div>
     </section>
 
@@ -110,7 +110,7 @@
         <div>
           <span class="label kicker">Model demo</span>
           <h2>Ask the model, then see what the answer cost.</h2>
-          <p class="muted">MediPredict is a small open model we're fine-tuning on public NIH health questions and answers so it can run on one RTX 3080. After each answer, you can open the run's GPU readings.</p>
+          <p class="muted">Our MediPredict-AI prototype runs on one RTX 3080. After each answer, you can open the GPU readings for that run.</p>
         </div>
         <div class="sample-q">
           <span class="label">Try a question</span>
@@ -125,13 +125,22 @@
         <div>
           <span class="label kicker">Policy proposal</span>
           <h2>Measure AI's energy before you scale it.</h2>
-          <p class="muted">We're asking healthcare organizations to measure the energy, heat and water behind each AI tool they run, and to keep patient safety ahead of any saving.</p>
+          <p class="muted">We ask healthcare organizations to measure and report AI's energy, carbon and water. Efficiency must never cost patient safety, fairness or privacy.</p>
         </div>
         <div class="sample-q">
           <span class="label">What we ask</span>
-          <p class="q">Four steps, each tied to evidence from our own tests or published research.</p>
+          <p class="q">Five steps, each backed by published research or our own tests.</p>
           <a class="text-link" href="policy.html">Read the asks and sign &rarr;</a>
         </div>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Xiao, T., Nerini, F. F., Matthews, H. D., Tavoni, M., &amp; You, F. (2025). Environmental impact and net-zero pathways for sustainable artificial intelligence servers in the USA. <em>Nature Sustainability, 8</em>, 1541–1553. <a href="https://www.nature.com/articles/s41893-025-01681-y">nature.com/articles/s41893-025-01681-y</a></li>
+        </ol>
       </div>
     </section>
   </main>
@@ -139,15 +148,17 @@
     <div class="wrap">
       <div>
         <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
         <li><a href="policy.html#petition">Petition</a></li>
         <li><a href="policy.html#proposal">Full proposal</a></li>
       </ul>

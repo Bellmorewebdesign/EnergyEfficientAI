@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compression | G.R.E.E.N. AI</title>
+  <meta name="description" content="Quantization, pruning and distillation, and whether they really save energy.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <ul class="nav" id="nav">
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html" aria-current="page">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
+      </ul>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <span class="label kicker">02 · Compress</span>
+        <h1>Smaller numbers, smaller models.</h1>
+        <p class="lede">Compression shrinks a model so it needs less memory and computing. We're testing whether that actually lowers energy without costing accuracy.</p>
+      </div>
+    </section>
+
+    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
+      <div class="wrap">
+        <figure class="figure">
+          <div class="hbars" role="img" aria-label="Model weight memory: 16-bit uses 50% less than 32-bit, 8-bit 75% less, 4-bit 87.5% less">
+            <div class="flow">Model weight memory · measured in our prototype</div>
+            <div class="hbar "><div class="row"><span>FP32 · 32-bit</span><span class="v">100%</span></div><div class="track"><span style="width:100%"></span></div></div>
+            <div class="hbar "><div class="row"><span>FP16 · 16-bit</span><span class="v">−50%</span></div><div class="track outline"><span style="width:50%"></span></div></div>
+            <div class="hbar "><div class="row"><span>INT8 · 8-bit</span><span class="v">−75%</span></div><div class="track outline"><span style="width:25%"></span></div></div>
+            <div class="hbar "><div class="row"><span>INT4 · 4-bit</span><span class="v">−87.5%</span></div><div class="track outline"><span style="width:12.5%"></span></div></div>
+          </div>
+          <figcaption><span class="mono">Fig. 3</span><span>Fewer bits per number means less memory. Whether it also means less energy depends on the hardware and software, as our first test showed below.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Three techniques</span>
+          <h2>Ways to make a model lighter</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="n">01</span><div><h3>Quantization</h3><p>Store the model's numbers with fewer bits, such as 8-bit integers instead of 32-bit decimals. It saves memory and can speed up math on supported hardware.</p></div></li>
+          <li><span class="n">02</span><div><h3>Pruning</h3><p>Remove connections that add little to the answer. Large models often contain redundant parts.</p></div></li>
+          <li><span class="n">03</span><div><h3>Distillation</h3><p>Train a small model to copy a large one. DistilBERT kept about 97% of BERT's performance with 40% fewer parameters.</p></div></li>
+          <li><span class="n">04</span><div><h3>Selective activation · exploring</h3><p>Models such as DeepSeek run only the parts of the network relevant to each question. We're looking into whether this suits MediPredict-AI.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Bigger isn't always better</span>
+          <h2>A smaller model can match a large one.</h2>
+        </div>
+        <ul class="findings">
+          <li><div class="num">93.83<span class="u">%</span></div><div><p>Accuracy of a 7-billion-parameter model labeling 3,665 chest X-ray reports, slightly above a 70-billion model's 92.70%, while using less electricity.</p><span class="cite">Doo et al., 2024, Radiology</span></div></li>
+          <li><div class="num">4<span class="u">-bit</span></div><div><p>Where one quantization method's energy savings peaked for Llama 2 7B. Other methods increased energy, so results depend on how it's done.</p><span class="cite">Argerich &amp; Patiño-Martínez, 2024, IEEE Access</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="first-test">
+      <div class="wrap">
+        <span class="label kicker">Our first test</span>
+        <h2 style="max-width:18ch">Using less memory used more energy.</h2>
+        <p class="muted" style="margin-top:20px">In our stand-in test, 8-bit numbers raised estimated energy more than sixfold. Our test code had no fast 8-bit math, so a real GPU may behave differently.</p>
+        <figure class="figure" style="margin-top:32px">
+          <div class="hbars" role="img" aria-label="Estimated energy per question: A 0.366 joules, B 0.342, C 2.43, D 2.23">
+            <div class="flow">Joules per question · estimated</div>
+            <div class="hbar dim"><div class="row"><span>A · Fixed budget · fp32 · baseline</span><span class="v">0.366 J</span></div><div class="track"><span style="width:15.1%"></span></div></div>
+            <div class="hbar "><div class="row"><span>B · Adaptive budget · fp32</span><span class="v">0.342 J · −6.7%, not reliable</span></div><div class="track"><span style="width:14.1%"></span></div></div>
+            <div class="hbar "><div class="row"><span>C · Fixed budget · int8</span><span class="v">2.43 J</span></div><div class="track"><span style="width:100%"></span></div></div>
+            <div class="hbar "><div class="row"><span>D · Adaptive · int8 · check every answer</span><span class="v">2.23 J</span></div><div class="track"><span style="width:91.8%"></span></div></div>
+          </div>
+          <figcaption><span class="mono">Fig. 4</span><span>Estimated from CPU time on a stand-in model, 22 test questions repeated 5 times. Not measured on a GPU.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Still to test</span>
+          <h2>Questions for the RTX 3080</h2>
+        </div>
+        <ul class="questions">
+          <li>Does 8-bit or 4-bit lower measured GPU energy per answer on the RTX 3080?</li>
+          <li>How much answer quality does each precision lose on medical questions?</li>
+          <li>Does fine-tuning a small model on MedQuAD let it match a larger one?</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap next">
+        <h2>Next: stop paying for idle servers.</h2>
+        <a class="btn" href="servers.html">Servers <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Argerich, M. F., &amp; Patiño-Martínez, M. (2024). Measuring and improving the energy efficiency of large language models inference. <em>IEEE Access, 12</em>, 80194–80207.</li>
+          <li>Doo, F. X., Savani, D., Kanhere, A., Carlos, R. C., Joshi, A., Yi, P. H., &amp; Parekh, V. S. (2024). Optimal large language model characteristics to balance accuracy and energy use for sustainable medical applications. <em>Radiology, 312</em>(2), e240320. <a href="https://doi.org/10.1148/radiol.240320">doi.org/10.1148/radiol.240320</a></li>
+          <li>Sanh, V., Debut, L., Chaumond, J., &amp; Wolf, T. (2019). DistilBERT, a distilled version of BERT: Smaller, faster, cheaper and lighter. <a href="https://arxiv.org/abs/1910.01108">arXiv:1910.01108</a></li>
+          <li>G.R.E.E.N. AI team. (2026). <a href="https://github.com/Bellmorewebdesign/EnergyEfficientAI/blob/claude/redesign-preview/medical-marvels-green-ai/REPORT.md">MediPredict-AI prototype report</a>, v0.1.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
+        <li><a href="policy.html#petition">Petition</a></li>
+        <li><a href="policy.html#proposal">Full proposal</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+</body>
+</html>

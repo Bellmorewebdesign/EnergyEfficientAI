@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Policy | G.R.E.E.N. AI</title>
-  <meta name="description" content="What we ask healthcare organizations to do about AI energy, heat and water, the evidence, and the petition.">
+  <meta name="description" content="What we ask healthcare organizations to do, the evidence, the petition and the full proposal.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,11 +19,12 @@
       <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
       <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
       <ul class="nav" id="nav">
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
         <li><a href="policy.html" aria-current="page">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
       </ul>
     </div>
   </header>
@@ -31,7 +32,7 @@
     <section class="page-head">
       <div class="wrap">
         <h1>Measure AI's energy before you scale it.</h1>
-        <p class="lede">We ask healthcare organizations that run AI to measure its energy, heat and water. They should publish the results and never let a saving lower patient safety.</p>
+        <p class="lede">We ask healthcare organizations to measure and report AI's energy, carbon and water, and to build AI efficiently from the start. Efficiency must never cost patient safety, fairness or privacy.</p>
       </div>
     </section>
 
@@ -40,20 +41,24 @@
         <span class="label kicker">What we ask</span>
         <ol class="asks">
           <li>
-            <h3>Measure the energy of every AI request with hardware sensors, and label any estimate as an estimate.</h3>
-            <div class="evidence"><span class="label">Evidence</span><p>Our own early numbers are estimates, and they can't show real power differences on a GPU. <a href="energy.html">Our results</a></p></div>
+            <h3>Measure and report each AI system's energy, carbon and water, from development through daily use.</h3>
+            <div class="evidence"><span class="label">Evidence</span><p>Researchers recommend lifecycle assessments and transparent reporting so hospitals can find and reduce their impact [1]. Our own early numbers show why estimates must be labeled as estimates. <a href="compression.html#first-test">Our test</a></p></div>
           </li>
           <li>
-            <h3>Test a promised saving on your own hardware before adopting it.</h3>
-            <div class="evidence"><span class="label">Evidence</span><p>In our test, shorter answers saved no reliable energy, and int8 compression raised energy more than sixfold. <a href="energy.html">Our results</a></p></div>
+            <h3>Build AI efficiently: right-size models, compress them, route simple tasks, let idle servers sleep, and use clean power.</h3>
+            <div class="evidence"><span class="label">Evidence</span><p>Combining efficient servers, cleaner power, better cooling and smarter siting could cut U.S. AI servers' carbon by up to 73% and water by up to 86% [2].</p></div>
           </li>
           <li>
-            <h3>Never shorten answers to high-risk medical questions to save energy.</h3>
-            <div class="evidence"><span class="label">Evidence</span><p>With tight budgets our answers lost 16–17% of key facts, and our automatic checks didn't catch it. <a href="https://github.com/Bellmorewebdesign/EnergyEfficientAI/blob/claude/intelligent-albattani-vghcz7/medical-marvels-green-ai/REPORT.md">Report</a></p></div>
+            <h3>Test every saving on real hardware, and never trade away accuracy, safety or fairness for it.</h3>
+            <div class="evidence"><span class="label">Evidence</span><p>Lighter models must be validated for high-stakes care, and biased training data can worsen care for some groups [1][3]. With tight answer budgets, our prototype lost 16–17% of key facts unnoticed.</p></div>
           </li>
           <li>
-            <h3>Report how AI hardware is cooled, and how much water it consumes.</h3>
-            <div class="evidence"><span class="label">Evidence</span><p>U.S. data centers used about 4.4% of the nation's electricity in 2023 [1]. AI water use is rarely reported, even when carbon is [2].</p></div>
+            <h3>Protect patient data: encrypt it, remove identifying details, and limit who can access it.</h3>
+            <div class="evidence"><span class="label">Evidence</span><p>Patient privacy is a major ethical concern for healthcare AI [4]. Our prototype blocks all outgoing network traffic, so questions never leave the computer.</p></div>
+          </li>
+          <li>
+            <h3>Help under-resourced hospitals afford greener AI, and reuse or recycle old hardware.</h3>
+            <div class="evidence"><span class="label">Evidence</span><p>Sustainable AI takes real investment, so researchers suggest government incentives and shared funding [1]. Constant hardware upgrades also create electronic waste [5].</p></div>
           </li>
         </ol>
       </div>
@@ -64,7 +69,7 @@
         <div>
           <span class="label kicker">Petition</span>
           <h2>Add your name.</h2>
-          <p class="muted" style="margin-top:20px">Support making these four steps a requirement for AI used in patient care.</p>
+          <p class="muted" style="margin-top:20px">Support making these five steps a requirement for AI used in patient care.</p>
         </div>
         <div>
           <form class="sign" id="petition-form" novalidate>
@@ -121,30 +126,42 @@
         <div class="proposal" style="margin-top:40px">
           <details>
             <summary><span class="mono">Section 1</span><span>Purpose and scope</span></summary>
-            <div class="body"><p>This policy applies to AI systems that healthcare organizations run to support patient care or health information. Its purpose is to reduce the energy, heat and water footprint of those systems while protecting patient safety and keeping access fair.</p></div>
+            <div class="body"><p>This policy applies to AI systems that healthcare organizations build, buy or run for patient care or health information. It aims to reduce their energy, carbon, water and hardware waste while protecting patient safety, privacy and fair access.</p></div>
           </details>
           <details>
-            <summary><span class="mono">Section 2</span><span>Measurement</span></summary>
-            <div class="body"><p>Each AI system shall record the energy used per request, using hardware sensors where available. Any value not read from a sensor shall be labeled as an estimate, with its method stated.</p></div>
+            <summary><span class="mono">Section 2</span><span>Lifecycle measurement and reporting</span></summary>
+            <div class="body"><p>Each AI system shall have a lifecycle assessment of energy use, carbon emissions and water use, from training through daily use. Energy per request shall be measured with hardware sensors where available, and any value not read from a sensor shall be labeled as an estimate.</p></div>
           </details>
           <details>
-            <summary><span class="mono">Section 3</span><span>Verified savings</span></summary>
-            <div class="body"><p>An efficiency technique, such as a smaller model, shorter answers or reduced numeric precision, may be adopted only after it has been tested on the hardware where it will run. Results shall include both energy and answer quality.</p></div>
+            <summary><span class="mono">Section 3</span><span>Efficient design</span></summary>
+            <div class="body"><p>Developers shall use the smallest model that meets the required accuracy and consider compression such as quantization and pruning. Systems should also route simple tasks to lighter models, scale servers with demand, and use renewable power where possible.</p></div>
           </details>
           <details>
-            <summary><span class="mono">Section 4</span><span>Patient safety floor</span></summary>
-            <div class="body"><p>No efficiency measure may shorten, simplify or skip checks on answers to high-risk questions, such as emergencies or medication dosing. These answers shall receive the full review the system offers and a safety notice.</p></div>
+            <summary><span class="mono">Section 4</span><span>Verified savings</span></summary>
+            <div class="body"><p>An efficiency technique may be adopted only after it has been tested on the hardware where it will run. Results shall report both energy and answer quality.</p></div>
           </details>
           <details>
-            <summary><span class="mono">Section 5</span><span>Cooling and water reporting</span></summary>
-            <div class="body"><p>Organizations shall report how their AI hardware is cooled and the water it consumes, both on site and, where known, at the power source. New installations should prefer cooling designs that do not evaporate water when local conditions allow.</p></div>
+            <summary><span class="mono">Section 5</span><span>Patient safety and fairness</span></summary>
+            <div class="body"><p>No efficiency measure may shorten, simplify or skip checks on answers to high-risk questions, such as emergencies or medication dosing. Systems shall be trained on representative data and tested for bias across patient groups at launch and at least once a year. Clinicians remain responsible for decisions that AI supports.</p></div>
           </details>
           <details>
-            <summary><span class="mono">Section 6</span><span>Equitable access</span></summary>
-            <div class="body"><p>Where a smaller model meets the required answer quality, organizations should prefer it, so that clinics with limited budgets and hardware can run it too. Patient questions and data shall stay on hardware the organization controls.</p></div>
+            <summary><span class="mono">Section 6</span><span>Patient data privacy</span></summary>
+            <div class="body"><p>Patient data used by AI shall be encrypted, stripped of identifying details before training, and accessible only to people who need it.</p></div>
           </details>
           <details>
-            <summary><span class="mono">Section 7</span><span>Public reporting</span></summary>
+            <summary><span class="mono">Section 7</span><span>Cooling, water and heat</span></summary>
+            <div class="body"><p>Organizations shall report how AI hardware is cooled and how much water it consumes, on site and, where known, at the power source. New installations should prefer cooling that does not evaporate water and should reuse waste heat where practical.</p></div>
+          </details>
+          <details>
+            <summary><span class="mono">Section 8</span><span>Hardware lifecycle</span></summary>
+            <div class="body"><p>Organizations shall extend the useful life of computing hardware and reuse or responsibly recycle equipment they retire.</p></div>
+          </details>
+          <details>
+            <summary><span class="mono">Section 9</span><span>Equitable funding</span></summary>
+            <div class="body"><p>A funding program and financial incentives shall help under-resourced hospitals adopt sustainable AI, so environmental progress does not widen gaps in care.</p></div>
+          </details>
+          <details>
+            <summary><span class="mono">Section 10</span><span>Public reporting</span></summary>
             <div class="body"><p>Each year, organizations shall publish a short plain-language summary of these measurements for each AI system they run.</p></div>
           </details>
         </div>
@@ -152,12 +169,15 @@
     </section>
 
     <section class="section-tight">
-      <div class="wrap">
-        <span class="label kicker">Sources</span>
-        <ol class="sources">
-          <li><span class="mono">[1]</span><span>Shehabi et al., <a href="https://eta-publications.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report">2024 United States Data Center Energy Usage Report</a>, Lawrence Berkeley National Laboratory, LBNL-2001637, December 2024.</span></li>
-          <li><span class="mono">[2]</span><span>Li, Yang, Islam &amp; Ren, <a href="https://arxiv.org/abs/2304.03271">Making AI Less &ldquo;Thirsty&rdquo;: Uncovering and Addressing the Secret Water Footprint of AI Models</a>, arXiv:2304.03271.</span></li>
-          <li><span class="mono">[3]</span><span>G.R.E.E.N. AI team, <a href="https://github.com/Bellmorewebdesign/EnergyEfficientAI/blob/claude/intelligent-albattani-vghcz7/medical-marvels-green-ai/REPORT.md">MediPredict-AI prototype report</a>, v0.1 (stand-in model, estimated energy).</span></li>
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Bignami, E., Darhour, L. J., &amp; Bellini, V. (2025). Sustainable AI in medicine: Navigating innovation, challenges, and environmental impact. <em>Health Economics Review, 15</em>, 110.</li>
+          <li>Xiao, T., Nerini, F. F., Matthews, H. D., Tavoni, M., &amp; You, F. (2025). Environmental impact and net-zero pathways for sustainable artificial intelligence servers in the USA. <em>Nature Sustainability, 8</em>, 1541–1553. <a href="https://www.nature.com/articles/s41893-025-01681-y">nature.com</a></li>
+          <li>Harishbhai Tilala, M., et al. (2024). Ethical considerations in the use of artificial intelligence and machine learning in health care: A comprehensive review. <em>Cureus, 16</em>(6).</li>
+          <li>Revathi, S., Merin, J. B., Akila, R., &amp; Radhika, A. (2026). Artificial intelligence in healthcare and environmental science: Opportunity, challenges and ethical considerations. <em>International Journal of Aquatic Research and Environmental Studies, 6</em>(S3), 810–819.</li>
+          <li>Ueda, D., et al. (2024). Climate change and artificial intelligence in healthcare: Review and recommendations towards a sustainable future. <em>Diagnostic and Interventional Imaging, 105</em>(11), 453–459.</li>
+          <li>G.R.E.E.N. AI team. (2026). <a href="https://github.com/Bellmorewebdesign/EnergyEfficientAI/blob/claude/redesign-preview/medical-marvels-green-ai/REPORT.md">MediPredict-AI prototype report</a>, v0.1.</li>
         </ol>
       </div>
     </section>
@@ -166,15 +186,17 @@
     <div class="wrap">
       <div>
         <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
         <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
         <li><a href="policy.html#petition">Petition</a></li>
         <li><a href="policy.html#proposal">Full proposal</a></li>
       </ul>

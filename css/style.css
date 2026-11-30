@@ -22,6 +22,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -392,3 +393,71 @@ details.usage[open] > summary::after { content: "–"; }
 .site-footer a { color: var(--ink-2); text-decoration: none; }
 .site-footer a:hover { color: var(--ink); text-decoration: underline; }
 @media (max-width: 700px) { .site-footer .wrap { grid-template-columns: 1fr; } }
+
+/* ---------- Stations (home figure) ---------- */
+.stations { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.station { padding: 20px 20px 24px 0; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
+.station + .station { padding-left: 20px; border-left: 1px solid var(--line); }
+.station svg { width: 100%; height: auto; margin: 18px 0 16px; }
+.station h3 { font-size: 1.15rem; margin-bottom: 4px; }
+.station p { color: var(--ink-2); font-size: .95rem; margin: 0 0 12px; }
+.station .go { margin-top: auto; font-weight: 600; color: var(--green); font-size: .95rem; }
+.station:hover { color: var(--ink); }
+.station:hover .go { text-decoration: underline; }
+@media (max-width: 900px) {
+  .stations { grid-template-columns: 1fr 1fr; }
+  .station:nth-child(3) { padding-left: 0; border-left: 0; }
+  .station:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 480px) {
+  .station { padding-right: 12px; } .station + .station { padding-left: 12px; }
+  .station:nth-child(3) { padding-left: 0; }
+}
+.mini text { font-family: var(--mono); font-size: 13px; letter-spacing: .05em; fill: var(--ink-3); }
+.mini .ink { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.mini .ink-fill { fill: var(--ink); }
+.mini .dash { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 4 4; }
+
+/* ---------- Findings (sourced numbers) ---------- */
+.findings { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.findings li { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.findings .num { font-family: var(--mono); font-size: clamp(1.8rem, 3.6vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.05; }
+.findings .num .u { display: block; font-size: .4em; color: var(--ink-2); letter-spacing: .02em; margin-top: 6px; }
+.findings p { margin: 0 0 6px; }
+.findings .cite { font-size: .85rem; color: var(--ink-3); }
+@media (max-width: 640px) { .findings li { grid-template-columns: 1fr; gap: 8px; } }
+
+/* ---------- Diagrams ---------- */
+.diagram { border-top: 1px solid var(--ink); padding-top: 24px; }
+.diagram svg { width: 100%; max-width: 900px; height: auto; }
+.diagram svg text { font-family: var(--mono); font-size: 20px; letter-spacing: .04em; fill: var(--ink-2); }
+.diagram .t-strong { fill: var(--ink); }
+.diagram .t-dim { fill: var(--ink-3); font-size: 17px; }
+.diagram .ink { fill: none; stroke: var(--ink); stroke-width: 2; }
+.diagram .thin { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.diagram .bar { fill: var(--ink); }
+.diagram .bar-dim { fill: var(--ink-3); }
+.diagram .bar-empty { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+
+/* ---------- Page sources ---------- */
+.page-sources { font-size: .85rem; color: var(--ink-3); }
+.page-sources ol { margin: 12px 0 0; padding-left: 20px; }
+.page-sources li { margin-bottom: 6px; max-width: 60em; }
+.page-sources a { color: var(--ink-2); overflow-wrap: anywhere; }
+.ai-note { font-size: .82rem; color: var(--ink-3); margin-top: 10px !important; }
+/* ---------- Horizontal bars (HTML, reflow on phones) ---------- */
+.hbars { border-top: 1px solid var(--ink); padding-top: 8px; max-width: 900px; }
+.hbars .flow { font-family: var(--mono); font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding: 12px 0 4px; }
+.hbar { padding: 14px 0; }
+.hbar .row { display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: .82rem; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+.hbar .row .v { color: var(--ink-2); text-align: right; }
+.hbar .track { height: 26px; position: relative; }
+.hbar .track.outline { outline: 1px dashed var(--ink-3); outline-offset: -1px; }
+.hbar .track > span { display: block; height: 100%; background: var(--ink); min-width: 2px; }
+.hbar.dim .track > span { background: var(--ink-3); }
+.hbar .note { font-family: var(--mono); font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin-top: 8px; }
+@media (max-width: 640px) {
+  .chart > svg { min-width: 520px; }
+  .chart { overflow-x: auto; }
+  .chart figcaption { position: sticky; left: 0; max-width: calc(100vw - 2 * var(--gutter)); }
+}

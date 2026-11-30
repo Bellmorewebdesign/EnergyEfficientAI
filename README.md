@@ -8,15 +8,19 @@ Static site (HTML, CSS, JS; no build step) for GitHub Pages. The MediPredict pro
 
 ## Pages
 
+The site follows one question through four places we cut energy, then turns it into policy.
+
 | Page | Focal point | Primary action |
 |---|---|---|
-| `index.html` | "Where does the heat from an AI prediction go?" + Fig. 1 | Explore the cooling loop |
-| `cooling.html` | Cooling assembly with tappable cold plate, pump, outdoor radiator | Tap a part |
+| `index.html` | "Where does the energy behind an AI answer go?" + four-station figure | Follow one question |
+| `routing.html` | Answer budgets in our router | Next: Compression |
+| `compression.html` | Memory at each precision + our first test | Next: Servers |
+| `servers.html` | Busy vs idle vs asleep power + SMART system | Next: Cooling |
+| `cooling.html` | Cooling assembly with tappable parts, water and heat reuse | Next: Policy |
+| `policy.html` | Five asks with evidence → petition → full proposal | Sign the petition |
 | `demo.html` | One question box | Ask |
-| `energy.html` | Chart of our v0.1 (estimated) results | Explore the cooling loop |
-| `water.html` | Evaporative vs closed-loop cooling | Read the policy proposal |
-| `policy.html` | Four asks with evidence → petition → full proposal | Sign the petition |
-| `petition.html` | Redirects to `policy.html#petition` | |
+
+`energy.html`, `water.html` and `petition.html` redirect to their new homes.
 
 ## Adding the Blender artwork
 
@@ -41,29 +45,23 @@ with values from a real logged run.
 
 ## Needs team input
 
-The competition guidelines and team research notes were not in this repo or the connected Google
-Drive, so the site was rewritten from the software team's notes (`medical-marvels-green-ai/`) and
-public sources only. Please check:
+Sources for the content: the team research spreadsheet (Q1 to Q8 and "Ideas for Possible Solutions"),
+the prototype notes in `medical-marvels-green-ai/`, and the 2027 Medical Marvels guidelines.
+Please check:
 
-1. **Competition requirements.** Confirm the site meets the official Medical Marvels rules (required
-   sections, word limits, disclosures, team or school attribution). None were available to check against.
-2. **Cooling design facts.** The site describes the loop in general terms only: cold plate, pump,
-   outdoor radiator, with fans used "only when needed". Confirm the following:
-   - the coolant type and freeze protection;
-   - whether there are fans, and how many;
-   - whether the loop has a reservoir;
-   - how the pipes pass through the wall.
-
-   No temperatures or power figures are claimed.
-3. **Waste heat to electricity.** Shown as "under evaluation". Tell us if your research supports including it.
-4. **Fine-tuning status.** The site says we *plan* to fine-tune Qwen2.5-0.5B-Instruct on MedQuAD. That
-   matches the v0.2 notes on branch `claude/nifty-galileo-lks016`, which are not yet merged. No real-model
-   or GPU results exist yet.
-5. **Routing description.** It is taken from the v0.1/v0.2 READMEs:
-   - complexity tiers of 64/160/288 tokens;
-   - a conservative budget of 352 tokens for high-risk or uncertain questions;
-   - verification, retry and fallback.
-
-   Update the demo page if the software team changes it.
-6. **Water claim.** "Normal operation uses no water" is a design goal and still needs testing.
-7. **Petition.** Front end only. Choose a back end before collecting real signatures.
+1. **Policy name.** The spreadsheet proposes SAGE, SEAS, EFPP, HAFBPP and PDPPP. The site uses the
+   project title (G.R.E.E.N.) and merges their contents into five asks and a ten-section proposal.
+2. **EcoHealth.** The research questions mention EcoHealth. The site doesn't, because its role
+   (the organization in the challenge prompt?) isn't clear from the notes.
+3. **Cooling design facts.** Confirm the coolant and freeze protection, the fans, whether there's a reservoir, and
+   how the pipes pass through the wall. No temperatures or power figures are claimed.
+4. **Fine-tuning status.** The site says the team *plans* to fine-tune Qwen2.5-0.5B-Instruct on MedQuAD (v0.2 notes,
+   branch `claude/nifty-galileo-lks016`, not merged). No real-model or GPU results exist yet.
+5. **Spreadsheet numbers left out.** Some figures in the notes weren't used:
+   - Andrew's "capping at 70% / 3/10s" note on power capping was ambiguous, so the site describes power
+     capping without a number;
+   - Q2 (indirect benefits such as telemedicine) has no page yet;
+   - Q8 has no sources yet.
+6. **Petition.** Front end only. Choose a back end before collecting real signatures.
+7. **AI disclosure.** The footer says "AI assisted the creation of this site." The competition's AI rule
+   applies to the written submission; keep the paper and poster text student-written.

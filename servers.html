@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servers | G.R.E.E.N. AI</title>
+  <meta name="description" content="Waking servers only when needed and tracking energy in real time.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <ul class="nav" id="nav">
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html" aria-current="page">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Demo</a></li>
+      </ul>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <span class="label kicker">03 · Serve</span>
+        <h1>An idle server still burns power.</h1>
+        <p class="lede">We plan to wake servers only when questions arrive and to track energy in real time, so waste shows up and can be fixed.</p>
+      </div>
+    </section>
+
+    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
+      <div class="wrap">
+        <figure class="figure">
+          <div class="hbars" role="img" aria-label="Power draw of one simulated server: busy 3,520 watts, idle 2,720 watts, asleep about 5 watts">
+            <div class="hbar "><div class="row"><span>Busy</span><span class="v">3,520 W</span></div><div class="track"><span style="width:100%"></span></div></div>
+            <div class="hbar "><div class="row"><span>Idle</span><span class="v">2,720 W · 77% of busy</span></div><div class="track"><span style="width:77.3%"></span></div></div>
+            <div class="hbar "><div class="row"><span>Asleep</span><span class="v">≈5 W</span></div><div class="track"><span style="width:0.14%"></span></div></div>
+          </div>
+          <figcaption><span class="mono">Fig. 5</span><span>Power draw of one server in a published simulation. Sitting idle uses most of the power of working, while sleeping uses almost none. Data: Carrega &amp; Repetto, 2020.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Our idea · SMART system</span>
+          <h2>Server management, adaptive routing, tracking</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="n">S</span><div><h3>Server management</h3><p>Keep only as many servers awake as current demand needs, and let the rest sleep.</p></div></li>
+          <li><span class="n">A</span><div><h3>Adaptive routing</h3><p>Send simple tasks to smaller, efficient models and save larger ones for complex cases. <a href="routing.html">Routing</a></p></div></li>
+          <li><span class="n">T</span><div><h3>Tracking</h3><p>Monitor energy continuously so inefficiencies are visible and resources can be reallocated.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">What the research says</span>
+          <h2>Matching servers to demand saves energy.</h2>
+        </div>
+        <ul class="findings">
+          <li><div class="num">52<span class="u">%</span></div><div><p>Less energy for AI inference by adjusting GPUs, model splitting and speeds to demand, while still meeting response-time goals.</p><span class="cite">Stojkovic et al., 2025, HPCA</span></div></li>
+          <li><div class="num">40<span class="u">%</span></div><div><p>Better energy efficiency by packing work onto fewer servers, with under 1% loss in service quality.</p><span class="cite">Carrega &amp; Repetto, 2020, Computer Networks</span></div></li>
+          <li><div class="num">30<span class="u">%</span></div><div><p>Less power by turning servers off and on with demand, with waits only 4% longer.</p><span class="cite">Gandhi et al., 2011</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">On our hardware</span>
+          <h2>What applies to one RTX 3080</h2>
+        </div>
+        <div>
+          <p class="lede">With a single GPU there's nothing to consolidate, but we can still track every watt and test power limits.</p>
+          <p class="muted">The GPU's built-in sensors report its power and energy for each answer. Researchers have found that capping GPU power can save energy with little loss in performance, which we plan to test.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Still to test</span>
+          <h2>Questions for the RTX 3080</h2>
+        </div>
+        <ul class="questions">
+          <li>How much power does the RTX 3080 draw while idle with the model loaded?</li>
+          <li>Does capping its power limit lower energy per answer, and how much slower do answers get?</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap next">
+        <h2>Next: where the heat goes.</h2>
+        <a class="btn" href="cooling.html">Cooling <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Sources</span>
+        <ol>
+          <li>Carrega, A., &amp; Repetto, M. (2020). Coupling energy efficiency and quality for consolidation of cloud workloads. <em>Computer Networks, 174</em>, 107210. <a href="https://doi.org/10.1016/j.comnet.2020.107210">doi.org/10.1016/j.comnet.2020.107210</a></li>
+          <li>Gandhi, A., Harchol-Balter, M., Raghunathan, R., &amp; Kozuch, M. A. (2011). Distributed, robust auto-scaling policies for power management in compute intensive server farms. <em>Sixth Open Cirrus Summit</em>. <a href="https://www.cs.cmu.edu/~harchol/Papers/OpenCirrus11.pdf">cs.cmu.edu</a></li>
+          <li>Stojkovic, J., Zhang, C., Goiri, Í., Torrellas, J., &amp; Choukse, E. (2025). DynamoLLM: Designing LLM inference clusters for performance and energy efficiency. <em>IEEE International Symposium on High Performance Computer Architecture</em>. <a href="https://doi.org/10.1109/HPCA61900.2025.00102">doi.org/10.1109/HPCA61900.2025.00102</a></li>
+          <li>Zewe, A. (2025). Responding to the climate impact of generative AI. <em>MIT News</em>. <a href="https://news.mit.edu/2025/responding-to-generative-ai-climate-impact-0930">news.mit.edu</a></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
+        <p>A student team entry for the Medical Marvels competition. MediPredict-AI is a research prototype. It is not clinically validated and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="routing.html">Routing</a></li>
+        <li><a href="compression.html">Compression</a></li>
+        <li><a href="servers.html">Servers</a></li>
+        <li><a href="cooling.html">Cooling</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="demo.html">Model demo</a></li>
+        <li><a href="policy.html#petition">Petition</a></li>
+        <li><a href="policy.html#proposal">Full proposal</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+</body>
+</html>

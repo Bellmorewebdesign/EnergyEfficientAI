@@ -2,125 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Water | G.R.E.E.N. AI</title>
-  <meta name="description" content="How our closed cooling loop avoids evaporating water, and where AI's water use comes from.">
-  <meta name="theme-color" content="#F7F7F2">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23165B46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23F7F7F2' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <meta http-equiv="refresh" content="0; url=cooling.html#water">
+  <link rel="canonical" href="cooling.html#water">
+  <style>body{background:#F7F7F2;color:#171C19;font-family:system-ui,sans-serif;padding:40px 16px}a{color:#165B46}</style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
-      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
-      <ul class="nav" id="nav">
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html" aria-current="page">Water</a></li>
-        <li><a href="policy.html">Policy</a></li>
-      </ul>
-    </div>
-  </header>
-  <main id="main">
-    <section class="page-head">
-      <div class="wrap">
-        <h1>Cool with outdoor air, not evaporated water.</h1>
-        <p class="lede">Many data centers cool their servers by evaporating water. Our loop is designed to reuse the same coolant and let outdoor air carry the heat away.</p>
-      </div>
-    </section>
-
-    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
-      <div class="wrap two-col">
-        <div class="pull">
-          <div class="figure-num">700,000<span class="u">L</span></div>
-          <p class="source">Li, Yang, Islam &amp; Ren, <a href="https://arxiv.org/abs/2304.03271">&ldquo;Making AI Less &lsquo;Thirsty&rsquo;&rdquo;</a>, arXiv:2304.03271</p>
-        </div>
-        <div>
-          <p class="lede" style="margin-top:0">One study estimates that training GPT-3 in Microsoft's U.S. data centers could directly evaporate about 700,000 liters of clean fresh water.</p>
-          <p class="muted">The same study notes that AI companies often report carbon emissions but rarely report water.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <span class="label kicker">Two ways to cool</span>
-        <h2 style="max-width:16ch">Evaporate the water, or keep it in the loop.</h2>
-        <div class="compare" style="margin-top:40px">
-          <div>
-            <span class="label">Common in data centers</span>
-            <h3>Evaporative cooling</h3>
-            <p>Water absorbs heat and leaves as vapor, which carries a lot of heat away. The lost water has to be replaced continuously.</p>
-          </div>
-          <div>
-            <span class="label">Our design · proposed</span>
-            <h3>Closed loop with an outdoor radiator</h3>
-            <p>The same coolant circulates in a sealed loop, and air carries the heat away at the radiator. Our goal is that normal operation uses no water. We still need to confirm that in testing.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">The other half</span>
-          <h2>Saving energy saves water too.</h2>
-        </div>
-        <div>
-          <p class="lede">Many power plants use water to cool themselves. So every watt-hour the GPU uses also carries a water cost at the power plant, even with a dry loop.</p>
-          <p class="muted">The study above counts this off-site water separately from data-center cooling. It's why our energy measurements and water goals belong together.</p>
-          <a class="text-link" href="energy.html">See our energy results &rarr;</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Still to test</span>
-          <h2>What could make the loop lose water</h2>
-        </div>
-        <ul class="questions">
-          <li>How much coolant has to be topped up each month, if any?</li>
-          <li>Which coolant mix keeps the outdoor radiator from freezing in winter?</li>
-          <li>How do we detect a leak where the pipes pass through the wall?</li>
-          <li>How much water does our local power supply use per kilowatt-hour?</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section-tight">
-      <div class="wrap next">
-        <h2>Turn this into practice.</h2>
-        <a class="btn" href="policy.html">Read the policy proposal <span class="arrow" aria-hidden="true">&rarr;</span></a>
-      </div>
-    </section>
-  </main>
-  <footer class="site-footer">
-    <div class="wrap">
-      <div>
-        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict is a research prototype. It is not clinically validated and does not give medical advice.</p>
-      </div>
-      <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="cooling.html">Cooling loop</a></li>
-        <li><a href="demo.html">Model demo</a></li>
-        <li><a href="energy.html">Energy</a></li>
-        <li><a href="water.html">Water</a></li>
-        <li><a href="policy.html">Policy</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
-      </ul>
-    </div>
-  </footer>
-  <script src="js/site.js"></script>
+  <p>This page has moved to <a href="cooling.html#water">cooling.html#water</a>.</p>
 </body>
 </html>
