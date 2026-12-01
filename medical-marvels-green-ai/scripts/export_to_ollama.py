@@ -49,6 +49,31 @@ def build_modelfile(base_modelfile: str, gguf_path: str) -> str:
     return text
 
 
+TOKENIZER_FILES = ("tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt",
+                   "special_tokens_map.json", "added_tokens.json")
+
+
+def restore_base_tokenizer(base_model: str, merged: Path, allow_download: bool) -> list[str]:
+    """Copy the base model's own tokenizer files into the merged folder.
+
+    LoRA training doesn't change the tokenizer, but transformers 5.x saves tokenizer_config.json
+    in a newer layout (extra_special_tokens as a list) that llama.cpp's converter, pinned to an
+    older transformers, can't read. The base files are identical in content and convert cleanly.
+    """
+    from huggingface_hub import snapshot_download
+
+    src = Path(snapshot_download(base_model, allow_patterns=list(TOKENIZER_FILES),
+                                 local_files_only=not allow_download))
+    copied = []
+    for f in TOKENIZER_FILES:
+        if (src / f).exists():
+            shutil.copyfile(src / f, merged / f)
+            copied.append(f)
+    if "tokenizer.json" not in copied:
+        raise FileNotFoundError(f"no tokenizer.json for {base_model} in {src}")
+    return copied
+
+
 def run(cmd: list[str], dry: bool) -> None:
     print("$ " + " ".join(cmd), flush=True)
     if not dry:
@@ -109,7 +134,10 @@ def main(argv=None) -> int:
 
             merge_adapter(ft["model"]["base_model"], args.adapter or str(Path(ft["output_dir"]) / "adapter"),
                           str(merged), dtype="bf16", allow_download=bool(ft["model"].get("allow_download")))
-    print("[2/5] converting to GGUF")
+    print(f"[2/5] restoring {ft['model']['base_model']} tokenizer files, then converting to GGUF")
+    if not args.dry_run:
+        print("copied:", ", ".join(restore_base_tokenizer(ft["model"]["base_model"], merged,
+                                                           bool(ft["model"].get("allow_download")))))
     run([args.convert_python, str(convert), str(merged), "--outfile", str(bf16), "--outtype", "bf16"], args.dry_run)
     print("[3/5] quantizing")
     run([str(quant), str(bf16), str(q), o["quantization"]], args.dry_run)
