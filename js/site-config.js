@@ -5,5 +5,7 @@
  *              (the form says so instead of pretending to save).
  */
 window.SITE_CONFIG = {
-  petitionUrl: "https://api.energyefficientai.org/api/petition"
+  petitionUrl: "https://api.energyefficientai.org/api/petition",
+  // Used only if the server doesn't send its own goal (Atlas: --petition-goal, default 1000).
+  petitionGoal: 1000
 };

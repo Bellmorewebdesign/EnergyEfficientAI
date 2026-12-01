@@ -337,9 +337,10 @@ class Gateway(BaseHTTPRequestHandler):
                                          "user_agent": self.headers.get("User-Agent")})
         if result == "duplicate":
             return self._json(409, {"ok": False, "error": "duplicate",
-                                    "message": "This email has already signed. Thank you!"})
+                                    "message": "This email has already signed. Thank you!",
+                                    "count": self.petition.count(), "goal": self.opts.petition_goal})
         self.log.write(event="petition_signed", at=now_iso(), count=self.petition.count())
-        return self._json(201, {"ok": True, "count": self.petition.count()})
+        return self._json(201, {"ok": True, "count": self.petition.count(), "goal": self.opts.petition_goal})
 
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
@@ -354,7 +355,7 @@ class Gateway(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(body)
         if path.rstrip("/") == "/api/petition/count":
-            return self._json(200, {"count": self.petition.count()})
+            return self._json(200, {"count": self.petition.count(), "goal": self.opts.petition_goal})
         if path.rstrip("/") == "/api/status":
             if not self._origin_ok():
                 return self.send_error(403)
@@ -570,6 +571,8 @@ def main():
     ap.add_argument("--petition-db", default="petition.sqlite", help="SQLite file for petition signatures")
     ap.add_argument("--admin-password", default=os.environ.get("MEDIPREDICT_ADMIN_PASSWORD"),
                     help="signature portal password; without it the portal is switched off (404)")
+    ap.add_argument("--petition-goal", type=int, default=int(os.environ.get("MEDIPREDICT_PETITION_GOAL", "1000")),
+                    help="signature goal shown on the site's progress meter and in the portal")
     ap.add_argument("--admin-user", default=os.environ.get("MEDIPREDICT_ADMIN_USER", "admin"))
     ap.add_argument("--admin-path", default=os.environ.get("MEDIPREDICT_ADMIN_PATH", "admin"),
                     help="secret URL path of the signature portal, e.g. portal-3f9c1a7b2e")

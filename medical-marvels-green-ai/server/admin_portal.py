@@ -136,7 +136,10 @@ input[type=search],input[type=text],input[type=password]{font:inherit;padding:9p
 .msg{border-left:3px solid var(--warn);padding:8px 12px;background:#fff;margin:16px 0}.ok{border-color:var(--green)}
 .ua{max-width:320px;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 .bars div{display:flex;gap:10px;align-items:center;font-size:13px;margin:4px 0}.bars span.b{background:var(--green);height:10px;display:inline-block}
-.bars .rl{width:14em}.stats b.latest{font-size:15px;padding-top:9px}.mt{margin-top:16px}
+.bars .rl{width:14em}
+.goal{margin-top:20px;background:#fff;border:1px solid var(--line);padding:16px}
+.goal-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}.goal-row b{font-size:26px}
+.goal-track{height:12px;background:#E6E7DF;margin-top:10px;overflow:hidden}.goal-fill{display:block;height:100%;width:0;background:var(--green)}.stats b.latest{font-size:15px;padding-top:9px}.mt{margin-top:16px}
 """
 
 
@@ -328,6 +331,9 @@ class Portal:
         today = dt.datetime.now(self.tz or dt.timezone.utc).strftime("%Y-%m-%d")
         latest = self._fmt_time(rows[-1]["created_at"]) if rows else "none yet"
         esc = html.escape
+        goal = max(1, int(getattr(self.opts, "petition_goal", 1000) or 1000))
+        pct = min(100.0, 100.0 * n / goal)
+        goal_text = "Goal reached!" if n >= goal else f"{pct:.1f}% of our goal · {goal - n:,} to go"
         role_bars = "".join(
             f'<div><span class="rl">{esc(k)}</span><span class="b" data-w="{max(4, int(220 * v / n))}"></span>'
             f'<span class="mono">{v}</span></div>' for k, v in sorted(by_role.items(), key=lambda kv: -kv[1])) if n else ""
@@ -353,6 +359,10 @@ class Portal:
 <div class="bar"><a class="btn" href="{self.base}/export.csv">Download CSV</a>
 <form method="post" action="{self.base}/logout"><input type="hidden" name="csrf" value="{sess["csrf"]}"><button class="btn quiet" type="submit">Sign out</button></form></div></div>
 {note}
+<div class="goal"><div class="goal-row"><span><b>{n:,}</b> / {goal:,} signatures</span>
+<span class="muted">{goal_text}</span></div>
+<div class="goal-track" role="progressbar" aria-label="Signatures toward our goal" aria-valuemin="0"
+aria-valuemax="{goal}" aria-valuenow="{min(n, goal)}"><span class="goal-fill" data-pct="{pct:.2f}"></span></div></div>
 <div class="stats"><div><b>{n}</b>signatures</div><div><b>{by_day.get(today, 0)}</b>today</div>
 <div><b>{len(by_role)}</b>roles represented</div><div><b>{len(countries)}</b>countries</div>
 <div><b class="mono latest">{esc(latest)}</b>latest signature</div></div>
@@ -367,6 +377,7 @@ class Portal:
 </main>"""
         script = """
 document.querySelectorAll('.bars .b').forEach(b=>{b.style.width=b.dataset.w+'px'});
+document.querySelectorAll('.goal-fill').forEach(f=>{const p=+f.dataset.pct;f.style.width=(p>0?Math.max(p,0.6):0)+'%'});
 const q=document.getElementById('q'),rows=[...document.querySelectorAll('#t tbody tr')],shown=document.getElementById('shown');
 q.addEventListener('input',()=>{const s=q.value.toLowerCase();let n=0;rows.forEach(r=>{const m=r.textContent.toLowerCase().includes(s);r.hidden=!m;if(m)n++});shown.textContent=n+' shown'});
 document.querySelectorAll('form.del').forEach(f=>f.addEventListener('submit',e=>{const r=f.closest('tr').children;if(!confirm('Delete signature #'+r[0].textContent+' ('+r[2].textContent+' '+r[3].textContent+')? This cannot be undone.'))e.preventDefault()}));

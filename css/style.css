@@ -833,3 +833,13 @@ details.usage[open] > summary::after { content: "–"; }
 .form-msg { margin: 4px 0 16px; padding: 12px 14px; border-left: 3px solid var(--ink); background: var(--paper-2); font-size: .95rem; }
 .form-msg.error { border-left-color: #A3261B; color: #7A1D14; }
 .thanks:focus { outline: none; }
+
+/* Petition progress meter (shown after signing) */
+.meter { margin-top: 24px; }
+.meter-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.meter-n { font-weight: 600; font-size: 1.25rem; letter-spacing: -0.01em; }
+.meter-pct { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.8rem; color: var(--green, #165B46); text-transform: uppercase; letter-spacing: 0.04em; }
+.meter-track { height: 10px; background: #E6E7DF; margin-top: 10px; overflow: hidden; }
+.meter-fill { display: block; height: 100%; width: 0; background: var(--green, #165B46); transition: width 1.2s cubic-bezier(.2,.7,.2,1); }
+.meter .fine { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .meter-fill { transition: none; } }

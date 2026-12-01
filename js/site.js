@@ -56,6 +56,25 @@
       f.classList.add("invalid");
       if (text) f.querySelector(".err").textContent = text;
     };
+    var fmt = function (n) { return Number(n).toLocaleString("en-US"); };
+    var showMeter = function (count, goal) {
+      goal = goal || (window.SITE_CONFIG || {}).petitionGoal || 1000;
+      if (typeof count !== "number" || count < 1) return;
+      var pct = Math.min(100, (100 * count) / goal);
+      var track = document.getElementById("meter-track");
+      var fill = document.getElementById("meter-fill");
+      document.getElementById("meter-n").textContent = fmt(count) + " / " + fmt(goal) + " signatures";
+      document.getElementById("meter-pct").textContent = count >= goal ? "Goal reached!" :
+        (pct < 1 ? "<1" : Math.floor(pct)) + "% of our goal";
+      track.setAttribute("aria-valuemax", goal);
+      track.setAttribute("aria-valuenow", Math.min(count, goal));
+      track.setAttribute("aria-valuetext", fmt(count) + " of " + fmt(goal) + " signatures");
+      document.getElementById("meter").hidden = false;
+      fill.style.width = "0%";
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        fill.style.width = Math.max(pct, 1) + "%";      // at least a sliver, so one signature is visible
+      }); });
+    };
     var done = function (title, text) {
       form.hidden = true;
       document.getElementById("thanks-title").textContent = title;
@@ -93,9 +112,13 @@
         .then(function (res) {
           if (res.status === 201) {
             var n = res.body.count;
-            done("Thank you for signing.", "Your signature has been recorded" + (n ? ". " + n + (n === 1 ? " person has" : " people have") + " signed so far." : "."));
+            done("Thank you for signing.", "Your signature has been recorded" + (n ? ". " + fmt(n) + (n === 1 ? " person has" : " people have") + " signed so far." : "."));
+            showMeter(n, res.body.goal);
           } else if (res.status === 409) {
             done("You've already signed.", res.body.message || "This email has already signed. Thank you!");
+            if (typeof res.body.count === "number") showMeter(res.body.count, res.body.goal);
+            else fetch(url.replace(/\/?$/, "/count")).then(function (r) { return r.json(); })
+              .then(function (j) { showMeter(j.count, j.goal); }).catch(function () {});
           } else if (res.status === 400 && res.body.errors) {
             Object.keys(res.body.errors).forEach(function (k) {
               var el = k === "consent" ? form.consent : document.getElementById(fieldFor[k] || "");
