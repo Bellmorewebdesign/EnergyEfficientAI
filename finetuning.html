@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fine-tuning | G.R.E.E.N. AI</title>
+  <meta name="description" content="Adapting Qwen3-8B to medical education questions with QLoRA so it can run on one GPU.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FFFFFF"/><path d="M26 7 H7.5 V25 H24 V17.5 H16" fill="none" stroke="#165B46" stroke-width="5" stroke-linejoin="miter"/></svg><span>G.R.E.E.N. AI</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li class="has-sub is-current">
+            <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
+            <ul class="sub" id="methods-menu">
+            <li><a href="finetuning.html" aria-current="page">Fine-tuning</a></li>
+            <li><a href="routing.html">Selective routing</a></li>
+            <li><a href="servers.html">Idle power management</a></li>
+            </ul>
+          </li>
+          <li><a href="demo.html">MediPredict Demo</a></li>
+          <li><a href="policy.html">Policy</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-petition" href="petition.html#sign">Sign the petition</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+  </header>
+  <main id="main">
+    <nav class="method-tabs" aria-label="Methods">
+      <div class="wrap method-tabs-row">
+        <a href="finetuning.html" aria-current="page"><span class="mono">01</span> Fine-tuning</a>
+        <a href="routing.html"><span class="mono">02</span> Selective routing</a>
+        <a href="servers.html"><span class="mono">03</span> Idle power management</a>
+      </div>
+    </nav>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="label kicker">Method 1 · Fine-tuning</span>
+        <h1>Teach a smaller model the job.</h1>
+        <p class="lede">Instead of a huge general model, we adapt an 8-billion-parameter open model to medical education questions, so it can answer well on one GPU.</p>
+      </div>
+    </section>
+
+    <section style="padding-bottom: clamp(72px, 10vw, 140px)">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">How</span>
+          <h2>QLoRA on public medical questions</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="n">01</span><div><h3>Start from Qwen3-8B</h3><p>An open model that can answer directly or think first, which our routing uses.</p></div></li>
+          <li><span class="n">02</span><div><h3>Train small add-on weights</h3><p>QLoRA keeps the base model frozen in 4-bit form and trains about 44 million extra parameters, so training fits on a single GPU.</p></div></li>
+          <li><span class="n">03</span><div><h3>Use trusted answers</h3><p>The examples come from MedQuAD, a public set of questions and answers drawn from U.S. National Institutes of Health websites. Questions used for testing are kept out of training.</p></div></li>
+          <li><span class="n">04</span><div><h3>Serve it compactly</h3><p>The tuned model is stored in 4-bit form and served by Ollama, so it loads and answers quickly on our remote PC.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="runs">
+      <div class="wrap">
+        <span class="label kicker">Training runs</span>
+        <h2 style="max-width:20ch">What each run took</h2>
+        <div class="table-scroll" style="margin-top:32px">
+          <table class="mtable" id="runs-table">
+            <thead><tr><th>Run</th><th>Examples</th><th>Steps</th><th>Time</th><th>GPU energy</th><th>Eval loss</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="source" style="margin-top:14px">GPU energy from the graphics card's own counter during training. How much tuning improves answers will be scored on held-out questions.</p>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap next">
+        <h2>Next: pick the right mode for each question.</h2>
+        <a class="btn" href="routing.html">Selective routing <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Project credits</strong></p>
+        <p>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare. A student team project for the Medical Marvels competition.</p>
+        <p>MediPredict answers medical education questions and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="finetuning.html">Fine-tuning</a></li>
+        <li><a href="routing.html">Selective routing</a></li>
+        <li><a href="servers.html">Idle power management</a></li>
+        <li><a href="demo.html">MediPredict Demo</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="petition.html#sign">Sign the petition</a></li>
+        <li><a href="compression.html">Background: compression</a></li>
+        <li><a href="cooling.html">Background: cooling</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site-config.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/training-runs.js"></script>
+</body>
+</html>

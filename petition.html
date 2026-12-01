@@ -25,10 +25,9 @@
           <li class="has-sub">
             <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
             <ul class="sub" id="methods-menu">
-            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="finetuning.html">Fine-tuning</a></li>
             <li><a href="routing.html">Selective routing</a></li>
-            <li><a href="servers.html">Server efficiency</a></li>
-            <li><a href="cooling.html">Data center cooling</a></li>
+            <li><a href="servers.html">Idle power management</a></li>
             </ul>
           </li>
           <li><a href="demo.html">MediPredict Demo</a></li>
@@ -51,23 +50,23 @@
             <div class="row">
               <div class="field">
                 <label for="p-first">First name</label>
-                <input type="text" id="p-first" autocomplete="given-name" data-required>
+                <input type="text" id="p-first" name="first_name" autocomplete="given-name" maxlength="80" data-required>
                 <div class="err">Enter your first name.</div>
               </div>
               <div class="field">
                 <label for="p-last">Last name</label>
-                <input type="text" id="p-last" autocomplete="family-name" data-required>
+                <input type="text" id="p-last" name="last_name" autocomplete="family-name" maxlength="80" data-required>
                 <div class="err">Enter your last name.</div>
               </div>
             </div>
             <div class="field">
               <label for="p-email">Email</label>
-              <input type="email" id="p-email" autocomplete="email" data-required>
+              <input type="email" id="p-email" name="email" autocomplete="email" maxlength="200" data-required>
               <div class="err">Enter a valid email.</div>
             </div>
             <div class="field">
               <label for="p-role">I am a</label>
-              <select id="p-role" data-required>
+              <select id="p-role" name="role" data-required>
                 <option value="">Choose one</option>
                 <option>Patient or community member</option>
                 <option>Student</option>
@@ -79,15 +78,17 @@
               <div class="err">Choose one.</div>
             </div>
             <div class="field">
-              <label class="check"><input type="checkbox" data-required> I support this petition for greener, safer medical AI.</label>
+              <label class="check"><input type="checkbox" name="consent" data-required> I support this petition for greener, safer medical AI.</label>
               <div class="err">Check the box to sign.</div>
             </div>
-            <button class="btn" type="submit">Sign the petition</button>
-            <p class="fine">This form is a preview. It doesn't save or send signatures yet.</p>
+            <div class="hp" aria-hidden="true"><label for="p-website">Website</label><input type="text" id="p-website" name="website" tabindex="-1" autocomplete="off"></div>
+            <div class="form-msg" id="form-msg" role="alert" hidden></div>
+            <button class="btn" type="submit" id="sign-btn">Sign the petition</button>
+            <p class="fine" id="petition-fine">We store your name, email and role only to count support for this petition.</p>
           </form>
-          <div class="thanks" id="thanks" role="status">
-            <h3>Thank you.</h3>
-            <p class="muted" style="margin-top:8px">The petition isn't collecting signatures yet, so nothing was saved. Please come back once it opens.</p>
+          <div class="thanks" id="thanks" role="status" tabindex="-1">
+            <h3 id="thanks-title">Thank you for signing.</h3>
+            <p class="muted" style="margin-top:8px" id="thanks-text">Your signature has been recorded.</p>
           </div>
         </div>
       </div>
@@ -120,16 +121,18 @@
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="finetuning.html">Fine-tuning</a></li>
         <li><a href="routing.html">Selective routing</a></li>
-        <li><a href="servers.html">Server efficiency</a></li>
-        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="servers.html">Idle power management</a></li>
         <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
         <li><a href="petition.html#sign">Sign the petition</a></li>
+        <li><a href="compression.html">Background: compression</a></li>
+        <li><a href="cooling.html">Background: cooling</a></li>
       </ul>
     </div>
   </footer>
+  <script src="js/site-config.js"></script>
   <script src="js/site.js"></script>
 </body>
 </html>

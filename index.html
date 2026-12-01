@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>G.R.E.E.N. AI</title>
-  <meta name="description" content="How can we make medical AI greener? Four methods for using less energy and water, a live MediPredict demo, and a petition.">
+  <meta name="description" content="How can we make medical AI greener? Fine-tuning, selective routing and idle power management, a live MediPredict demo, and a petition.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -25,10 +25,9 @@
           <li class="has-sub">
             <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
             <ul class="sub" id="methods-menu">
-            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="finetuning.html">Fine-tuning</a></li>
             <li><a href="routing.html">Selective routing</a></li>
-            <li><a href="servers.html">Server efficiency</a></li>
-            <li><a href="cooling.html">Data center cooling</a></li>
+            <li><a href="servers.html">Idle power management</a></li>
             </ul>
           </li>
           <li><a href="demo.html">MediPredict Demo</a></li>
@@ -44,7 +43,7 @@
       <div class="wrap">
         <h1 style="max-width:13ch">How can we make medical AI greener?</h1>
         <div class="hero-intro">
-          <p class="lede">We're exploring how medical AI can use less energy and water, from the model that answers a question to the data center that keeps it running.</p>
+          <p class="lede">We're cutting the energy a medical AI uses: a fine-tuned model that fits on one GPU, a router that only thinks when a question needs it, and a server that powers down when nobody is asking.</p>
           <a class="btn" href="petition.html#sign">Sign the petition <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
       </div>
@@ -54,26 +53,28 @@
       <div class="wrap method-grid">
         <div class="method-text">
           <span class="label kicker">Method 1</span>
-          <h2 id="m1">Model compression</h2>
-          <p class="lede">A smaller model needs less memory. We test whether it can also use less energy per answer while preserving accuracy.</p>
-          <a class="btn" href="compression.html">Explore compression <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <h2 id="m1">Fine-tuning</h2>
+          <p class="lede">We adapt an 8-billion-parameter open model to medical education questions, so a model small enough for one GPU can do the job.</p>
+          <a class="btn" href="finetuning.html">Explore fine-tuning <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
         <figure class="method-figure">
           <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv1">
-            <title id="mv1">The same four model weights stored at 32-bit and 8-bit precision; the 8-bit versions take a quarter of the space.</title>
-            <defs>
-              <pattern id="bits32" width="2.875" height="8" patternUnits="userSpaceOnUse"><rect width="2.875" height="8" fill="#171C19"/><line x1="2.6" y1="0" x2="2.6" y2="8" stroke="#F7F7F2" stroke-width=".6"/></pattern>
-              <pattern id="bits8" width="2.875" height="8" patternUnits="userSpaceOnUse"><rect width="2.875" height="8" fill="#165B46"/><line x1="2.6" y1="0" x2="2.6" y2="8" stroke="#F7F7F2" stroke-width=".6"/></pattern>
-            </defs>
-            <text x="0" y="22" class="t-small">SAME FOUR WEIGHTS</text>
-            <text x="0" y="88">32-BIT</text>
-            <text x="72" y="62" class="t-small">0.7342</text><text x="174" y="62" class="t-small">−0.1186</text><text x="276" y="62" class="t-small">0.5521</text><text x="378" y="62" class="t-small">0.0937</text>
-            <rect x="72" y="70" width="92" height="26" fill="url(#bits32)"/><rect x="174" y="70" width="92" height="26" fill="url(#bits32)"/><rect x="276" y="70" width="92" height="26" fill="url(#bits32)"/><rect x="378" y="70" width="92" height="26" fill="url(#bits32)"/>
-            <path d="M118 102 L84 156 M220 102 L186 156 M322 102 L288 156 M424 102 L390 156" class="thin"/>
-            <text x="0" y="180">8-BIT</text>
-            <text x="72" y="206" class="t-small">0.73</text><text x="174" y="206" class="t-small">−0.12</text><text x="276" y="206" class="t-small">0.55</text><text x="378" y="206" class="t-small">0.09</text>
-            <rect x="72" y="162" width="23" height="26" fill="url(#bits8)"/><rect x="174" y="162" width="23" height="26" fill="url(#bits8)"/><rect x="276" y="162" width="23" height="26" fill="url(#bits8)"/><rect x="378" y="162" width="23" height="26" fill="url(#bits8)"/>
-            <text x="0" y="242" class="t-small">EACH STRIPE IS ONE BIT · 8-BIT NEEDS A QUARTER OF THE MEMORY</text>
+            <title id="mv1">A general open model plus small trained add-on weights, learned from public medical questions and answers, becomes a tuned medical model.</title>
+            <rect x="10" y="70" width="130" height="110" rx="4" class="part-fill"/>
+            <text x="75" y="118" text-anchor="middle">QWEN3-8B</text>
+            <text x="75" y="138" text-anchor="middle" class="t-small">GENERAL MODEL</text>
+            <text x="164" y="132" text-anchor="middle" font-size="28" fill="#171C19">+</text>
+            <rect x="188" y="96" width="70" height="58" rx="4" fill="#165B46"/>
+            <text x="223" y="122" text-anchor="middle" class="t-small" style="fill:#F7F7F2">ADD-ON</text>
+            <text x="223" y="138" text-anchor="middle" class="t-small" style="fill:#F7F7F2">WEIGHTS</text>
+            <path d="M223 92 V54" class="thin"/>
+            <rect x="160" y="14" width="126" height="40" rx="3" class="part"/>
+            <text x="223" y="38" text-anchor="middle" class="t-small">MEDICAL Q&amp;A</text>
+            <path d="M270 125 H318" fill="none" stroke="#171C19" stroke-width="2.5"/>
+            <path d="M312 118 L322 125 L312 132" fill="#171C19"/>
+            <rect x="330" y="70" width="140" height="110" rx="4" fill="#171C19"/>
+            <text x="400" y="118" text-anchor="middle" style="fill:#F7F7F2">TUNED</text>
+            <text x="400" y="138" text-anchor="middle" class="t-small" style="fill:#F7F7F2">FITS ON ONE GPU</text>
           </svg>
         </figure>
       </div>
@@ -111,9 +112,9 @@
       <div class="wrap method-grid">
         <div class="method-text">
           <span class="label kicker">Method 3</span>
-          <h2 id="m3">Server efficiency</h2>
-          <p class="lede">A server still draws power between requests. Measuring the difference between idle and active power shows where energy goes across a demo session.</p>
-          <a class="btn" href="servers.html">Explore server efficiency <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <h2 id="m3">Idle power management</h2>
+          <p class="lede">A server still draws power between questions. Ours unloads the model after 5 quiet minutes and sleeps after 30, and the next question wakes it.</p>
+          <a class="btn" href="servers.html">Explore idle power management <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
         <figure class="method-figure">
           <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv3">
@@ -134,45 +135,13 @@
       </div>
     </section>
 
-    <section class="method-row" aria-labelledby="m4">
-      <div class="wrap method-grid">
-        <div class="method-text">
-          <span class="label kicker">Method 4</span>
-          <h2 id="m4">Data center cooling</h2>
-          <p class="lede">Our proposed cooling loop carries heat outdoors and reuses the same coolant, reducing the need for water that evaporates during cooling.</p>
-          <a class="btn" href="cooling.html">Explore cooling <span class="arrow" aria-hidden="true">&rarr;</span></a>
-        </div>
-        <figure class="method-figure">
-          <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv4">
-            <title id="mv4">Warm coolant leaves the server racks on the orange line, gives up heat at an outdoor radiator, and returns cooled on the blue line.</title>
-            <defs><pattern id="mv4-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="hatch"/></pattern></defs>
-            <rect x="10" y="60" width="58" height="160" class="part"/>
-            <rect x="76" y="60" width="58" height="160" class="part"/>
-            <path d="M16 82 H62 M16 102 H62 M16 122 H62 M16 142 H62 M16 162 H62 M16 182 H62 M16 202 H62 M82 82 H128 M82 102 H128 M82 122 H128 M82 142 H128 M82 162 H128 M82 182 H128 M82 202 H128" class="thin"/>
-            <rect x="230" y="24" width="14" height="216" fill="url(#mv4-hatch)" class="thin"/>
-            <path d="M105 60 V38 H380 V74" class="pipe-warm"/>
-            <path d="M380 186 V232 H105 V220" class="pipe-cool"/>
-            <path d="M300 32 L312 38 L300 44" fill="#D2602A"/>
-            <path d="M200 226 L188 232 L200 238" fill="#2D6FA6"/>
-            <rect x="336" y="74" width="88" height="112" class="part-fill"/>
-            <path d="M346 82 V178 M356 82 V178 M366 82 V178 M376 82 V178 M386 82 V178 M396 82 V178 M406 82 V178 M416 82 V178" class="fin"/>
-            <path d="M444 170 C436 150 452 130 444 110 C436 90 452 70 444 50" fill="none" stroke="#D2602A" stroke-width="2" opacity=".7"/>
-            <path d="M458 170 C450 150 466 130 458 110 C450 90 466 70 458 50" fill="none" stroke="#D2602A" stroke-width="2" opacity=".45"/>
-            <text x="10" y="50" class="t-small">SERVER RACKS</text>
-            <text x="250" y="30" class="t-small" style="fill:#D2602A">WARM OUT</text>
-            <text x="250" y="226" class="t-small" style="fill:#2D6FA6">COOLED RETURN</text>
-            <text x="372" y="204" text-anchor="end" class="t-small">OUTDOOR RADIATOR</text>
-          </svg>
-        </figure>
-      </div>
-    </section>
 
     <section class="home-demo" id="demo" aria-labelledby="demo-h">
       <div class="wrap next">
         <div>
           <span class="label kicker">MediPredict Demo</span>
           <h2 id="demo-h" style="max-width:18ch">See the methods working together in our demo.</h2>
-          <p class="lede" style="margin-top:18px;max-width:34em">Ask MediPredict a question and watch it run on our remote PC. A compressed model answers it, routing picks Direct or Thinking mode, and live GPU readings show the power each answer takes. The cooling loop is a proposed design, so it has its own page.</p>
+          <p class="lede" style="margin-top:18px;max-width:34em">Ask MediPredict a question and watch it run on our remote PC. The fine-tuned model answers, the router picks Direct or Thinking mode, and live GPU readings show the power each answer takes.</p>
         </div>
         <a class="btn" href="demo.html">Try the demo <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
@@ -195,16 +164,18 @@
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="finetuning.html">Fine-tuning</a></li>
         <li><a href="routing.html">Selective routing</a></li>
-        <li><a href="servers.html">Server efficiency</a></li>
-        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="servers.html">Idle power management</a></li>
         <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
         <li><a href="petition.html#sign">Sign the petition</a></li>
+        <li><a href="compression.html">Background: compression</a></li>
+        <li><a href="cooling.html">Background: cooling</a></li>
       </ul>
     </div>
   </footer>
+  <script src="js/site-config.js"></script>
   <script src="js/site.js"></script>
 </body>
 </html>

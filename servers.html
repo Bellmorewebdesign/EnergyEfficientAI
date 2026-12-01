@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Server efficiency | G.R.E.E.N. AI</title>
-  <meta name="description" content="Idle and active server power, and where energy goes across a demo session.">
+  <title>Idle power management | G.R.E.E.N. AI</title>
+  <meta name="description" content="Unloading the model when quiet and suspending the remote PC when idle, woken by the next question.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -25,10 +25,9 @@
           <li class="has-sub is-current">
             <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
             <ul class="sub" id="methods-menu">
-            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="finetuning.html">Fine-tuning</a></li>
             <li><a href="routing.html">Selective routing</a></li>
-            <li><a href="servers.html" aria-current="page">Server efficiency</a></li>
-            <li><a href="cooling.html">Data center cooling</a></li>
+            <li><a href="servers.html" aria-current="page">Idle power management</a></li>
             </ul>
           </li>
           <li><a href="demo.html">MediPredict Demo</a></li>
@@ -42,17 +41,16 @@
   <main id="main">
     <nav class="method-tabs" aria-label="Methods">
       <div class="wrap method-tabs-row">
-        <a href="compression.html"><span class="mono">01</span> Model compression</a>
+        <a href="finetuning.html"><span class="mono">01</span> Fine-tuning</a>
         <a href="routing.html"><span class="mono">02</span> Selective routing</a>
-        <a href="servers.html" aria-current="page"><span class="mono">03</span> Server efficiency</a>
-        <a href="cooling.html"><span class="mono">04</span> Data center cooling</a>
+        <a href="servers.html" aria-current="page"><span class="mono">03</span> Idle power management</a>
       </div>
     </nav>
     <section class="page-head">
       <div class="wrap">
-        <span class="label kicker">Method 3 · Server efficiency</span>
+        <span class="label kicker">Method 3 · Idle power management</span>
         <h1>An idle server still burns power.</h1>
-        <p class="lede">We plan to wake servers only when questions arrive and to track energy in real time, so waste shows up and can be fixed.</p>
+        <p class="lede">Our remote PC unloads the model after 5 minutes without questions and goes to sleep after 30. The next question wakes it.</p>
       </div>
     </section>
 
@@ -72,13 +70,13 @@
     <section class="section">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">Our idea · SMART system</span>
-          <h2>Server management, adaptive routing, tracking</h2>
+          <span class="label kicker">What we built</span>
+          <h2>Three power states</h2>
         </div>
         <ol class="steps">
-          <li><span class="n">S</span><div><h3>Server management</h3><p>Keep only as many servers awake as current demand needs, and let the rest sleep.</p></div></li>
-          <li><span class="n">A</span><div><h3>Adaptive routing</h3><p>Send simple tasks to smaller, efficient models and save larger ones for complex cases. <a href="routing.html">Routing</a></p></div></li>
-          <li><span class="n">T</span><div><h3>Tracking</h3><p>Monitor energy continuously so inefficiencies are visible and resources can be reallocated.</p></div></li>
+          <li><span class="n">01</span><div><h3>Model in memory</h3><p>For 5 minutes after each answer, the model stays loaded on the GPU, so follow-up questions start straight away.</p></div></li>
+          <li><span class="n">02</span><div><h3>Model unloaded</h3><p>After 5 quiet minutes the model leaves GPU memory. The PC stays on, and the next question loads the model again.</p></div></li>
+          <li><span class="n">03</span><div><h3>PC asleep</h3><p>After 30 minutes with no answers, nothing training and nothing queued, the PC suspends. An always-on server holds the next question, sends one wake signal, and delivers it once the AI is ready.</p></div></li>
         </ol>
       </div>
     </section>
@@ -100,20 +98,20 @@
     <section class="section">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">On our hardware</span>
-          <h2>What applies to our remote PC</h2>
+          <span class="label kicker">Measuring it</span>
+          <h2>Wall power in each state</h2>
         </div>
         <div>
-          <p class="lede">With a single GPU there's nothing to consolidate, but we can still track every watt and test power limits.</p>
-          <p class="muted">The GPU's built-in sensors report its power and energy for each answer. Researchers have found that capping GPU power can save energy with little loss in performance, which we plan to test.</p>
+          <p class="lede">A smart plug measures the whole PC's power at the wall, and the GPU reports its own power. We'll record each state and how long the first answer takes after waking.</p>
+          <p class="muted">The energy saved, and the delay visitors notice, will be published here once the controlled tests are done.</p>
         </div>
       </div>
     </section>
 
     <section class="section-tight">
       <div class="wrap next">
-        <h2>Next: where the heat goes.</h2>
-        <a class="btn" href="cooling.html">Data center cooling <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <h2>See all three methods in action.</h2>
+        <a class="btn" href="demo.html">Try the demo <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
     </section>
 
@@ -139,16 +137,18 @@
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="finetuning.html">Fine-tuning</a></li>
         <li><a href="routing.html">Selective routing</a></li>
-        <li><a href="servers.html">Server efficiency</a></li>
-        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="servers.html">Idle power management</a></li>
         <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
         <li><a href="petition.html#sign">Sign the petition</a></li>
+        <li><a href="compression.html">Background: compression</a></li>
+        <li><a href="cooling.html">Background: cooling</a></li>
       </ul>
     </div>
   </footer>
+  <script src="js/site-config.js"></script>
   <script src="js/site.js"></script>
 </body>
 </html>

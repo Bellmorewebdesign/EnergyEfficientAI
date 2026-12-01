@@ -1,0 +1,3 @@
+[
+  {"run": "Smoke test (plumbing check)", "examples": 200, "steps": 20, "time_s": 158.2, "gpu_wh": 13.5, "eval_loss": 1.323, "deployed": false}
+]

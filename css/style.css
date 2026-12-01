@@ -827,3 +827,9 @@ details.usage[open] > summary::after { content: "–"; }
   .run.wake-pulse .d-wake, .run.waking .d-wake { animation: none; opacity: .5; }
   .conn[data-state="waking"]::before { animation: none; background: var(--green); }
 }
+
+/* petition form messages */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-msg { margin: 4px 0 16px; padding: 12px 14px; border-left: 3px solid var(--ink); background: var(--paper-2); font-size: .95rem; }
+.form-msg.error { border-left-color: #A3261B; color: #7A1D14; }
+.thanks:focus { outline: none; }

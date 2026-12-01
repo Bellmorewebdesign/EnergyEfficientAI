@@ -18,6 +18,10 @@ Endpoints
     POST /api/chat              NDJSON: status events, then the bridge's own events
     POST /api/presenter/sleep   presenter only (Authorization: Bearer PRESENTER)
     POST /api/presenter/wake    presenter only
+    POST /api/petition          sign the petition (JSON: first_name, last_name, email, role, consent)
+    GET  /api/petition/count    {"count": n}
+    GET  /admin/petition        all signatures (browser login: admin / --admin-password)
+    GET  /admin/petition.csv    CSV export, same login
     GET  /anything-else         the website from --site-dir (petition included), if set;
                                 served by Atlas alone, so it works while Capo-Bot sleeps
 
@@ -43,6 +47,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64
+import hmac
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from petition import PetitionStore, RateLimiter  # noqa: E402
 
 
 def duration(text: str) -> float:
@@ -296,8 +306,74 @@ class Gateway(BaseHTTPRequestHandler):
         self._cors()
         self.end_headers()
 
+    # ---- petition (Atlas only; works while Capo-Bot sleeps) ----
+    petition: PetitionStore
+    limiter = RateLimiter()
+
+    def _client(self):
+        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+
+    def _admin_ok(self):
+        pw = self.opts.admin_password
+        auth = self.headers.get("Authorization", "")
+        if not pw or not auth.startswith("Basic "):
+            return False
+        try:
+            user, _, given = base64.b64decode(auth[6:]).decode().partition(":")
+        except Exception:
+            return False
+        return user == "admin" and hmac.compare_digest(given, pw)
+
+    def _petition_admin(self, path):
+        if not self._admin_ok():
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Petition admin"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if path.endswith(".csv"):
+            body, ctype = self.petition.csv_text().encode(), "text/csv; charset=utf-8"
+            extra = ("Content-Disposition", 'attachment; filename="petition-signatures.csv"')
+        else:
+            body, ctype, extra = self.petition.admin_html().encode(), "text/html; charset=utf-8", None
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
+        if extra:
+            self.send_header(*extra)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _petition_sign(self):
+        if not self._origin_ok():
+            return self._json(403, {"ok": False, "error": "origin"})
+        if not self.limiter.allow(self._client()):
+            return self._json(429, {"ok": False, "error": "rate_limited",
+                                    "message": "Too many submissions. Please try again in a few minutes."})
+        try:
+            length = min(int(self.headers.get("Content-Length", 0)), 10_000)
+            data = json.loads(self.rfile.read(length) or b"{}")
+        except Exception:
+            return self._json(400, {"ok": False, "error": "invalid", "errors": {"form": "Invalid submission."}})
+        if isinstance(data, dict) and (data.get("website") or "").strip():
+            return self._json(201, {"ok": True})        # spam-trap field filled: pretend success, store nothing
+        rec, errors = self.petition.validate(data)
+        if errors:
+            return self._json(400, {"ok": False, "error": "invalid", "errors": errors})
+        result = self.petition.add(rec)
+        if result == "duplicate":
+            return self._json(409, {"ok": False, "error": "duplicate",
+                                    "message": "This email has already signed. Thank you!"})
+        self.log.write(event="petition_signed", at=now_iso(), count=self.petition.count())
+        return self._json(201, {"ok": True, "count": self.petition.count()})
+
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path in ("/admin/petition", "/admin/petition.csv"):
+            return self._petition_admin(path)
+        if path.rstrip("/") == "/api/petition/count":
+            return self._json(200, {"count": self.petition.count()})
         if path.rstrip("/") == "/api/status":
             if not self._origin_ok():
                 return self.send_error(403)
@@ -333,6 +409,8 @@ class Gateway(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.rstrip("/")
+        if path == "/api/petition":
+            return self._petition_sign()
         if path.startswith("/api/presenter/"):
             return self._presenter(path.rsplit("/", 1)[-1])
         if path != "/api/chat":
@@ -493,6 +571,9 @@ def main():
     ap.add_argument("--suspend-timeout", type=duration, default=duration("60s"), help="wait this long for Capo-Bot to go down")
     ap.add_argument("--answer-timeout", type=duration, default=duration("10m"))
     ap.add_argument("--site-dir", help="serve this website folder (petition included) from Atlas")
+    ap.add_argument("--petition-db", default="petition.sqlite", help="SQLite file for petition signatures")
+    ap.add_argument("--admin-password", default=os.environ.get("MEDIPREDICT_ADMIN_PASSWORD"),
+                    help="password for /admin/petition (user: admin)")
     ap.add_argument("--state-file", default="gateway-state.json")
     ap.add_argument("--log-file", default="gateway-requests.jsonl")
     ap.add_argument("--host", default="127.0.0.1")
@@ -506,6 +587,7 @@ def main():
     Gateway.opts = opts
     Gateway.state = State(opts.state_file)
     Gateway.log = Log(opts.log_file)
+    Gateway.petition = PetitionStore(opts.petition_db)
     threading.Thread(target=Gateway.idle_loop, daemon=True).start()
     Gateway.log.write(event="gateway_start", at=now_iso(), bridge=opts.bridge, idle_suspend_s=opts.idle_suspend,
                       sleeping=Gateway.state.sleeping, site_dir=opts.site_dir)

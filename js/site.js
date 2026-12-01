@@ -36,21 +36,80 @@
     img.src = fig.getAttribute("data-render");
   });
 
-  // Petition: front end only. Nothing is stored or sent.
+  // Petition: sends the form to the petition API on Atlas and shows what happened.
   var form = document.getElementById("petition-form");
   if (form) {
+    var url = (window.SITE_CONFIG || {}).petitionUrl;
+    var msg = document.getElementById("form-msg");
+    var btn = document.getElementById("sign-btn");
+    var fine = document.getElementById("petition-fine");
+    var fieldFor = { first_name: "p-first", last_name: "p-last", email: "p-email", role: "p-role" };
+    if (!url) fine.textContent = "Signing opens soon. This form doesn't save anything yet.";
+
+    var showMsg = function (text, kind) {
+      msg.hidden = !text;
+      msg.textContent = text || "";
+      msg.className = "form-msg" + (kind ? " " + kind : "");
+    };
+    var markInvalid = function (el, text) {
+      var f = el.closest(".field");
+      f.classList.add("invalid");
+      if (text) f.querySelector(".err").textContent = text;
+    };
+    var done = function (title, text) {
+      form.hidden = true;
+      document.getElementById("thanks-title").textContent = title;
+      document.getElementById("thanks-text").textContent = text;
+      var t = document.getElementById("thanks");
+      t.classList.add("show");
+      t.focus();
+    };
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      showMsg("");
       var ok = true;
       form.querySelectorAll("[data-required]").forEach(function (input) {
         var v = input.type === "checkbox" ? input.checked : input.value.trim();
-        var valid = !!v && (input.type !== "email" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim()));
+        var valid = !!v && (input.type !== "email" || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.value.trim()));
         input.closest(".field").classList.toggle("invalid", !valid);
         if (!valid) ok = false;
       });
-      if (!ok) return;
-      form.hidden = true;
-      document.getElementById("thanks").classList.add("show");
+      if (!ok) { showMsg("Please fix the highlighted fields.", "error"); return; }
+      if (!url) { done("Thank you.", "Signing opens soon, so nothing was saved yet. Please come back to sign."); return; }
+
+      var data = {
+        first_name: form.first_name.value.trim(),
+        last_name: form.last_name.value.trim(),
+        email: form.email.value.trim(),
+        role: form.role.value,
+        consent: form.consent.checked,
+        website: form.website.value
+      };
+      btn.disabled = true;
+      btn.textContent = "Signing…";
+      fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
+        .then(function (res) {
+          if (res.status === 201) {
+            var n = res.body.count;
+            done("Thank you for signing.", "Your signature has been recorded" + (n ? ". " + n + (n === 1 ? " person has" : " people have") + " signed so far." : "."));
+          } else if (res.status === 409) {
+            done("You've already signed.", res.body.message || "This email has already signed. Thank you!");
+          } else if (res.status === 400 && res.body.errors) {
+            Object.keys(res.body.errors).forEach(function (k) {
+              var el = k === "consent" ? form.consent : document.getElementById(fieldFor[k] || "");
+              if (el) markInvalid(el, res.body.errors[k]);
+            });
+            showMsg(res.body.errors.form || "Please fix the highlighted fields.", "error");
+          } else if (res.status === 429) {
+            showMsg(res.body.message || "Too many submissions. Please try again in a few minutes.", "error");
+          } else {
+            showMsg("Something went wrong saving your signature. Please try again.", "error");
+          }
+        })
+        .catch(function () { showMsg("Couldn't reach the petition server. Check your connection and try again.", "error"); })
+        .then(function () { btn.disabled = false; btn.textContent = "Sign the petition"; });
     });
     form.addEventListener("input", function (e) {
       var f = e.target.closest(".field");

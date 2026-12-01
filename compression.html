@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Model compression | G.R.E.E.N. AI</title>
-  <meta name="description" content="A smaller model needs less memory. We test whether it can also use less energy per answer while preserving accuracy.">
+  <title>Model compression (background) | G.R.E.E.N. AI</title>
+  <meta name="description" content="Background research on model compression: quantization, pruning and distillation.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -22,13 +22,12 @@
       <nav class="nav" id="nav" aria-label="Main">
         <ul class="nav-list">
           <li><a href="index.html">Home</a></li>
-          <li class="has-sub is-current">
+          <li class="has-sub">
             <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
             <ul class="sub" id="methods-menu">
-            <li><a href="compression.html" aria-current="page">Model compression</a></li>
+            <li><a href="finetuning.html">Fine-tuning</a></li>
             <li><a href="routing.html">Selective routing</a></li>
-            <li><a href="servers.html">Server efficiency</a></li>
-            <li><a href="cooling.html">Data center cooling</a></li>
+            <li><a href="servers.html">Idle power management</a></li>
             </ul>
           </li>
           <li><a href="demo.html">MediPredict Demo</a></li>
@@ -40,17 +39,9 @@
     </div>
   </header>
   <main id="main">
-    <nav class="method-tabs" aria-label="Methods">
-      <div class="wrap method-tabs-row">
-        <a href="compression.html" aria-current="page"><span class="mono">01</span> Model compression</a>
-        <a href="routing.html"><span class="mono">02</span> Selective routing</a>
-        <a href="servers.html"><span class="mono">03</span> Server efficiency</a>
-        <a href="cooling.html"><span class="mono">04</span> Data center cooling</a>
-      </div>
-    </nav>
     <section class="page-head">
       <div class="wrap">
-        <span class="label kicker">Method 1 · Model compression</span>
+        <span class="label kicker">Background research</span>
         <h1>Smaller numbers, smaller models.</h1>
         <p class="lede">Compression shrinks a model so it needs less memory and less computing, so each answer takes less power. We'll measure how much it saves on our team's remote PC.</p>
       </div>
@@ -115,8 +106,8 @@
 
     <section class="section-tight">
       <div class="wrap next">
-        <h2>Next: send each question down the right path.</h2>
-        <a class="btn" href="routing.html">Selective routing <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <h2>See what we built instead.</h2>
+        <a class="btn" href="finetuning.html">Fine-tuning <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
     </section>
 
@@ -142,16 +133,18 @@
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="finetuning.html">Fine-tuning</a></li>
         <li><a href="routing.html">Selective routing</a></li>
-        <li><a href="servers.html">Server efficiency</a></li>
-        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="servers.html">Idle power management</a></li>
         <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
         <li><a href="petition.html#sign">Sign the petition</a></li>
+        <li><a href="compression.html">Background: compression</a></li>
+        <li><a href="cooling.html">Background: cooling</a></li>
       </ul>
     </div>
   </footer>
+  <script src="js/site-config.js"></script>
   <script src="js/site.js"></script>
 </body>
 </html>

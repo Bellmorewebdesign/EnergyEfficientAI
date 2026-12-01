@@ -10,3 +10,4 @@ external/
 runs/
 models/
 data/prepared/
+petition.sqlite*
