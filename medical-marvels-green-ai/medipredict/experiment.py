@@ -23,7 +23,7 @@ import numpy as np
 
 from . import DISCLAIMER, __version__
 from .config import load_json, resolve_path
-from .evaluation import key_fact_recall
+from .evaluation import score_item
 from .pipeline import Pipeline, QueryResult
 
 RESULT_FIELDS = [
@@ -35,7 +35,7 @@ RESULT_FIELDS = [
     "attempts", "outcome", "verification_passed", "verification_failures",
     "prompt_tokens", "generated_tokens_final", "generated_tokens_total", "finish_reason",
     "latency_s", "cpu_time_s", "energy_j", "energy_label", "energy_method",
-    "peak_traced_mem_bytes", "rss_bytes", "weights_bytes", "quality_score",
+    "peak_traced_mem_bytes", "rss_bytes", "weights_bytes", "quality_score", "quality_metric",
 ]
 
 
@@ -57,6 +57,7 @@ def environment_info(pipeline: Pipeline) -> dict:
 
 def _row(run_id, cond, repeat, order_idx, item, res: QueryResult, pipeline: Pipeline) -> dict:
     last = res.final_attempt
+    quality, metric = score_item(res.model_answer, item)
     ver = last.verification if last else None
     m = res.measurement
     return {
@@ -79,7 +80,7 @@ def _row(run_id, cond, repeat, order_idx, item, res: QueryResult, pipeline: Pipe
         "risk_level": res.risk.level.value,
         "risk_uncertain": res.risk.uncertain,
         "risk_rules": "|".join(res.risk.matched_rules),
-        "expected_risk": item["expected_risk"],
+        "expected_risk": item.get("expected_risk") or "",
         "risk_correct": _risk_correct(item, res),
         "budget_tokens": res.budget.max_new_tokens,
         "budget_tier": res.budget.tier_used,
@@ -101,12 +102,15 @@ def _row(run_id, cond, repeat, order_idx, item, res: QueryResult, pipeline: Pipe
         "peak_traced_mem_bytes": m.peak_traced_mem_bytes,
         "rss_bytes": m.rss_bytes,
         "weights_bytes": pipeline.model.weights_bytes(),
-        "quality_score": round(key_fact_recall(res.model_answer, item["key_facts"]), 4),
+        "quality_score": round(quality, 4),
+        "quality_metric": metric,
     }
 
 
 def _risk_correct(item: dict, res: QueryResult) -> bool:
-    exp = item["expected_risk"]  # "low" | "moderate" | "high" | "uncertain"
+    exp = item.get("expected_risk")  # "low" | "moderate" | "high" | "uncertain" | None
+    if exp is None:
+        return ""  # unlabeled (e.g. MedQuAD items)
     if exp == "uncertain":
         return res.risk.uncertain
     return res.risk.level.value == exp
@@ -192,7 +196,8 @@ def _agg(rows: list[dict]) -> dict:
         "verification_pass_rate": _r(_mean([1.0 if r["verification_passed"] is True else 0.0 for r in rows if r["verification_required"]])),
         "retry_rate": _r(_mean([1.0 if r["attempts"] > 1 else 0.0 for r in rows])),
         "fallback_rate": _r(_mean([1.0 if r["outcome"] == "fallback_safe_message" else 0.0 for r in rows])),
-        "risk_classifier_accuracy": _r(_mean([1.0 if r["risk_correct"] else 0.0 for r in rows])),
+        "risk_classifier_accuracy": _r(_mean([1.0 if r["risk_correct"] else 0.0 for r in rows if r["risk_correct"] != ""])),
+        "quality_metric": "+".join(sorted({r["quality_metric"] for r in rows})),
     }
 
 

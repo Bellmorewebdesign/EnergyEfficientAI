@@ -5,3 +5,8 @@ __pycache__/
 results/smoke*/
 gateway-state.json
 gateway-requests.jsonl
+# v0.2 fine-tuning artifacts (large / third-party data: keep out of git)
+external/
+runs/
+models/
+data/prepared/

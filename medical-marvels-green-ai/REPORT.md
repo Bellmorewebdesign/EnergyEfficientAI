@@ -1,9 +1,51 @@
-# MediPredict-AI v0.1: Prototype report
+# MediPredict-AI: Prototype report
+
+## v0.2 status: real model + MedQuAD fine-tuning (not yet run on the RTX 3080)
+
+v0.2 adds:
+- LoRA fine-tuning of Qwen2.5-0.5B-Instruct (1.5B as an option) on MedQuAD;
+- a merged local deployment model;
+- measured GPU energy through NVML;
+- a base-vs-fine-tuned comparison with a training-energy break-even count.
+
+**No real-model results exist yet.** The build environment has no GPU and cannot download from
+Hugging Face. What was verified there:
+- The whole code path (prepare → train → merge → deploy → experiment → compare) runs end to
+  end on CPU with a tiny randomly initialised Qwen2-architecture model and synthetic
+  MedQuAD-format XML. This is the automated test `tests/test_finetune_smoke.py`.
+- Its outputs are gibberish by design. As expected, they failed verification, were retried at
+  standard precision, and came back as the safe fallback message.
+- 64/64 tests pass with torch 2.15, transformers 5.24 and peft 0.22.
+
+Hypotheses to test on the 3080. Do not assume any of them:
+1. Budget-hinted fine-tuning makes generated length follow the adaptive budget. It can be
+   falsified by comparing tokens in B vs A for the fine-tuned and base models.
+2. Fewer generated tokens lower measured GPU energy per query. Fixed per-query overheads may
+   dominate for a 0.5B model.
+3. bitsandbytes int8/int4 lowers energy. For small models it is often slower; v0.1 already saw
+   an increase for non-BLAS int8.
+4. The one-off training energy pays back within a realistic number of queries
+   (`compare_runs.py` reports the break-even count).
+
+Known limitations of the v0.2 design:
+- ROUGE-L against NIH reference text rewards matching wording, not correctness.
+- Answers trimmed to fit the budget hint can make the model terser than the reference, which
+  lowers ROUGE-L.
+- MedQuAD focuses on diseases, genetics and drugs, and is not balanced across topics.
+- Fine-tuning can change refusal and safety behaviour. The pipeline's safety floor (conservative
+  budget, verification, notices) still applies, but the high-risk prompts must be reviewed
+  manually after fine-tuning.
+- CPU int8 uses `torch.ao` dynamic quantization, which is deprecated in torch 2.15. GPU int8 uses
+  bitsandbytes instead.
+
+---
+
+## v0.1 results (mock model)
 
 > **Not clinically validated.** This prototype tests energy-efficiency techniques on synthetic
 > educational prompts. It makes no claim about clinical accuracy or safety.
 
-## What was run
+### What was run
 
 - **Model:** the deterministic **mock model** only. torch/transformers were not installed in the
   build environment, so the local Hugging Face backend (`configs/hf_qwen05b.json`) was
@@ -26,7 +68,7 @@
 
 Raw data: `results/mock_A-D/`, `results/mock_precision_sweep/`, `results/mock_tight_budget/`.
 
-## Results: conditions A–D (`results/mock_A-D`)
+### Results: conditions A–D (`results/mock_A-D`)
 
 | | Condition | Energy/query (est.) | Generated tokens | Latency | Quality |
 |---|---|---|---|---|---|
@@ -38,7 +80,7 @@ Raw data: `results/mock_A-D/`, `results/mock_precision_sweep/`, `results/mock_ti
 Quality is the fraction of each prompt's reference key facts found in the answer. It is a crude
 keyword proxy. With the mock model it reflects the simulated behaviour, not a real model.
 
-## Measured improvements
+### Measured improvements
 
 1. **Adaptive budgets cut tokens for simple and explanatory queries.** In condition B, simple
    queries fell from 158 to 43 tokens (about −73%, about −70% estimated energy) and explanatory
@@ -47,7 +89,7 @@ keyword proxy. With the mock model it reflects the simulated behaviour, not a re
 2. **Quantization shrank weight memory as expected:** −50% at fp16, −75% at int8, −87.5% at
    int4.
 
-## Failed or null optimizations
+### Failed or null optimizations
 
 1. **The overall energy saving from adaptive budgets (B vs A) is not robust.** One run of the
    same configuration gave −10% (significant) and the committed re-run gave −6.7% (CI includes
@@ -72,7 +114,7 @@ keyword proxy. With the mock model it reflects the simulated behaviour, not a re
    truncation, empty or non-answers, repetition, unsafe directives and specific dosing on
    high-risk queries.
 
-## Safety and risk handling (tested)
+### Safety and risk handling (tested)
 
 - The rule-based risk classifier agreed with all 22 labeled scenarios. This is expected,
   because its rules were written alongside those prompts, so it is **not** evidence that it
@@ -84,7 +126,7 @@ keyword proxy. With the mock model it reflects the simulated behaviour, not a re
   - if it fails again, or the backend raises an error, a fixed safe message is returned.
 - Outbound network connections are blocked while the pipeline runs, and a test checks this.
 
-## Limitations
+### Limitations
 
 - Energy figures are estimates from CPU time. On hardware with RAPL or NVML, the same code
   records `measured` values, which can differ from these.
