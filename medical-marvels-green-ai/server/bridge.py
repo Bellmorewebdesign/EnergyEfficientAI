@@ -36,29 +36,52 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent          # medical-marvels-green-ai/
+sys.path.insert(0, str(ROOT))
+from medipredict.thinking.ollama import ThinkStripper  # noqa: E402
+from medipredict.thinking.prompts import SYSTEM_PROMPT  # noqa: E402  same prompt as benchmark + training
+from medipredict.thinking.router import RoutingRule, features  # noqa: E402
+
 MAX_MESSAGES = 24
 MAX_CHARS = 2000
-SYSTEM_PROMPT = (
-    "You are MediPredict-AI, a student research prototype. Answer general health questions "
-    "clearly and briefly. You are not a doctor and do not give medical advice; for "
-    "emergencies, tell people to contact emergency services."
-)
+FEATURE_WORDS = {
+    "reasoning_cues": "asks the model to explain, compare or reason",
+    "numbers": "includes numbers to work with",
+    "calc_terms": "asks for a calculation",
+    "multi_part": "has several parts",
+    "negation": "uses a negated multiple-choice stem",
+    "n_words": "is long",
+}
 
 
 # --------------------------------------------------------------------------- routing
-def choose_route(messages: list[dict], model: str) -> dict:
-    """Pick a route for this question and say why.
+def choose_route(messages: list[dict], opts) -> dict:
+    """Pick Direct or Thinking for the latest question and say why, in plain words.
 
-    Today there is one route. When a quick/thinking split exists, return
-    options=["quick", "thinking"] and set mode to the chosen one; the website then draws
-    the fork and highlights the choice. Keep `reason` to one short sentence.
+    --modes route    : the v0.3 router rule decides (configs/router_rule.json)
+    --modes direct   : always Direct;  --modes thinking : always Thinking
+    --modes none     : the model has no thinking switch (e.g. qwen2.5); one Standard route
     """
-    return {
-        "model": model,
-        "mode": "standard",
-        "options": ["standard"],
-        "reason": "Only route set up so far.",
-    }
+    model = opts.model
+    if opts.modes == "none":
+        return {"model": model, "mode": "standard", "options": ["standard"], "reason": "This model has one mode."}
+    if opts.modes in ("direct", "thinking"):
+        return {"model": model, "mode": opts.modes, "options": ["direct", "thinking"],
+                "reason": f"The server is set to {opts.modes} mode for every question."}
+    question = messages[-1]["content"]
+    decision, _ = opts.rule.decide({"question": question})
+    f = features({"question": question})
+    if decision == "thinking":
+        fired = [c for c in opts.rule.conditions if c.holds(f)]
+        why = FEATURE_WORDS.get(fired[0].feature, fired[0].feature) if fired else "looks multi-step"
+        reason = f"Thinking: the question {why}."
+    else:
+        reason = "Direct: a single-step question, so it's answered straight away."
+    return {"model": model, "mode": "direct" if decision == "quick" else "thinking",
+            "options": ["direct", "thinking"], "reason": reason}
 
 
 # --------------------------------------------------------------------------- GPU readings
@@ -298,7 +321,7 @@ class Bridge(BaseHTTPRequestHandler):
                 Bridge.active -= 1
 
     def _answer(self, messages, t_received):
-        route = choose_route(messages, self.opts.model)
+        route = choose_route(messages, self.opts)
         self._send({"type": "route", **route})
 
         if model_loaded(self.opts, route["model"]) is False:
@@ -309,6 +332,8 @@ class Bridge(BaseHTTPRequestHandler):
             "keep_alive": self.opts.keep_alive,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
         }
+        if route["mode"] in ("direct", "thinking"):
+            payload["think"] = route["mode"] == "thinking"   # Ollama's explicit switch (>= 0.9)
         req = urllib.request.Request(
             self.opts.ollama.rstrip("/") + "/api/chat",
             data=json.dumps(payload).encode(),
@@ -320,6 +345,9 @@ class Bridge(BaseHTTPRequestHandler):
         tokens = None
         gen_s = None
         last_tel = 0.0
+        strip = ThinkStripper()          # drops inline <think> text, even split across chunks
+        thinking_seen = False
+        first_visible = None
         try:
             with urllib.request.urlopen(req, timeout=self.opts.timeout) as res:
                 for raw in res:
@@ -329,11 +357,19 @@ class Bridge(BaseHTTPRequestHandler):
                     if chunk.get("error"):
                         self._send({"type": "error", "message": "model error"})
                         return
-                    text = (chunk.get("message") or {}).get("content") or ""
+                    msg = chunk.get("message") or {}
+                    raw = msg.get("content") or ""
+                    text = strip.feed(raw)
+                    thinking_now = bool((msg.get("thinking") or "").strip()) or (raw and not text and strip.in_think)
+                    if (thinking_now or text) and started is None:
+                        started = time.monotonic()
+                        self._send({"type": "start"})
+                    if thinking_now and not thinking_seen:
+                        thinking_seen = True
+                        self._send({"type": "thinking"})   # the page shows "Thinking…"; the text is never sent
                     if text:
-                        if started is None:
-                            started = time.monotonic()
-                            self._send({"type": "start"})
+                        if first_visible is None:
+                            first_visible = time.monotonic()
                         self._send({"type": "token", "text": text})
                     now = time.monotonic()
                     s = sampler.latest()
@@ -350,11 +386,17 @@ class Bridge(BaseHTTPRequestHandler):
         finally:
             sampler.stop()
 
+        tail = strip.flush()
+        if tail:
+            self._send({"type": "token", "text": tail})
         done = {
             "type": "done",
             "elapsed_s": round(time.monotonic() - t_received, 2),
-            "tokens": tokens,
+            "tokens": tokens,          # Ollama eval_count: includes any thinking tokens
             "gen_s": gen_s,
+            "mode": route["mode"],
+            "thinking_observed": thinking_seen,
+            "first_visible_s": None if first_visible is None else round(first_visible - t_received, 3),
         }
         done.update(sampler.summary(started or t_received))
         self._send(done)
@@ -384,8 +426,11 @@ def main():
     ap.add_argument("--origin", action="append", default=[],
                     help="website origin allowed to call the bridge (repeatable)")
     ap.add_argument("--ollama", default="http://127.0.0.1:11434")
-    ap.add_argument("--model", default=os.environ.get("MEDIPREDICT_MODEL", "qwen2.5:7b"),
-                    help="Ollama model to answer with (e.g. the fine-tuned model once deployed)")
+    ap.add_argument("--model", default=os.environ.get("MEDIPREDICT_MODEL", "qwen3:8b"),
+                    help="Ollama model to answer with (e.g. the fine-tuned model once exported to Ollama)")
+    ap.add_argument("--modes", choices=["route", "direct", "thinking", "none"], default="route",
+                    help="route = the router picks Direct or Thinking per question; none = model has no thinking switch")
+    ap.add_argument("--router-rule", default=str(ROOT / "configs" / "router_rule.json"))
     ap.add_argument("--keep-alive", default=os.environ.get("MEDIPREDICT_KEEP_ALIVE", "5m"),
                     help="how long Ollama keeps the model in GPU memory after each answer")
     ap.add_argument("--host", default="127.0.0.1")
@@ -401,10 +446,12 @@ def main():
     opts = ap.parse_args()
     if not opts.origin:
         opts.origin = ["https://bellmorewebdesign.github.io"]
+    opts.rule = RoutingRule.load(opts.router_rule) if opts.modes == "route" else None
     Bridge.opts = opts
     Bridge.gpu_lock = threading.Semaphore(opts.concurrent)
     print(f"MediPredict bridge on http://{opts.host}:{opts.port}/api/chat -> {opts.ollama} ({opts.model}, keep_alive {opts.keep_alive})")
     print(f"Allowed origins: {', '.join(opts.origin)}")
+    print("Modes:", opts.modes + (f" ({opts.rule.describe()})" if opts.rule else ""))
     print("GPU readings:", "nvidia-smi" if shutil.which("nvidia-smi") else "not available (no nvidia-smi)")
     ThreadingHTTPServer((opts.host, opts.port), Bridge).serve_forever()
 

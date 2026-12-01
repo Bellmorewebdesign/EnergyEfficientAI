@@ -276,7 +276,8 @@
         else if (e.state === "unavailable") setConn("unavailable");
         break;
       case "ack": this.ev.ack = true; setConn("ready"); break;
-      case "loading": this.ev.loading = true; break;   // model unloaded after keep_alive; loading now
+      case "loading": this.ev.loading = true; break;
+      case "thinking": this.ev.thinking = true; break;   // Thinking mode is reasoning; text is never sent   // model unloaded after keep_alive; loading now
       case "queued": this.ev.queued = true; break;
       case "route": this.ev.route = e; break;
       case "start": this.ev.queued = false; this.ev.start = true; break;
@@ -357,6 +358,7 @@
       if (this.stage === STAGES.length - 1) return this.finish();
       if (this.gateOpen(this.stage + 1)) this.enter(this.stage + 1);
     }
+    if (STAGES[this.stage] === "gpu") this.setLabel(this.ev.thinking && !this.answer ? "Thinking…" : LABEL.gpu);
     var parts = [], tip = [];
     var last = this.samples[this.samples.length - 1];
     if (name === "gpu" && last) {

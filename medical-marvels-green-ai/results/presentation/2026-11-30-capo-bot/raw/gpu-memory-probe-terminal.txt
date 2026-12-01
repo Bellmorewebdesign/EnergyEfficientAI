@@ -1,0 +1,287 @@
+ldawg7624@Capo-Bot:~/medipredict-qwen3-training/medical-marvels-green-ai$ git pull --ff-only origin claude/nifty-galileo-lks016 &&
+source .venv/bin/activate &&
+python -m pytest -q tests/test_qlora_prep.py
+remote: Enumerating objects: 29, done.
+remote: Counting objects: 100% (29/29), done.
+remote: Compressing objects: 100% (4/4), done.
+remote: Total 16 (delta 12), reused 16 (delta 12), pack-reused 0 (from 0)
+Unpacking objects: 100% (16/16), 11.25 KiB | 2.81 MiB/s, done.
+From https://github.com/Bellmorewebdesign/EnergyEfficientAI
+ * branch            claude/nifty-galileo-lks016 -> FETCH_HEAD
+   741da93..4c095b6  claude/nifty-galileo-lks016 -> origin/claude/nifty-galileo-lks016
+Updating 741da93..4c095b6
+Fast-forward
+ medical-marvels-green-ai/QWEN3_ROUTING.md                     |  13 ++++++--
+ medical-marvels-green-ai/configs/finetune_qwen3_8b_qlora.json |   2 +-
+ medical-marvels-green-ai/medipredict/finetune/qlora.py        | 249 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ medical-marvels-green-ai/medipredict/finetune/trainer.py      |  57 ++++++++++++++++++++++----------
+ medical-marvels-green-ai/scripts/gpu_memory_probe.py          |  61 ++++++++++++++++++++++++----------
+ medical-marvels-green-ai/tests/test_qlora_prep.py             | 142 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ medical-marvels-green-ai/tests/test_qwen3_pipeline.py         |   2 ++
+ medical-marvels-green-ai/tests/tiny_assets.py                 |   4 +--
+ 8 files changed, 489 insertions(+), 41 deletions(-)
+ create mode 100644 medical-marvels-green-ai/medipredict/finetune/qlora.py
+ create mode 100644 medical-marvels-green-ai/tests/test_qlora_prep.py
+......                                                                                                                                                                                                    [100%]
+6 passed in 4.01s
+(.venv) ldawg7624@Capo-Bot:~/medipredict-qwen3-training/medical-marvels-green-ai$ ollama ps
+NAME    ID    SIZE    PROCESSOR    CONTEXT    UNTIL
+(.venv) ldawg7624@Capo-Bot:~/medipredict-qwen3-training/medical-marvels-green-ai$ nvidia-smi
+python scripts/gpu_memory_probe.py --config configs/finetune_qwen3_8b_qlora.json
+Mon Nov 30 19:41:13 2026
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3080        Off |   00000000:01:00.0 Off |                  N/A |
+|  0%   33C    P8             14W /  320W |      14MiB /  10240MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            2245      G   /usr/bin/gnome-shell                      3MiB |
++-----------------------------------------------------------------------------------------+
+GPU processes before loading:
+(no compute processes)
+Loading weights: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 399/399 [00:01<00:00, 326.17it/s]
+[vram] after_load: allocated 5.67 GiB, peak 5.75 GiB, device used 6.025/9.644 GiB
+[vram] after_prepare: allocated 5.671 GiB, peak 5.75 GiB, device used 6.025/9.644 GiB
+[vram] after_lora: allocated 5.833 GiB, peak 5.834 GiB, device used 6.185/9.644 GiB
+[vram] train_begin: allocated 5.833 GiB, peak 5.833 GiB, device used 6.185/9.644 GiB
+  0%|                                                                                                                                                                                     | 0/3 [00:00<?, ?it/s][vram] after_optimizer_step_1: allocated 6.039 GiB, peak 6.712 GiB, device used 8.458/9.644 GiB
+{'loss': '1.926', 'grad_norm': '2.456', 'learning_rate': '0.0001', 'epoch': '0.5'}
+ 33%|█████████████████████████████████████████████████████████▋                                                                                                                   | 1/3 [00:11<00:22, 11.11s/it][vram] after_optimizer_step_2: allocated 6.039 GiB, peak 6.802 GiB, device used 9.626/9.644 GiB
+{'loss': '1.465', 'grad_norm': '1.586', 'learning_rate': '7.5e-05', 'epoch': '1'}
+ 67%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████▎                                                         | 2/3 [00:21<00:10, 10.81s/it][vram] after_optimizer_step_3: allocated 6.039 GiB, peak 6.802 GiB, device used 9.626/9.644 GiB
+{'loss': '1.341', 'grad_norm': '1.025', 'learning_rate': '2.5e-05', 'epoch': '1.5'}
+{'eval_loss': '2.189', 'eval_runtime': '0.2672', 'eval_samples_per_second': '7.484', 'eval_steps_per_second': '7.484', 'epoch': '1.5'}
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:32<00:00, 10.71s/it]/home/ldawg7624/medipredict-qwen3-training/medical-marvels-green-ai/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-8B - will assume that the vocabulary was not modified.
+  warnings.warn(
+{'train_runtime': '33.06', 'train_samples_per_second': '1.452', 'train_steps_per_second': '0.091', 'train_loss': '1.577', 'epoch': '1.5'}
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:33<00:00, 11.04s/it]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+{
+  "config": "configs/finetune_qwen3_8b_qlora.json",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "vram_free_before_load_mib": 9638,
+  "vram_total_mib": 9875,
+  "largest_upcast_avoided": {
+    "name": "model.embed_tokens.weight",
+    "shape": [
+      151936,
+      4096
+    ],
+    "dtype": "bfloat16",
+    "fp32_gib": 2.318
+  },
+  "peft_would_have_upcast_to_fp32": [
+    {
+      "name": "model.embed_tokens.weight",
+      "shape": [
+        151936,
+        4096
+      ],
+      "dtype": "bfloat16",
+      "fp32_gib": 2.318
+    },
+    {
+      "name": "lm_head.weight",
+      "shape": [
+        151936,
+        4096
+      ],
+      "dtype": "bfloat16",
+      "fp32_gib": 2.318
+    },
+    {
+      "name": "model.layers.0.self_attn.q_norm.weight",
+      "shape": [
+        128
+      ],
+      "dtype": "bfloat16",
+      "fp32_gib": 0.0
+    },
+    {
+      "name": "model.layers.0.self_attn.k_norm.weight",
+      "shape": [
+        128
+      ],
+      "dtype": "bfloat16",
+      "fp32_gib": 0.0
+    },
+    {
+      "name": "model.layers.0.input_layernorm.weight",
+      "shape": [
+        4096
+      ],
+      "dtype": "bfloat16",
+      "fp32_gib": 0.0
+    }
+  ],
+  "vram_stages": [
+    {
+      "stage": "after_load",
+      "allocated_gib": 5.67,
+      "reserved_gib": 5.758,
+      "peak_allocated_gib": 5.75,
+      "peak_reserved_gib": 5.758,
+      "device_used_gib": 6.025,
+      "device_total_gib": 9.644
+    },
+    {
+      "stage": "after_prepare",
+      "allocated_gib": 5.671,
+      "reserved_gib": 5.758,
+      "peak_allocated_gib": 5.75,
+      "peak_reserved_gib": 5.758,
+      "device_used_gib": 6.025,
+      "device_total_gib": 9.644
+    },
+    {
+      "stage": "after_lora",
+      "allocated_gib": 5.833,
+      "reserved_gib": 5.918,
+      "peak_allocated_gib": 5.834,
+      "peak_reserved_gib": 5.918,
+      "device_used_gib": 6.185,
+      "device_total_gib": 9.644
+    },
+    {
+      "stage": "train_begin",
+      "allocated_gib": 5.833,
+      "reserved_gib": 5.918,
+      "peak_allocated_gib": 5.833,
+      "peak_reserved_gib": 5.918,
+      "device_used_gib": 6.185,
+      "device_total_gib": 9.644
+    },
+    {
+      "stage": "after_optimizer_step_1",
+      "allocated_gib": 6.039,
+      "reserved_gib": 8.043,
+      "peak_allocated_gib": 6.712,
+      "peak_reserved_gib": 8.043,
+      "device_used_gib": 8.458,
+      "device_total_gib": 9.644
+    },
+    {
+      "stage": "after_optimizer_step_2",
+      "allocated_gib": 6.039,
+      "reserved_gib": 9.211,
+      "peak_allocated_gib": 6.802,
+      "peak_reserved_gib": 9.211,
+      "device_used_gib": 9.626,
+      "device_total_gib": 9.644
+    },
+    {
+      "stage": "after_optimizer_step_3",
+      "allocated_gib": 6.039,
+      "reserved_gib": 9.211,
+      "peak_allocated_gib": 6.802,
+      "peak_reserved_gib": 9.211,
+      "device_used_gib": 9.626,
+      "device_total_gib": 9.644
+    }
+  ],
+  "peak_through_first_complete_optimizer_step": {
+    "peak_allocated_gib": 6.712,
+    "peak_reserved_gib": 8.043,
+    "device_used_gib_after_step": 8.458,
+    "note": "peak_* = PyTorch allocator since train start, incl. forward, backward and the optimizer step for all accumulation micro-batches. device_used includes CUDA context and other processes."
+  },
+  "peak_whole_probe": {
+    "max_allocated_mib": 6965,
+    "max_reserved_mib": 9432
+  },
+  "lora_check": {
+    "lora_layers": 252,
+    "trainable_tensors": 504,
+    "trainable_params": 43646976,
+    "adapter_dtype": "float32",
+    "embedding_dtype": "bfloat16",
+    "head_dtype": "bfloat16",
+    "base_frozen": true
+  },
+  "gradient_checks": {
+    "optimizer_steps_checked": 3,
+    "all_ok": true,
+    "first": [
+      {
+        "optimizer_step": 1,
+        "trainable_tensors": 504,
+        "missing_grad": 0,
+        "nonfinite": 0,
+        "zero_lora_B": 0,
+        "zero_lora_A_with_nonzero_B": 0,
+        "lora_A_checked": 0,
+        "lora_A_total": 252,
+        "frozen_with_grad": 0,
+        "grad_norm": 1.0,
+        "ok": true,
+        "examples": []
+      },
+      {
+        "optimizer_step": 2,
+        "trainable_tensors": 504,
+        "missing_grad": 0,
+        "nonfinite": 0,
+        "zero_lora_B": 0,
+        "zero_lora_A_with_nonzero_B": 0,
+        "lora_A_checked": 252,
+        "lora_A_total": 252,
+        "frozen_with_grad": 0,
+        "grad_norm": 0.999999,
+        "ok": true,
+        "examples": []
+      },
+      {
+        "optimizer_step": 3,
+        "trainable_tensors": 504,
+        "missing_grad": 0,
+        "nonfinite": 0,
+        "zero_lora_B": 0,
+        "zero_lora_A_with_nonzero_B": 0,
+        "lora_A_checked": 252,
+        "lora_A_total": 252,
+        "frozen_with_grad": 0,
+        "grad_norm": 0.999999,
+        "ok": true,
+        "examples": []
+      }
+    ],
+    "last": {
+      "optimizer_step": 3,
+      "trainable_tensors": 504,
+      "missing_grad": 0,
+      "nonfinite": 0,
+      "zero_lora_B": 0,
+      "zero_lora_A_with_nonzero_B": 0,
+      "lora_A_checked": 252,
+      "lora_A_total": 252,
+      "frozen_with_grad": 0,
+      "grad_norm": 0.999999,
+      "ok": true,
+      "examples": []
+    },
+    "failures": []
+  },
+  "longest_sequence_tokens_tested": 337,
+  "batch_size": 1,
+  "max_seq_len": 512,
+  "gradient_accumulation_steps": 16,
+  "gradient_checkpointing": true,
+  "optim": "paged_adamw_8bit",
+  "qlora_4bit": true,
+  "optimizer_steps": 3,
+  "passed": true
+}
+
+PROBE PASSED: peak allocated 6.712 GiB / reserved 8.043 GiB through optimizer step 1; device used 8.458 of 9.644 GiB
+(.venv) ldawg7624@Capo-Bot:~/medipredict-qwen3-training/medical-marvels-green-ai$

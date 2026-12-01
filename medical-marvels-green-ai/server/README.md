@@ -22,7 +22,8 @@ visitor ──HTTPS──▶ Cloudflare Tunnel ──▶ Atlas: gateway.py :8788
 |---|---|---|---|
 | `--keep-alive` | `5m` | Capo-Bot bridge | How long Ollama keeps the model in GPU memory after each answer. |
 | `--idle-suspend` | `30m` | Atlas gateway | Suspend Capo-Bot after this long with no answers. Counted from when the last answer finished. `0` turns it off. |
-| `--model` | `qwen2.5:7b` | Capo-Bot bridge | The Ollama model that answers. Switch it to the fine-tuned model once it's deployed. |
+| `--model` | `qwen3:8b` | Capo-Bot bridge | The Ollama model that answers. Switch it to the fine-tuned model once it's exported to Ollama. |
+| `--modes` | `route` | Capo-Bot bridge | `route`: the v0.3 router (`configs/router_rule.json`) picks Direct (`think=false`) or Thinking (`think=true`) per question. `direct` or `thinking` forces one mode; `none` is for models without a thinking switch, such as `qwen2.5:7b`. |
 
 Status checks, health checks and page views don't reset either timer. Only a finished answer (or a fresh wake) restarts the idle count.
 
@@ -88,7 +89,7 @@ echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl suspend" | sudo tee /etc/sud
 **Pull the model and check Ollama only listens locally** (`OLLAMA_HOST` should be unset or `127.0.0.1`):
 
 ```bash
-ollama pull qwen2.5:7b
+ollama pull qwen3:8b
 ```
 
 **Allow only Atlas to reach the bridge:**
@@ -110,7 +111,7 @@ Wants=network-online.target
 User=$USER
 WorkingDirectory=/home/$USER/EnergyEfficientAI/medical-marvels-green-ai
 Environment=MEDIPREDICT_GATEWAY_KEY=GATEWAY_KEY
-ExecStart=/usr/bin/python3 server/bridge.py --host 0.0.0.0 --model qwen2.5:7b --keep-alive 5m --training-lock /home/$USER/EnergyEfficientAI/TRAINING --sleep-cmd "sudo -n systemctl suspend"
+ExecStart=/usr/bin/python3 server/bridge.py --host 0.0.0.0 --model qwen3:8b --modes route --keep-alive 5m --training-lock /home/$USER/EnergyEfficientAI/TRAINING --sleep-cmd "sudo -n systemctl suspend"
 Restart=always
 
 [Install]
@@ -223,7 +224,7 @@ curl -s -X POST -H "Authorization: Bearer PRESENTER_TOKEN" http://127.0.0.1:8788
 **Awake, model unloaded:** run this on Capo-Bot to unload the model now instead of waiting for `keep_alive`:
 
 ```bash
-curl -s http://127.0.0.1:11434/api/generate -d '{"model": "qwen2.5:7b", "keep_alive": 0}'
+curl -s http://127.0.0.1:11434/api/generate -d '{"model": "qwen3:8b", "keep_alive": 0}'
 ```
 
 **Current state:**

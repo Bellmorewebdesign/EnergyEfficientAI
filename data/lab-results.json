@@ -1,1 +1,35 @@
-[]
+[
+  {
+    "question": "How do Direct and Thinking modes compare on the same questions?",
+    "date": "2026-11-30",
+    "model": "qwen3:8b on Ollama",
+    "sample_size": "20 questions, each answered in both modes",
+    "outcome": "Thinking used about 4 times the output tokens and 3.9 times the GPU energy of Direct, and the first visible word took 1.56 s instead of 0.07 s. Answer quality has not been scored yet.",
+    "table": {
+      "columns": [
+        "Mode",
+        "Output tokens",
+        "First visible word",
+        "Total time",
+        "GPU energy"
+      ],
+      "rows": [
+        [
+          "Direct",
+          "58",
+          "0.07 s",
+          "0.59 s",
+          "0.049 Wh"
+        ],
+        [
+          "Thinking",
+          "237",
+          "1.56 s",
+          "2.22 s",
+          "0.191 Wh"
+        ]
+      ]
+    },
+    "note": "Medians. GPU energy from the graphics card's own counter (NVML)."
+  }
+]
