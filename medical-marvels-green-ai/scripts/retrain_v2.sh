@@ -13,6 +13,20 @@ CFG=configs/finetune_qwen3_8b_qlora_v2.json
 NEW=medipredict-qwen3-8b-medquad-v2
 OLD=medipredict-qwen3-8b-medquad-4k
 
+# Use the training venv even if it wasn't activated in this login.
+if [ -z "${VIRTUAL_ENV:-}" ]; then
+  for v in .venv ../.venv ~/medipredict-qwen3-training/.venv; do
+    if [ -f "$v/bin/activate" ]; then . "$v/bin/activate"; echo "using venv $v"; break; fi
+  done
+fi
+if ! command -v python >/dev/null; then
+  echo "No 'python' found. Activate the training venv first (source <path>/.venv/bin/activate)."; exit 1
+fi
+python -c "import torch, transformers, peft" 2>/dev/null || { echo "This Python lacks torch/transformers/peft: wrong venv?"; exit 1; }
+case "${MEDIPREDICT_GATEWAY_KEY:-}" in
+  ""|PASTE_KEY|*PASTE*) echo "Set MEDIPREDICT_GATEWAY_KEY to the real key from Atlas's secrets.env (not the placeholder)."; exit 1;;
+esac
+
 echo "[1/6] stopping the demo bridge and unloading Ollama models"
 pkill -f "server/bridge.py" || true
 for m in $(ollama ps | awk 'NR>1 {print $1}'); do ollama stop "$m" || true; done
