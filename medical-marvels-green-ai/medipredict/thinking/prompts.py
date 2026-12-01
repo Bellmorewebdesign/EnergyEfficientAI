@@ -16,6 +16,27 @@ SYSTEM_PROMPT = (
     "contact emergency services."
 )
 
+# ---- live demo chat (v0.4) and the v2 fine-tune -------------------------------------------
+# SYSTEM_PROMPT above stays as it was, so the v0.3 benchmarks and the first fine-tune remain
+# reproducible. Its three-sentence cap made demo answers too short, so the demo and the v2
+# fine-tune use this prompt instead.
+SYSTEM_PROMPT_DEMO = (
+    "You are MediPredict-AI, an educational assistant for students learning about medicine, part "
+    "of a student research prototype. Answer the user's exact question. If it names more than one "
+    "condition, drug or idea, cover each one; for a comparison, say what is similar and what is "
+    "different. Do not start by repeating the question. Use plain language with correct medical "
+    "terms. You do not give personal medical advice; for emergencies, tell people to contact "
+    "emergency services."
+)
+LENGTH_NORMAL = "Answer in one clear paragraph of about 3 to 6 sentences."
+LENGTH_DETAIL = ("The user wants a detailed answer: about 150 to 300 words, organised with short "
+                 "headings or bullet points where that helps.")
+
+
+def demo_system(detail: bool = False) -> str:
+    return SYSTEM_PROMPT_DEMO + " " + (LENGTH_DETAIL if detail else LENGTH_NORMAL)
+
+
 MCQ_INSTRUCTION = "Start your answer with the letter of the correct option, then explain briefly."
 
 
@@ -31,5 +52,9 @@ def user_message(item: dict) -> str:
 
 
 def messages_for(item: dict) -> list[dict]:
-    """A fresh chat: system + one user turn. No history is ever carried over."""
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message(item)}]
+    """A fresh chat: system + one user turn. No history is ever carried over.
+
+    item["system"], when present (v2 training examples), replaces the v0.3 system prompt.
+    """
+    return [{"role": "system", "content": item.get("system") or SYSTEM_PROMPT},
+            {"role": "user", "content": user_message(item)}]

@@ -53,7 +53,11 @@ def prepare(ft: dict, pipeline_cfg: dict) -> dict:
     out = resolve_path(d["prepared_dir"])
     formatted = {}
     for name, part in splits.items():
-        if d.get("format") == "qwen3_nothink":
+        if d.get("format") == "qwen3_nothink_v2":
+            ex = (D.format_example_qwen3_v2(r, int(d.get("n_sentences", 6)), int(d.get("max_answer_words", 180)))
+                  for r in part)
+            formatted[name] = [e for e in ex if e is not None]
+        elif d.get("format") == "qwen3_nothink":
             formatted[name] = [D.format_example_qwen3(r, int(d.get("n_sentences", 3)), int(d.get("max_answer_words", 120)))
                                for r in part]
         else:

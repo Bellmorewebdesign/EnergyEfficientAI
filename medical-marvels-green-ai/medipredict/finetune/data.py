@@ -261,6 +261,52 @@ def trim_to_sentences(text: str, n: int) -> tuple[str, bool]:
     return " ".join(sents[:n]), True
 
 
+_LEAD_LABEL = re.compile(r"^(summary|answer|key points?)\s*:\s*", re.I)
+_LEAD_Q = re.compile(r"^(what|how|why|who|when|where|which|is|are|can|could|do|does|should|will)\b[^?.!]{0,200}\?\s*", re.I)
+
+
+def strip_lead_question(text: str) -> str:
+    """Remove MedQuAD's heading-like opening ("What are the symptoms of X? ...", "Summary : ...")."""
+    t = text.strip()
+    for _ in range(2):
+        t = _LEAD_LABEL.sub("", t)
+        t = _LEAD_Q.sub("", t) if _LEAD_Q.match(t) and _LEAD_Q.sub("", t).strip() else t
+    return t.strip()
+
+
+def trim_whole_sentences(text: str, n: int, max_words: int) -> tuple[str, bool]:
+    """Up to n sentences and max_words words, cut only at a sentence end (no "..." endings)."""
+    sents = [s for s in _SENT.split(text.strip()) if s]
+    out, words = [], 0
+    for s in sents[:n]:
+        w = len(s.split())
+        if out and words + w > max_words:
+            break
+        out.append(s)
+        words += w
+    return " ".join(out), len(out) < len(sents)
+
+
+def format_example_qwen3_v2(r: dict, n_sentences: int = 6, max_words: int = 180) -> dict | None:
+    """v2 demo format: no echoed opening question, up to six whole sentences, and the demo
+    system prompt (the same one the live bridge sends), so training matches what visitors see.
+    Returns None for answers that are too short once cleaned, or that are still a single
+    over-long sentence (usually a list that would be cut mid-way)."""
+    from ..thinking.prompts import demo_system
+
+    key = r["doc_id"] + "|" + r["question"]
+    body = strip_lead_question(r["answer"])
+    target, trimmed = trim_whole_sentences(body, n_sentences, max_words)
+    if len(target.split()) < 12 or len(target.split()) > max_words + 40:
+        return None
+    return {
+        "id": hashlib.sha256(key.encode()).hexdigest()[:16],
+        "doc_id": r["doc_id"], "source": r["source"], "qtype": r["qtype"],
+        "question": r["question"], "style": "qwen3_nothink", "system": demo_system(False),
+        "trimmed": trimmed, "target": target, "reference_answer": r["answer"],
+    }
+
+
 def format_example_qwen3(r: dict, n_sentences: int = 3, max_words: int = 120) -> dict:
     """Final-answer-only example for Qwen3 NON-thinking mode.
 

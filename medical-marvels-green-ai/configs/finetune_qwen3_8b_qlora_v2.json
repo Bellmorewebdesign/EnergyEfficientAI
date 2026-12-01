@@ -1,0 +1,78 @@
+{
+  "_comment": "v2 of the Qwen3-8B QLoRA fine-tune for the live demo. Same model, LoRA and training settings as v1 (configs/finetune_qwen3_8b_qlora.json). Changed: answers are cleaned (MedQuAD's echoed opening question removed), kept to up to 6 whole sentences / 180 words instead of 3 sentences cut with '...', and trained with the demo system prompt the live bridge sends. v1 taught the model to restate a question and stop after three sentences.",
+  "output_dir": "runs/qwen3-8b-medquad-v2",
+  "merged_model_dir": "models/medipredict-qwen3-8b-v2-merged",
+  "model": {
+    "base_model": "Qwen/Qwen3-8B",
+    "allow_download": true,
+    "device": "auto",
+    "qlora_4bit": true
+  },
+  "data": {
+    "format": "qwen3_nothink_v2",
+    "_format_note": "qwen3_nothink_v2: Qwen3 non-thinking chat format, demo system prompt, cleaned answers of up to 6 whole sentences.",
+    "n_sentences": 6,
+    "max_answer_words": 180,
+    "source": {
+      "kind": "xml",
+      "path": "external/MedQuAD"
+    },
+    "prepared_dir": "data/prepared/medquad_qwen3_v2",
+    "exclude_holdouts": [
+      "data/holdout/qwen25_7b_baseline/manifest.json"
+    ],
+    "require_holdouts": true,
+    "exclude_question_files": [
+      "data/router_dev/router_dev.json",
+      "data/router_dev/reasoning_check.json"
+    ],
+    "min_question_words": 3,
+    "min_answer_words": 8,
+    "eval_overlap_jaccard": 0.6,
+    "val_frac": 0.05,
+    "test_frac": 0.05,
+    "budget_mix_prob": 0.0,
+    "n_eval_prompts": 60,
+    "max_train_examples": 4000,
+    "max_val_examples": 300,
+    "seed": 42
+  },
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "training": {
+    "max_seq_len": 512,
+    "per_device_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "learning_rate": 0.0001,
+    "num_train_epochs": 1,
+    "max_steps": -1,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "weight_decay": 0.0,
+    "logging_steps": 10,
+    "eval_steps": 200,
+    "gradient_checkpointing": true,
+    "optim": "paged_adamw_8bit",
+    "bf16": true,
+    "min_free_vram_mib": 8000,
+    "seed": 42
+  },
+  "ollama": {
+    "base_model": "qwen3:8b",
+    "new_model": "medipredict-qwen3-8b-medquad-v2",
+    "quantization": "Q4_K_M",
+    "gguf_dir": "models/gguf"
+  }
+}

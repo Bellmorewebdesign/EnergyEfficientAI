@@ -44,7 +44,7 @@ def _ids(x) -> list[int]:
     return list(x)
 
 
-def qwen3_prompt_text(tokenizer, question: str) -> str:
+def qwen3_prompt_text(tokenizer, question: str, system: str | None = None) -> str:
     """Qwen3 chat template, rendered EXPLICITLY in non-thinking mode.
 
     With enable_thinking=False the official template ends the generation prompt
@@ -53,7 +53,7 @@ def qwen3_prompt_text(tokenizer, question: str) -> str:
     """
     from ..thinking.prompts import messages_for
 
-    return tokenizer.apply_chat_template(messages_for({"question": question}), tokenize=False,
+    return tokenizer.apply_chat_template(messages_for({"question": question, "system": system}), tokenize=False,
                                          add_generation_prompt=True, enable_thinking=False)
 
 
@@ -92,7 +92,8 @@ def encode_example(tokenizer, ex: dict, max_len: int) -> dict | None:
     cutting it would teach the model to stop mid-sentence.
     """
     if ex.get("style") == "qwen3_nothink":
-        prompt_ids = _ids(tokenizer(qwen3_prompt_text(tokenizer, ex["question"]), add_special_tokens=False))
+        prompt_ids = _ids(tokenizer(qwen3_prompt_text(tokenizer, ex["question"], ex.get("system")),
+                                    add_special_tokens=False))
         end = [tokenizer.convert_tokens_to_ids(IM_END)]
     else:
         if getattr(tokenizer, "chat_template", None):
@@ -216,7 +217,7 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     tokenizer = AutoTokenizer.from_pretrained(base_ref, local_files_only=local_only_files)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    template_check = check_qwen3_template(tokenizer) if d.get("format") == "qwen3_nothink" else None
+    template_check = check_qwen3_template(tokenizer) if str(d.get("format", "")).startswith("qwen3_nothink") else None
 
     vram_before = None
     if cuda:
