@@ -51,9 +51,25 @@ CHAT_TEMPLATE = (
 )
 
 
-def build_tiny_model(out: Path) -> Path:
+# Mirrors the parts of Qwen3's official template that matter here: the final assistant
+# turn is rendered with an (empty) think block, and enable_thinking=False appends an
+# empty think block to the generation prompt. The real template is checked on the PC
+# by medipredict.finetune.trainer.check_qwen3_template.
+QWEN3_LIKE_TEMPLATE = (
+    "{%- for m in messages -%}"
+    "{%- if m['role'] == 'assistant' -%}"
+    "{{- '<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n' + m['content'] + '<|im_end|>\\n' -}}"
+    "{%- else -%}{{- '<|im_start|>' + m['role'] + '\\n' + m['content'] + '<|im_end|>\\n' -}}{%- endif -%}"
+    "{%- endfor -%}"
+    "{%- if add_generation_prompt -%}{{- '<|im_start|>assistant\\n' -}}"
+    "{%- if enable_thinking is defined and enable_thinking is false -%}{{- '<think>\\n\\n</think>\\n\\n' -}}{%- endif -%}"
+    "{%- endif -%}"
+)
+
+
+def build_tiny_model(out: Path, arch: str = "qwen2", tie: bool = True) -> Path:
     from tokenizers import Tokenizer, models, pre_tokenizers, trainers
-    from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
+    from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM, Qwen3Config, Qwen3ForCausalLM
 
     out.mkdir(parents=True, exist_ok=True)
     corpus = [a for _, a in TOPICS] + [t.format(f) for f, _ in TOPICS for _, t in QTYPES]
@@ -61,21 +77,24 @@ def build_tiny_model(out: Path) -> Path:
     tok = Tokenizer(models.BPE(unk_token="<unk>"))
     tok.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
     tok.train_from_iterator(corpus, trainers.BpeTrainer(
-        vocab_size=400, special_tokens=["<unk>", "<|endoftext|>", "<|im_start|>", "<|im_end|>"],
+        vocab_size=400, special_tokens=["<unk>", "<|endoftext|>", "<|im_start|>", "<|im_end|>", "<think>", "</think>"],
         initial_alphabet=pre_tokenizers.ByteLevel.alphabet()))
     from tokenizers import decoders
 
     tok.decoder = decoders.ByteLevel()
     hf_tok = PreTrainedTokenizerFast(tokenizer_object=tok, unk_token="<unk>", eos_token="<|im_end|>",
-                                     pad_token="<|endoftext|>", additional_special_tokens=["<|im_start|>"])
-    hf_tok.chat_template = CHAT_TEMPLATE
+                                     pad_token="<|endoftext|>",
+                                     additional_special_tokens=["<|im_start|>", "<|im_end|>", "<think>", "</think>"])
+    hf_tok.chat_template = QWEN3_LIKE_TEMPLATE if arch == "qwen3" else CHAT_TEMPLATE
     hf_tok.save_pretrained(str(out))
 
-    cfg = Qwen2Config(vocab_size=len(hf_tok), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
-                      num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=1024,
-                      eos_token_id=hf_tok.eos_token_id, pad_token_id=hf_tok.pad_token_id, tie_word_embeddings=True)
+    Cfg, Model = (Qwen3Config, Qwen3ForCausalLM) if arch == "qwen3" else (Qwen2Config, Qwen2ForCausalLM)
+    extra = {"head_dim": 8} if arch == "qwen3" else {}
+    cfg = Cfg(vocab_size=len(hf_tok), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+              num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=1024,
+              eos_token_id=hf_tok.eos_token_id, pad_token_id=hf_tok.pad_token_id, tie_word_embeddings=tie, **extra)
     import torch
 
     torch.manual_seed(0)
-    Qwen2ForCausalLM(cfg).save_pretrained(str(out))
+    Model(cfg).save_pretrained(str(out))
     return out

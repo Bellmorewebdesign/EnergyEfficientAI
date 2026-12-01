@@ -1,11 +1,18 @@
-# MediPredict-AI v0.2: Medical Marvels Green AI prototype
+# MediPredict-AI v0.3: Medical Marvels Green AI prototype
 
 > **Research prototype. Not clinically validated. Not a medical device. Not medical advice.**
 > It measures whether adaptive reasoning budgets, quantization and a small fine-tuned model
 > reduce LLM inference energy without hurting answer quality. Do not use it for any clinical
 > decision.
 
-**What's new in v0.2:** a real local model (Qwen2.5-Instruct) LoRA fine-tuned on the public
+**What's new in v0.3:** a Qwen3-8B experiment on the RTX 3080, run through Ollama. It compares
+quick (`think: false`), thinking (`think: true`) and automatic routing on the same weights, with
+measured GPU energy. It also adds a 4-bit QLoRA fine-tune of Qwen3-8B on MedQuAD in
+non-thinking format, exported as a separate Ollama model. **Runbook with exact commands:
+[`QWEN3_ROUTING.md`](QWEN3_ROUTING.md).** The existing 20-question Qwen2.5-7B baseline is
+registered as a protected hold-out set and kept out of training and router development.
+
+**v0.2:** a real local model (Qwen2.5-Instruct) LoRA fine-tuned on the public
 **MedQuAD** dataset. Training and deployment both run on one PC with an **RTX 3080**. v0.1 used a
 mock model only and did no training. The mock model is still the default, so the test suite and
 the pipeline logic run anywhere.

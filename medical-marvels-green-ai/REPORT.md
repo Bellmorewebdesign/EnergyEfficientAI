@@ -1,5 +1,32 @@
 # MediPredict-AI: Prototype report
 
+## v0.3 status: Qwen3-8B quick vs thinking routing (not yet run on the RTX 3080)
+
+**Research question:** can automatic routing between Qwen3's quick and thinking modes reduce
+GPU energy per answer while preserving accuracy on medical education questions?
+
+**No Qwen3 results exist yet.** The code was built and tested without a GPU, Ollama or model
+weights. The stand-ins, and what remains untested, are listed in
+[`QWEN3_ROUTING.md`](QWEN3_ROUTING.md). Results will go in `results/qwen3/`. This section should
+then report the numbers as measured, including questions where thinking used more energy and
+was still wrong, and any loss of thinking-mode accuracy after fine-tuning.
+
+Design decisions that affect interpretation:
+- **Controlled comparison:** both modes get identical messages, sampling, seed and output cap
+  (4096 tokens, thinking included). Only Ollama's `think` field differs. Every request is a
+  fresh chat.
+- **Router:** an OR-rule of at most two thresholds on question-text features, costing
+  microseconds of CPU. It is fitted on MedMCQA plus synthetic dev questions, never on the
+  baseline. Routing time is inside the measured energy and timing window.
+- **Fine-tuning format:** MedQuAD has no reasoning traces, so training uses non-thinking format
+  only. Thinking mode is checked before and after tuning on a separate, answer-keyed
+  multiple-choice set.
+- **Accuracy:** the 20 baseline questions are graded blind (correct/partial/incorrect) unless
+  the baseline file carries answer keys. With n = 20, one question equals 5 points.
+
+---
+
+
 ## v0.2 status: real model + MedQuAD fine-tuning (not yet run on the RTX 3080)
 
 v0.2 adds:

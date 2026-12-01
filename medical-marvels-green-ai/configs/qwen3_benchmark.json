@@ -1,0 +1,15 @@
+{
+  "_comment": "Qwen3 quick-vs-thinking benchmark via local Ollama. Identical messages, sampling and output cap in every condition; only Ollama's `think` field differs. Sampling uses Qwen's recommended thinking-mode values (greedy decoding is discouraged for thinking) with a fixed seed, applied to BOTH modes so the comparison stays controlled.",
+  "ollama_url": "http://127.0.0.1:11434",
+  "model": "qwen3:8b",
+  "keep_alive": "30m",
+  "request_timeout_s": 900,
+  "num_predict": 4096,
+  "sampling": {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "seed": 42, "num_ctx": 8192},
+  "repeats": 3,
+  "shuffle_seed": 7,
+  "cooldown_s": 2.0,
+  "key_fact_pass_threshold": 0.5,
+  "router_rule": "configs/router_rule.json",
+  "energy": {"gpu_index": 0, "prefer": ["nvml", "nvidia-smi"], "sample_interval_s": 0.1, "idle_measure_s": 10}
+}

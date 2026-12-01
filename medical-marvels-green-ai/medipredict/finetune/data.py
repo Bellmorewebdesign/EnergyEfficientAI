@@ -250,3 +250,31 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
 def read_jsonl(path: str | Path) -> list[dict]:
     with open(path, encoding="utf-8") as fh:
         return [json.loads(line) for line in fh if line.strip()]
+
+
+# --------------------------------------------------------------------------- Qwen3 format (v0.3)
+def trim_to_sentences(text: str, n: int) -> tuple[str, bool]:
+    """First n sentences (MedQuAD answers are long NIH passages)."""
+    sents = [s for s in _SENT.split(text.strip()) if s]
+    if len(sents) <= n:
+        return text.strip(), False
+    return " ".join(sents[:n]), True
+
+
+def format_example_qwen3(r: dict, n_sentences: int = 3, max_words: int = 120) -> dict:
+    """Final-answer-only example for Qwen3 NON-thinking mode.
+
+    MedQuAD has question/answer pairs but no reasoning traces. Training these in
+    thinking format would teach the model to emit empty or invented reasoning,
+    so they are formatted for non-thinking mode (enable_thinking=False) and the
+    answer is cut to the same three-sentence limit the system prompt asks for.
+    """
+    key = r["doc_id"] + "|" + r["question"]
+    target, trimmed = trim_to_sentences(r["answer"], n_sentences)
+    target, cut = trim_to_words(target, max_words)
+    return {
+        "id": hashlib.sha256(key.encode()).hexdigest()[:16],
+        "doc_id": r["doc_id"], "source": r["source"], "qtype": r["qtype"],
+        "question": r["question"], "style": "qwen3_nothink", "trimmed": trimmed or cut,
+        "target": target, "reference_answer": r["answer"],
+    }
