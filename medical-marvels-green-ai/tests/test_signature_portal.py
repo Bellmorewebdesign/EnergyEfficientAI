@@ -104,3 +104,19 @@ def test_dashboard_export_delete_logout(gw):
     assert "delete-me@example.org" not in req(port, "GET", "/secret-portal/", headers={"Cookie": cookie})[2]
     req(port, "POST", "/secret-portal/logout", {"csrf": csrf}, origin)
     assert req(port, "GET", "/secret-portal/", headers={"Cookie": cookie})[0] == 303
+
+
+def test_hidden_cooldown_same_browser(gw):
+    port, _ = gw
+    s, h, b = sign(port, "cool1@example.org", ip="198.51.100.20")
+    assert s == 201 and "mp_cd=" in h.get("Set-Cookie", "") and "HttpOnly" in h["Set-Cookie"]
+    count = json.loads(b)["count"]
+    cookie = re.search(r"(mp_cd=[^;]+)", h["Set-Cookie"]).group(1)
+    body = json.dumps({"first_name": "B", "last_name": "C", "email": "cool2@example.org", "role": "Student", "consent": True})
+    s, h, b = req(port, "POST", "/api/petition", body, {"Content-Type": "application/json", "Cookie": cookie,
+                                                       "Origin": "https://energyefficientai.org"})
+    assert s == 201 and json.loads(b) == {"ok": True, "count": count, "goal": 1000}   # looks normal, not stored
+    s, _, b = req(port, "POST", "/api/petition", body, {"Content-Type": "application/json", "Cookie": "mp_cd=1.forged",
+                                                       "Origin": "https://energyefficientai.org"})
+    assert s == 201 and json.loads(b)["count"] == count + 1                          # forged cookie ignored
+    assert "cooldown" not in b

@@ -75,6 +75,11 @@
         fill.style.width = Math.max(pct, 1) + "%";      // at least a sliver, so one signature is visible
       }); });
     };
+    // After a confirmation, a reload within a minute shows the same confirmation, not a new form.
+    var KEEP_MS = 60000, KEY = "petition-confirmation";
+    var remember = function (title, text, count, goal) {
+      try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), title: title, text: text, count: count, goal: goal })); } catch (_) {}
+    };
     var done = function (title, text) {
       form.hidden = true;
       document.getElementById("thanks-title").textContent = title;
@@ -107,15 +112,17 @@
       };
       btn.disabled = true;
       btn.textContent = "Signing…";
-      fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+      fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
         .then(function (res) {
           if (res.status === 201) {
             var n = res.body.count;
             done("Thank you for signing.", "Your signature has been recorded" + (n ? ". " + fmt(n) + (n === 1 ? " person has" : " people have") + " signed so far." : "."));
             showMeter(n, res.body.goal);
+            remember("Thank you for signing.", document.getElementById("thanks-text").textContent, n, res.body.goal);
           } else if (res.status === 409) {
             done("You've already signed.", res.body.message || "This email has already signed. Thank you!");
+            remember("You've already signed.", res.body.message || "This email has already signed. Thank you!", res.body.count, res.body.goal);
             if (typeof res.body.count === "number") showMeter(res.body.count, res.body.goal);
             else fetch(url.replace(/\/?$/, "/count")).then(function (r) { return r.json(); })
               .then(function (j) { showMeter(j.count, j.goal); }).catch(function () {});
@@ -134,6 +141,18 @@
         .catch(function () { showMsg("Couldn't reach the petition server. Check your connection and try again.", "error"); })
         .then(function () { btn.disabled = false; btn.textContent = "Sign the petition"; });
     });
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved && Date.now() - saved.at < KEEP_MS) {
+        done(saved.title, saved.text);
+        showMeter(saved.count, saved.goal);
+        if (url) fetch(url.replace(/\/?$/, "/count"), { cache: "no-store" }).then(function (r) { return r.json(); })
+          .then(function (j) { if (typeof j.count === "number") showMeter(j.count, j.goal); }).catch(function () {});
+      } else if (saved) {
+        localStorage.removeItem(KEY);
+      }
+    } catch (_) {}
+
     form.addEventListener("input", function (e) {
       var f = e.target.closest(".field");
       if (f) f.classList.remove("invalid");

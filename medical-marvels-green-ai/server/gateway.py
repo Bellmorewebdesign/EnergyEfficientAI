@@ -289,11 +289,14 @@ class Gateway(BaseHTTPRequestHandler):
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Credentials", "true")   # petition cooldown cookie
 
-    def _json(self, code, obj):
+    def _json(self, code, obj, headers=None):
         body = json.dumps(obj).encode()
         self.send_response(code)
         self._cors()
+        for k, v in (headers or []):
+            self.send_header(k, v)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
@@ -333,6 +336,10 @@ class Gateway(BaseHTTPRequestHandler):
         rec, errors = self.petition.validate(data)
         if errors:
             return self._json(400, {"ok": False, "error": "invalid", "errors": errors})
+        if self._cooldown_active():
+            # Same browser signed less than a minute ago: answer exactly like a success, store nothing.
+            self.log.write(event="petition_cooldown", at=now_iso())
+            return self._json(201, {"ok": True, "count": self.petition.count(), "goal": self.opts.petition_goal})
         result = self.petition.add(rec, {"ip": self._client(), "country": self.headers.get("CF-IPCountry"),
                                          "user_agent": self.headers.get("User-Agent")})
         if result == "duplicate":
@@ -340,7 +347,29 @@ class Gateway(BaseHTTPRequestHandler):
                                     "message": "This email has already signed. Thank you!",
                                     "count": self.petition.count(), "goal": self.opts.petition_goal})
         self.log.write(event="petition_signed", at=now_iso(), count=self.petition.count())
-        return self._json(201, {"ok": True, "count": self.petition.count(), "goal": self.opts.petition_goal})
+        return self._json(201, {"ok": True, "count": self.petition.count(), "goal": self.opts.petition_goal},
+                          [("Set-Cookie", self._cooldown_cookie())])
+
+    # ---- signing cooldown: one signature per browser per minute, never shown to the visitor ----
+    COOLDOWN_S = 60
+    _cooldown_key = os.urandom(32)
+
+    def _cooldown_cookie(self) -> str:
+        ts = str(int(time.time()))
+        sig = hmac.new(self._cooldown_key, ts.encode(), "sha256").hexdigest()[:32]
+        secure = "" if getattr(self.opts, "insecure_cookies", False) else "; Secure"
+        return f"mp_cd={ts}.{sig}; Max-Age={self.COOLDOWN_S}; Path=/api/petition; HttpOnly; SameSite=Strict{secure}"
+
+    def _cooldown_active(self) -> bool:
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k != "mp_cd":
+                continue
+            ts, _, sig = v.partition(".")
+            good = hmac.new(self._cooldown_key, ts.encode(), "sha256").hexdigest()[:32]
+            if ts.isdigit() and hmac.compare_digest(sig, good) and time.time() - int(ts) < self.COOLDOWN_S:
+                return True
+        return False
 
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
