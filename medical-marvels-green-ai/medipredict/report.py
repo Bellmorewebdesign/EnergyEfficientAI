@@ -36,7 +36,10 @@ def findings(summary: dict) -> tuple[list[str], list[str]]:
         if e["diff_mean"] is None:
             failed.append(f"{name}: energy not comparable (unsupported measurement).")
             continue
-        e_txt = f"{e['rel_change_pct']:+.1f}% energy/query (95% CI {e['ci95_low']:+.3g}..{e['ci95_high']:+.3g} J)"
+        # rel_change_pct is None when the baseline mean is 0 (e.g. a real NVML counter that didn't
+        # tick during microsecond mock queries); report the absolute change instead of crashing.
+        rel = "n/a" if e["rel_change_pct"] is None else f"{e['rel_change_pct']:+.1f}%"
+        e_txt = f"{rel} energy/query ({e['diff_mean']:+.3g} J; 95% CI {e['ci95_low']:+.3g}..{e['ci95_high']:+.3g} J)"
         q_txt = f"quality {q['diff_mean']:+.3f}"
         if e["significant"] and e["diff_mean"] < 0:
             improvements.append(f"{name}: {e_txt}; {q_txt}.")
@@ -45,9 +48,9 @@ def findings(summary: dict) -> tuple[list[str], list[str]]:
         else:
             failed.append(f"{name}: no significant energy change — {e_txt}; {q_txt}.")
         if t["significant"] and t["diff_mean"] < 0 and not (e["significant"] and e["diff_mean"] < 0):
-            failed.append(f"{name}: generated tokens fell {t['rel_change_pct']:+.1f}% but energy did NOT fall significantly.")
+            failed.append(f"{name}: generated tokens fell {t['rel_change_pct'] if t['rel_change_pct'] is None else format(t['rel_change_pct'], '+.1f')}% but energy did NOT fall significantly.")
         if w["diff_mean"] is not None and w["diff_mean"] < 0 and not (e["significant"] and e["diff_mean"] < 0):
-            failed.append(f"{name}: weight memory fell {w['rel_change_pct']:+.1f}% but energy did NOT fall significantly.")
+            failed.append(f"{name}: weight memory fell {w['rel_change_pct'] if w['rel_change_pct'] is None else format(w['rel_change_pct'], '+.1f')}% but energy did NOT fall significantly.")
         if q["significant"] and q["diff_mean"] < 0:
             failed.append(f"{name}: answer quality fell significantly ({q_txt}).")
     return improvements, failed
