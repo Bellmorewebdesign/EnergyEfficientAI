@@ -112,7 +112,12 @@
       };
       btn.disabled = true;
       btn.textContent = "Signing…";
-      fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+      var post = function (creds) {
+        return fetch(url, { method: "POST", credentials: creds, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      };
+      // With cookies first (for the one-minute cooldown); if the server doesn't accept them, the
+      // browser blocks the request before it is sent, so retrying without them can't sign twice.
+      post("include").catch(function () { return post("omit"); })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
         .then(function (res) {
           if (res.status === 201) {
