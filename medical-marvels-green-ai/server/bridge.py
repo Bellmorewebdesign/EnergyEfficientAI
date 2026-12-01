@@ -14,12 +14,20 @@ Then expose http://127.0.0.1:8787 over HTTPS (for example with a Cloudflare Tunn
 that URL + "/api/chat" in js/demo-config.js with protocol "medipredict".
 
 Response: one JSON object per line (application/x-ndjson). See js/demo-config.js.
+
+With the always-on gateway (server/gateway.py), run the bridge on the home network instead:
+    python server/bridge.py --host 0.0.0.0 --gateway-key SHARED_SECRET
+Then only the gateway (which sends the key) can call it, and it adds:
+    GET  /api/health   is the AI service ready for a prompt? is anything running?
+    POST /api/sleep    suspend this PC, only if training, answers and the queue are idle
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import platform
 import shutil
 import subprocess
 import threading
@@ -121,12 +129,61 @@ class GpuSampler:
 
 
 # --------------------------------------------------------------------------- server
+def training_running(opts) -> bool:
+    """True while a training run is going: a lock file exists or train.py is running."""
+    if opts.training_lock and os.path.exists(opts.training_lock):
+        return True
+    if shutil.which("pgrep"):
+        r = subprocess.run(["pgrep", "-f", "scripts/train.py"], capture_output=True)
+        return r.returncode == 0
+    return False
+
+
+def ollama_ready(opts) -> bool:
+    """The AI service can accept a prompt: Ollama answers and has the model."""
+    try:
+        with urllib.request.urlopen(opts.ollama.rstrip("/") + "/api/tags", timeout=2) as r:
+            tags = json.loads(r.read() or b"{}")
+        names = {m.get("name") for m in tags.get("models", [])} | {m.get("model") for m in tags.get("models", [])}
+        return opts.model in names or f"{opts.model}:latest" in names
+    except Exception:
+        return False
+
+
+def default_sleep_cmd() -> list[str]:
+    system = platform.system()
+    if system == "Windows":
+        return ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"]
+    if system == "Darwin":
+        return ["pmset", "sleepnow"]
+    return ["systemctl", "suspend"]
+
+
 class Bridge(BaseHTTPRequestHandler):
     server_version = "MediPredictBridge/1"
     gpu_lock: threading.Semaphore
     waiting = 0
+    active = 0
     waiting_lock = threading.Lock()
     opts: argparse.Namespace
+
+    def _key_ok(self) -> bool:
+        key = self.opts.gateway_key
+        return not key or self.headers.get("X-Gateway-Key") == key
+
+    def _json(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _health(self):
+        with Bridge.waiting_lock:
+            active, queued = Bridge.active, Bridge.waiting
+        return {"service": "up", "ready": ollama_ready(self.opts), "model": self.opts.model,
+                "active": active, "queued": queued, "training": training_running(self.opts)}
 
     def _cors(self):
         origin = self.headers.get("Origin", "")
@@ -142,13 +199,30 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        self.send_error(404)
+        if self.path.rstrip("/") != "/api/health":
+            return self.send_error(404)
+        if not self._key_ok():
+            return self.send_error(403)
+        self._json(200, self._health())
+
+    def _sleep(self):
+        h = self._health()
+        busy = [k for k in ("training", "active", "queued") if h[k]]
+        if busy:
+            return self._json(409, {"ok": False, "busy": busy})
+        self._json(200, {"ok": True})
+        cmd = self.opts.sleep_cmd.split() if self.opts.sleep_cmd else default_sleep_cmd()
+        threading.Timer(1.0, lambda: subprocess.Popen(cmd)).start()
 
     def _send(self, obj):
         self.wfile.write((json.dumps(obj) + "\n").encode())
         self.wfile.flush()
 
     def do_POST(self):
+        if not self._key_ok():
+            return self.send_error(403)
+        if self.path.rstrip("/") == "/api/sleep":
+            return self._sleep()
         if self.path.rstrip("/") != "/api/chat":
             return self.send_error(404)
         origin = self.headers.get("Origin")
@@ -170,6 +244,8 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
 
+        with Bridge.waiting_lock:
+            Bridge.active += 1
         try:
             self._send({"type": "ack"})
             if not self.gpu_lock.acquire(blocking=False):
@@ -186,6 +262,9 @@ class Bridge(BaseHTTPRequestHandler):
                 self.gpu_lock.release()
         except (BrokenPipeError, ConnectionResetError):
             pass  # visitor left
+        finally:
+            with Bridge.waiting_lock:
+                Bridge.active -= 1
 
     def _answer(self, messages, t_received):
         route = choose_route(messages, self.opts.model)
@@ -276,6 +355,11 @@ def main():
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--concurrent", type=int, default=1, help="answers generated at once")
     ap.add_argument("--timeout", type=float, default=300)
+    ap.add_argument("--gateway-key", default=os.environ.get("MEDIPREDICT_GATEWAY_KEY"),
+                    help="shared secret the gateway sends; required on every request when set")
+    ap.add_argument("--training-lock", default=None,
+                    help="file that exists while training runs (sleep is refused while it does)")
+    ap.add_argument("--sleep-cmd", default=None, help="command that suspends this PC (default per OS)")
     ap.add_argument("--verbose", action="store_true")
     opts = ap.parse_args()
     if not opts.origin:

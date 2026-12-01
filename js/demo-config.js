@@ -4,7 +4,17 @@
  *            null = the remote PC isn't connected; the chat says "MediPredict AI demo is offline."
  *            and offers Retry.
  *
- * protocol   "medipredict": our bridge (medical-marvels-green-ai/server/bridge.py).
+ *            Point it at the always-on gateway (medical-marvels-green-ai/server/gateway.py)
+ *            through the Cloudflare Tunnel, e.g. "https://demo.example.org/api/chat".
+ * statusUrl  Optional. Defaults to the endpoint with /chat replaced by /status. The page reads
+ *            it on load and every 20 s: {"state":"ready"|"asleep"|"waking"|"unavailable"}.
+ *
+ * protocol   "medipredict": the gateway, which passes on our bridge's events
+ *            (medical-marvels-green-ai/server/bridge.py) and adds wake status first:
+ *              {"type":"status","state":"asleep"}                 deliberately asleep, waking now
+ *              {"type":"status","state":"waking","detail":"Powering on","elapsed_s":3}
+ *              {"type":"status","state":"ready"}                  AI service can take the prompt
+ *              {"type":"error","code":"wake_timeout"|"unavailable"}
  *            POST {messages:[{role,content}...]} -> NDJSON stream, one event per line:
  *              {"type":"ack"}                                     request received
  *              {"type":"queued","position":1}                     waiting for the GPU

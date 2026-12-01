@@ -18,6 +18,15 @@
   var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
   var OFFLINE = "MediPredict AI demo is offline.";
+  var CONN = {
+    ready: "Ready",
+    asleep: "Server asleep · Send a question to wake it.",
+    waking: "Waking server…",
+    unavailable: "Server unavailable",
+    offline: OFFLINE,
+    idle: "Remote PC"
+  };
+  var statusUrl = cfg.statusUrl || (cfg.endpoint ? cfg.endpoint.replace(/\/chat\/?$/, "/status") : null);
   // Natural pace for each stage (ms), about five seconds in total.
   var STAGES = ["sent", "gate", "route", "gpu", "return"];
   var MIN = { sent: 800, gate: 600, route: 1100, gpu: 1300, "return": 1100 };
@@ -75,9 +84,23 @@
   });
 
   function setConn(state) {
-    conn.classList.toggle("on", state === "online");
-    conn.textContent = state === "online" ? "Remote PC online" : state === "offline" ? OFFLINE : "Remote PC";
+    if (state === "online") state = "ready";
+    conn.dataset.state = state;
+    conn.classList.toggle("on", state === "ready");
+    conn.textContent = CONN[state] || CONN.idle;
   }
+
+  // Server state from the always-on gateway, so visitors see it before asking.
+  function checkStatus() {
+    if (!statusUrl || cfg.protocol === "ollama" || busy || document.hidden) return;
+    fetch(statusUrl, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { if (!busy && CONN[d.state]) setConn(d.state); })
+      .catch(function () { if (!busy) setConn("offline"); });
+  }
+  checkStatus();
+  setInterval(checkStatus, 20000);
+  document.addEventListener("visibilitychange", checkStatus);
 
   function setBusy(b) {
     busy = b;
@@ -245,7 +268,13 @@
   Run.prototype.onEvent = function (e, attempt) {
     if (!this.alive(attempt)) return;
     switch (e.type) {
-      case "ack": this.ev.ack = true; setConn("online"); break;
+      case "status":
+        if (e.state === "asleep") { this.ev.wake = true; this.ev.asleep = true; setConn("waking"); }
+        else if (e.state === "waking") { this.ev.wake = true; this.ev.wakeDetail = e.detail || ""; this.ev.wakeElapsed = e.elapsed_s; setConn("waking"); }
+        else if (e.state === "ready") { this.ev.ready = true; setConn("ready"); }
+        else if (e.state === "unavailable") setConn("unavailable");
+        break;
+      case "ack": this.ev.ack = true; setConn("ready"); break;
       case "queued": this.ev.queued = true; break;
       case "route": this.ev.route = e; break;
       case "start": this.ev.queued = false; this.ev.start = true; break;
@@ -277,7 +306,14 @@
         setBusy(false);
         break;
       case "error":
-        this.fail("The remote PC reported a problem.", false);
+        if (e.code === "wake_timeout") {
+          setConn("asleep");
+          this.fail("The server didn't wake up in time. Your question is saved.", true);
+          this.root.classList.remove("waking", "wake-pulse");
+          this.root.classList.add("asleep");
+        }
+        else if (e.code === "unavailable") { setConn("unavailable"); this.fail("Server unavailable.", !this.ev.ack); }
+        else this.fail("The remote PC reported a problem.", false);
         break;
     }
   };
@@ -298,6 +334,16 @@
     var inStage = now - this.stageT0;
     var name = STAGES[this.stage];
     if (this.tween) this.stepTween(now);
+    var waking = this.ev.wake && !this.ev.ack && this.state === "running";
+    if (name === "sent" && !this.tween && waking) {
+      if (!this.root.classList.contains("waking")) {
+        this.root.classList.add("waking", "wake-pulse");
+        this.wakeT0 = now;
+      }
+      this.setLabel("Waking server…");
+    }
+    if (this.root.classList.contains("waking") && !waking) this.root.classList.remove("waking", "asleep");
+    if (this.ev.asleep && !this.ev.ready) this.root.classList.add("asleep");
     if (name === "gate") {
       this.setLabel(this.ev.queued ? LABEL.queued : LABEL.gate);
       this.root.classList.toggle("queued", !!this.ev.queued);
@@ -315,6 +361,10 @@
       if (this.shared) { parts.push("shared"); tip.push("shared by several visitors"); }
     }
     var total = (now - this.t0) / 1000;
+    if (waking && name === "sent" && this.wakeT0 && now - this.wakeT0 > 5000) {
+      // Waking is taking a while: keep the real status visible.
+      if (this.ev.wakeDetail) parts.push(this.ev.wakeDetail);
+    }
     if (total > 3 && name !== "return") parts.push(total.toFixed(1) + " s");
     this.timeEl.textContent = parts.join(" · ");
     this.timeEl.title = tip.join(", ");

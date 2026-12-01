@@ -808,3 +808,22 @@ details.usage[open] > summary::after { content: "–"; }
   .petition-grid { grid-template-columns: 1fr; gap: 24px; }
   .petition-head { padding-top: 28px; }
 }
+
+/* ---------- Waking the AI server ---------- */
+.run-dwg .d-wake { fill: none; stroke: var(--green); stroke-width: 2; opacity: 0; }
+.run.asleep .d-server { stroke: var(--ink-3); stroke-dasharray: 5 5; }
+.run.asleep .d-gpu, .run.asleep .d-chip { opacity: .45; }
+.run.wake-pulse .d-wake { animation: wake-pulse 1.1s ease-out 1; }
+.run.waking .d-wake { animation: wake-pulse 1.1s ease-out 1, wake-breathe 1.8s ease-in-out 1.1s infinite; }
+@keyframes wake-pulse { 0% { opacity: .9; stroke-width: 8; } 100% { opacity: 0; stroke-width: 1; } }
+@keyframes wake-breathe { 0%, 100% { opacity: .1; } 50% { opacity: .55; } }
+.conn[data-state="asleep"]::before { border-style: dashed; }
+.conn[data-state="waking"] { color: var(--green); }
+.conn[data-state="waking"]::before { border-color: var(--green); animation: conn-blink 1.2s ease-in-out infinite; }
+.conn[data-state="unavailable"] { color: #A3261B; }
+.conn[data-state="unavailable"]::before { border-color: #A3261B; }
+@keyframes conn-blink { 50% { background: var(--green); } }
+@media (prefers-reduced-motion: reduce) {
+  .run.wake-pulse .d-wake, .run.waking .d-wake { animation: none; opacity: .5; }
+  .conn[data-state="waking"]::before { animation: none; background: var(--green); }
+}
