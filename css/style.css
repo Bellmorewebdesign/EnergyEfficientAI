@@ -843,3 +843,10 @@ details.usage[open] > summary::after { content: "–"; }
 .meter-fill { display: block; height: 100%; width: 0; background: var(--green, #165B46); transition: width 1.2s cubic-bezier(.2,.7,.2,1); }
 .meter .fine { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .meter-fill { transition: none; } }
+
+/* Demo page side note: the methods behind this model */
+.demo-note { margin-top: 28px; max-width: 46rem; border-left: 3px solid var(--green, #165B46); background: #fff; padding: 16px 20px; }
+.demo-note h2 { font-size: 1.05rem; margin: 0 0 8px; letter-spacing: 0; }
+.demo-note ul { margin: 0; padding-left: 1.1em; }
+.demo-note li { margin: 6px 0; line-height: 1.5; }
+.demo-note .fine { margin-top: 10px; }
