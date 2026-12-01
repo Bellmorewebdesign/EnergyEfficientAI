@@ -28,6 +28,7 @@
             <li><a href="finetuning.html">Fine-tuning</a></li>
             <li><a href="routing.html">Selective routing</a></li>
             <li><a href="servers.html">Idle power management</a></li>
+            <li><a href="cooling.html">Cooling design</a></li>
             </ul>
           </li>
           <li><a href="demo.html">MediPredict Demo</a></li>
@@ -43,7 +44,7 @@
       <div class="wrap">
         <h1 style="max-width:13ch">How can we make medical AI greener?</h1>
         <div class="hero-intro">
-          <p class="lede">We're cutting the energy a medical AI uses: a fine-tuned model that fits on one GPU, a router that only thinks when a question needs it, and a server that powers down when nobody is asking.</p>
+          <p class="lede">We're cutting the energy a medical AI uses: a fine-tuned model that fits on one GPU, a router that only thinks when a question needs it, and a server that powers down when nobody is asking. And we've designed a way to cool AI hardware without evaporating water.</p>
           <a class="btn" href="petition.html#sign">Sign the petition <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
       </div>
@@ -135,6 +136,37 @@
       </div>
     </section>
 
+    <section class="method-row" aria-labelledby="m4">
+      <div class="wrap method-grid">
+        <div class="method-text">
+          <span class="label kicker">Our design · proposed</span>
+          <h2 id="m4">Cooling design</h2>
+          <p class="lede">Every watt an AI uses becomes heat. Our closed loop carries it from the chips to an outdoor radiator, so no water is evaporated and no chiller runs when the outside air is cool enough.</p>
+          <a class="btn" href="cooling.html">Explore the 3D design <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <figure class="method-figure">
+          <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv4">
+            <title id="mv4">A closed coolant loop: warm coolant flows from a server rack through the wall to an outdoor radiator, where air removes the heat, and cooled coolant returns to the rack.</title>
+            <rect x="20" y="40" width="110" height="170" rx="3" class="part-fill"/>
+            <path d="M34 70 H116 M34 100 H116 M34 130 H116 M34 160 H116" class="thin"/>
+            <text x="75" y="230" text-anchor="middle" class="t-small">SERVER RACK</text>
+            <path d="M228 20 V230" stroke="#171C19" stroke-width="6" fill="none"/>
+            <text x="236" y="30" class="t-small">WALL</text>
+            <path d="M130 75 H330" fill="none" stroke="#C2410C" stroke-width="4"/>
+            <path d="M178 68 L190 75 L178 82" fill="#C2410C"/>
+            <text x="150" y="62" class="t-small" style="fill:#C2410C">WARM</text>
+            <path d="M330 180 H130" fill="none" stroke="#1D4ED8" stroke-width="4"/>
+            <path d="M182 173 L170 180 L182 187" fill="#1D4ED8"/>
+            <text x="150" y="200" class="t-small" style="fill:#1D4ED8">COOLED</text>
+            <rect x="330" y="55" width="130" height="145" rx="3" fill="#F7F7F2" stroke="#171C19" stroke-width="2"/>
+            <path d="M348 62 V193 M364 62 V193 M380 62 V193 M396 62 V193 M412 62 V193 M428 62 V193 M444 62 V193" class="thin"/>
+            <text x="395" y="230" text-anchor="middle" class="t-small">OUTDOOR RADIATOR</text>
+            <path d="M470 100 C478 92 478 84 470 76 M470 140 C478 132 478 124 470 116" fill="none" stroke="#7B817C" stroke-width="2"/>
+            <text x="395" y="45" text-anchor="middle" class="t-small">AIR CARRIES HEAT AWAY</text>
+          </svg>
+        </figure>
+      </div>
+    </section>
 
     <section class="home-demo" id="demo" aria-labelledby="demo-h">
       <div class="wrap next">
@@ -167,11 +199,11 @@
         <li><a href="finetuning.html">Fine-tuning</a></li>
         <li><a href="routing.html">Selective routing</a></li>
         <li><a href="servers.html">Idle power management</a></li>
+        <li><a href="cooling.html">Cooling design</a></li>
         <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
         <li><a href="petition.html#sign">Sign the petition</a></li>
         <li><a href="compression.html">Background: compression</a></li>
-        <li><a href="cooling.html">Background: cooling</a></li>
       </ul>
     </div>
   </footer>
