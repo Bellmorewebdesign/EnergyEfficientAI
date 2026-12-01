@@ -1,102 +1,270 @@
-# MediPredict-AI demo servers
+# MediPredict demo servers: Atlas and Capo-Bot
 
-Connects the website's chat page to Ollama on the RTX 3080 PC, and reports each step so the
-page can animate only what really happened.
+```
+visitor ──HTTPS──▶ Cloudflare Tunnel ──▶ Atlas: gateway.py :8788 ──home network──▶ Capo-Bot: bridge.py :8787 ──▶ Ollama :11434
+                                         (always on, also serves the site)          (can sleep)
+```
 
-## What each setup can confirm
+- **Atlas** (always on) runs `gateway.py`. It is the only thing the tunnel exposes. It:
+  - answers status checks;
+  - wakes Capo-Bot with one Wake-on-LAN packet for everyone waiting, and holds each question;
+  - suspends Capo-Bot after 30 minutes with no answers;
+  - logs timings;
+  - can serve the website, petition included, which keeps working while Capo-Bot sleeps.
+- **Capo-Bot** (the AI server) runs `bridge.py` in front of Ollama. It:
+  - adds `keep_alive` to every request;
+  - reports when the model has to load;
+  - suspends only when training, answers and the queue are all idle.
 
-| Event on the chat page | Plain Ollama (`protocol: "ollama"`) | This bridge (`protocol: "medipredict"`) |
+## Defaults you can change
+
+| Setting | Default | Where | What it does |
+|---|---|---|---|
+| `--keep-alive` | `5m` | Capo-Bot bridge | How long Ollama keeps the model in GPU memory after each answer. |
+| `--idle-suspend` | `30m` | Atlas gateway | Suspend Capo-Bot after this long with no answers. Counted from when the last answer finished. `0` turns it off. |
+| `--model` | `qwen2.5:7b` | Capo-Bot bridge | The Ollama model that answers. Switch it to the fine-tuned model once it's deployed. |
+
+Status checks, health checks and page views don't reset either timer. Only a finished answer (or a fresh wake) restarts the idle count.
+
+## What happens in each state
+
+| Capo-Bot is… | A question… |
+|---|---|
+| Awake, model in memory | is forwarded right away and the first word streams back immediately. |
+| Awake, model unloaded (`keep_alive` ran out) | is forwarded right away. The bridge sends a `loading` event, Ollama loads the model, and then the words stream. |
+| Asleep (put to sleep by the timer or the presenter) | makes Atlas send **one** wake packet for every waiting visitor. Each question is held and forwarded once the AI service reports ready. |
+| Going to sleep | is held if the suspend was already sent. Atlas waits until Capo-Bot is down, then wakes it and forwards the question once. If the suspend hadn't been sent yet, it is called off and the question is answered right away. |
+| Not answering, and nobody put it to sleep | gets "Server unavailable", and Atlas doesn't try to wake it (it may have crashed). |
+
+## Setup commands
+
+Both machines are assumed to run Linux with the repo cloned to `~/EnergyEfficientAI`. Replace the
+CAPITALIZED values.
+
+### 0. Make two secrets (on any machine, once)
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Run it twice. Use the first as `GATEWAY_KEY` (shared by Atlas and Capo-Bot) and the second as `PRESENTER_TOKEN`.
+
+### 1. Capo-Bot (AI server)
+
+**Check that S3 suspend is available.** The output should show `[deep]`:
+
+```bash
+cat /sys/power/mem_sleep
+```
+
+If it shows `[s2idle]` instead, add `mem_sleep_default=deep` to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, then:
+
+```bash
+sudo update-grub && sudo reboot
+```
+
+**Turn on Wake-on-LAN** (also enable it in the BIOS). Find the wired interface name and its MAC address:
+
+```bash
+ip -br link
+```
+
+```bash
+sudo nmcli connection modify "$(nmcli -g GENERAL.CONNECTION device show ETH_INTERFACE)" 802-3-ethernet.wake-on-lan magic
+```
+
+```bash
+sudo ethtool ETH_INTERFACE | grep Wake-on
+```
+
+The last command should print `Wake-on: g`.
+
+**Let the bridge suspend the PC without a password:**
+
+```bash
+echo "$USER ALL=(root) NOPASSWD: /usr/bin/systemctl suspend" | sudo tee /etc/sudoers.d/medipredict-suspend
+```
+
+**Pull the model and check Ollama only listens locally** (`OLLAMA_HOST` should be unset or `127.0.0.1`):
+
+```bash
+ollama pull qwen2.5:7b
+```
+
+**Allow only Atlas to reach the bridge:**
+
+```bash
+sudo ufw allow from ATLAS_IP to any port 8787 proto tcp
+```
+
+**Run the bridge as a service.** It restarts on boot and keeps running through suspend:
+
+```bash
+sudo tee /etc/systemd/system/medipredict-bridge.service >/dev/null <<EOF
+[Unit]
+Description=MediPredict bridge
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+User=$USER
+WorkingDirectory=/home/$USER/EnergyEfficientAI/medical-marvels-green-ai
+Environment=MEDIPREDICT_GATEWAY_KEY=GATEWAY_KEY
+ExecStart=/usr/bin/python3 server/bridge.py --host 0.0.0.0 --model qwen2.5:7b --keep-alive 5m --training-lock /home/$USER/EnergyEfficientAI/TRAINING --sleep-cmd "sudo -n systemctl suspend"
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now medipredict-bridge
+```
+
+**While training runs**, create the lock file so the PC is never suspended mid-run. A running
+`scripts/train.py` is also detected on its own:
+
+```bash
+touch ~/EnergyEfficientAI/TRAINING
+```
+
+```bash
+rm ~/EnergyEfficientAI/TRAINING
+```
+
+The first command goes before training starts, the second after it finishes.
+
+**Switching to the fine-tuned model** once it's in Ollama (for example as `medipredict-ft`):
+
+```bash
+sudo sed -i 's/--model [^ ]*/--model medipredict-ft/' /etc/systemd/system/medipredict-bridge.service
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl restart medipredict-bridge
+```
+
+### 2. Atlas (always-on gateway)
+
+**Check that Atlas reaches the bridge.** It should print JSON with `"ready": true`:
+
+```bash
+curl -s -H "X-Gateway-Key: GATEWAY_KEY" http://CAPO_BOT_IP:8787/api/health
+```
+
+**Run the gateway as a service:**
+
+```bash
+sudo tee /etc/systemd/system/medipredict-gateway.service >/dev/null <<EOF
+[Unit]
+Description=MediPredict gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$USER
+WorkingDirectory=/home/$USER/EnergyEfficientAI/medical-marvels-green-ai
+Environment=MEDIPREDICT_GATEWAY_KEY=GATEWAY_KEY
+Environment=MEDIPREDICT_PRESENTER_TOKEN=PRESENTER_TOKEN
+ExecStart=/usr/bin/python3 server/gateway.py --bridge http://CAPO_BOT_IP:8787 --mac CAPO_BOT_MAC --idle-suspend 30m --site-dir /home/$USER/EnergyEfficientAI --origin https://bellmorewebdesign.github.io --origin https://energyefficientai.org --origin https://DEMO_HOST
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now medipredict-gateway
+```
+
+**Point your existing Cloudflare Tunnel at the gateway.** In `/etc/cloudflared/config.yml`, the ingress rule for the
+demo hostname should be:
+
+```yaml
+ingress:
+  - hostname: DEMO_HOST
+    service: http://127.0.0.1:8788
+  - service: http_status:404
+```
+
+```bash
+sudo systemctl restart cloudflared
+```
+
+**Check it from outside.** It should print `{"state": "ready"}`:
+
+```bash
+curl -s https://DEMO_HOST/api/status
+```
+
+### 3. Website
+
+In `js/demo-config.js`, set `endpoint: "https://DEMO_HOST/api/chat"`. Atlas also serves the same site at
+`https://DEMO_HOST/`, including `petition.html`.
+
+## Presenter controls (test all three states without waiting 30 minutes)
+
+Run these on Atlas.
+
+**Asleep:** refused while anything is running:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer PRESENTER_TOKEN" http://127.0.0.1:8788/api/presenter/sleep
+```
+
+**Awake, model loaded:** wakes Capo-Bot; ask one question afterwards to load the model:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer PRESENTER_TOKEN" http://127.0.0.1:8788/api/presenter/wake
+```
+
+**Awake, model unloaded:** run this on Capo-Bot to unload the model now instead of waiting for `keep_alive`:
+
+```bash
+curl -s http://127.0.0.1:11434/api/generate -d '{"model": "qwen2.5:7b", "keep_alive": 0}'
+```
+
+**Current state:**
+
+```bash
+curl -s http://127.0.0.1:8788/api/status
+```
+
+## Logs
+
+Atlas writes one JSON line per question to `gateway-requests.jsonl`. Question text is never logged.
+
+```json
+{"event": "question", "id": 7, "received_at": "2026-12-01T19:04:11.208-05:00", "start_state": "asleep",
+ "wake_packet_at": "2026-12-01T19:04:11.210-05:00", "forwarded_s": 14.2, "first_token_s": 17.9,
+ "model": "qwen2.5:7b", "mode": "standard", "model_loaded": false, "outcome": "answered", "total_s": 23.4}
+```
+
+| Field | Meaning |
+|---|---|
+| `start_state` | `ready`, `asleep`, `waking`, `suspending` or `unavailable` when the question arrived |
+| `received_at` | when Atlas received the question |
+| `wake_packet_at` | when the wake packet went out, if the question needed a wake |
+| `forwarded_s` | seconds until the AI service accepted the question |
+| `first_token_s` | seconds from arrival to the first word |
+| `model_loaded` | whether the model was already in GPU memory |
+
+Suspends, wakes and skipped idle suspends are logged too (`suspend`, `asleep`, `wake_packet`, `ready`,
+`idle_suspend_skipped`, `suspend_cancelled`). To follow the log live:
+
+```bash
+tail -f ~/EnergyEfficientAI/medical-marvels-green-ai/gateway-requests.jsonl
+```
+
+## What each setup can confirm on the demo page
+
+| Event on the page | Plain Ollama | Atlas + bridge |
 |---|---|---|
-| Request received | Yes (HTTP response) | Yes |
-| Waiting for the GPU | No | Yes (one answer at a time by default) |
-| Route and why | Model name only | Model, mode, options and a reason |
-| GPU working | First words arrive | First words arrive |
-| GPU temperature and watts | No | Yes, from `nvidia-smi` |
+| Server asleep / waking / ready | No | Yes |
+| Request received, waiting for server | No | Yes |
+| Mode and why | Model name only | Yes |
+| Model loading | No | Yes |
+| GPU temperature and power | No | Yes (`nvidia-smi`) |
 | GPU energy (Wh) | No | Estimated from power samples |
-| Finished, tokens, time | Yes | Yes |
-
-Whatever isn't confirmed is labeled as an illustration on the page and in "View run details".
-
-## Run it
-
-1. Start Ollama and pull the model: `ollama pull qwen2.5:7b`
-2. Start the bridge (Python 3.10+, no extra packages):
-
-   ```bash
-   python server/bridge.py --origin https://bellmorewebdesign.github.io
-   ```
-
-3. Expose `http://127.0.0.1:8787` over HTTPS, for example with a Cloudflare Tunnel:
-
-   ```bash
-   cloudflared tunnel --url http://127.0.0.1:8787
-   ```
-
-4. In `js/demo-config.js`, set `endpoint` to the tunnel URL plus `/api/chat`, and keep
-   `protocol: "medipredict"`.
-
-Keep Ollama itself bound to `127.0.0.1`. The bridge only accepts `POST /api/chat` from the
-allowed origin, fixes the model, caps message length and history, and doesn't log questions.
-
-## Adding the quick / thinking routes
-
-Edit `choose_route()` in `bridge.py`. Return `options: ["quick", "thinking"]`, the chosen
-`mode`, the `model` for that mode and a one-sentence `reason`. The page then draws the fork
-and highlights the chosen path. Note that `qwen2.5:7b` has no built-in thinking mode, so the
-thinking path needs either a reasoning model or a different prompt.
-
-## Test locally without a GPU
-
-A fake Ollama and a fake `nvidia-smi` were used to test the bridge and page. Start the page
-with `python -m http.server 8765`, run the bridge with `--origin http://localhost:8765`, and
-point `endpoint` at `http://127.0.0.1:8787/api/chat`.
-
-## Two machines: always-on gateway + AI server that can sleep
-
-```
-visitor ──HTTPS──▶ Cloudflare Tunnel ──▶ gateway.py (always-on box) ──home network──▶ bridge.py (Capo-Bot) ──▶ Ollama
-```
-
-The gateway never sleeps, so a question can arrive while Capo-Bot is asleep. The gateway sends one
-wake request (Wake-on-LAN), holds every waiting question, streams each visitor their own status
-(`asleep` → `waking` → `ready`), then passes each question on. If Capo-Bot was put to sleep on
-purpose, it shows as **Server asleep**. If it simply stops answering, it shows as
-**Server unavailable** and the gateway doesn't try to wake it, because the AI service may have crashed.
-
-### On Capo-Bot (AI server)
-
-1. Turn on Wake-on-LAN in the BIOS and in the network adapter settings, and note the adapter's MAC address.
-2. Run the bridge on the home network with a shared key:
-
-   ```bash
-   python server/bridge.py --host 0.0.0.0 --gateway-key SHARED_SECRET
-   ```
-
-   Every request now needs the key, so only the gateway can use it. While training, create a lock
-   file and pass it with `--training-lock`, so sleep is refused. On Linux, a running
-   `scripts/train.py` is also detected.
-
-### On the always-on box (gateway)
-
-```bash
-python server/gateway.py --bridge http://CAPO-BOT-IP:8787 --gateway-key SHARED_SECRET --mac AA:BB:CC:DD:EE:FF --presenter-token PRESENTER_SECRET
-```
-
-Point the Cloudflare Tunnel at `http://127.0.0.1:8788` (not at the bridge). In `js/demo-config.js`,
-set `endpoint` to `https://<tunnel host>/api/chat`.
-If Wake-on-LAN isn't possible, `--wake-cmd` runs any command instead (for example, a smart-plug script).
-
-### Presenter: putting Capo-Bot to sleep
-
-Visitors can only wake the server, by asking a question. Only the presenter can put it to sleep, and
-the bridge refuses unless training, active answers and the queue are all idle:
-
-```bash
-curl -X POST -H "Authorization: Bearer PRESENTER_SECRET" http://127.0.0.1:8788/api/presenter/sleep
-```
-
-The reply is `{"ok": true, "state": "asleep"}`, or `{"ok": false, "busy": ["active"]}` if something is
-still running. The gateway remembers the deliberate sleep in `gateway-state.json`, so it survives restarts.
-
-Sleeping uses `systemctl suspend` on Linux, `SetSuspendState` on Windows and `pmset sleepnow` on macOS.
-Override it with `--sleep-cmd` on the bridge.

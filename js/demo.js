@@ -22,6 +22,7 @@
     ready: "Ready",
     asleep: "Server asleep · Send a question to wake it.",
     waking: "Waking server…",
+    suspending: "Server going to sleep · Send a question to wake it.",
     unavailable: "Server unavailable",
     offline: OFFLINE,
     idle: "Remote PC"
@@ -275,6 +276,7 @@
         else if (e.state === "unavailable") setConn("unavailable");
         break;
       case "ack": this.ev.ack = true; setConn("ready"); break;
+      case "loading": this.ev.loading = true; break;   // model unloaded after keep_alive; loading now
       case "queued": this.ev.queued = true; break;
       case "route": this.ev.route = e; break;
       case "start": this.ev.queued = false; this.ev.start = true; break;
@@ -347,6 +349,9 @@
     if (name === "gate") {
       this.setLabel(this.ev.queued ? LABEL.queued : LABEL.gate);
       this.root.classList.toggle("queued", !!this.ev.queued);
+    }
+    if (name === "route" && inStage >= MIN.route && !this.tween && !this.ev.start && this.ev.loading) {
+      this.setLabel("Loading model…");
     }
     if (inStage >= MIN[name] && !this.tween) {
       if (this.stage === STAGES.length - 1) return this.finish();

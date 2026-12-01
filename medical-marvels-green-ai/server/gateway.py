@@ -1,120 +1,142 @@
-"""MediPredict gateway: the demo's public entry point, on the always-on home server.
+"""MediPredict gateway (runs on Atlas, the always-on home server).
 
-The website talks to this gateway through the Cloudflare Tunnel. The gateway talks to the
-bridge on the AI server (Capo-Bot) over the home network. Because the gateway never sleeps,
-a visitor's question can arrive while Capo-Bot is asleep; the gateway wakes it, holds the
+The website talks to Atlas through the Cloudflare Tunnel. Atlas talks to the bridge on
+Capo-Bot (the AI server) over the home network. Atlas never sleeps, so a question can arrive
+while Capo-Bot is asleep: Atlas sends one wake packet for everyone waiting, holds each
 question, and passes it on once the AI service is ready.
 
-Run (Python 3.10+, no extra packages):
-    python server/gateway.py --bridge http://capo-bot.local:8787 --gateway-key SHARED_SECRET \\
-        --mac AA:BB:CC:DD:EE:FF --presenter-token PRESENTER_SECRET \\
-        --origin https://bellmorewebdesign.github.io --origin https://energyefficientai.org
-Point the Cloudflare Tunnel at http://127.0.0.1:8788 and set the site's endpoint to
-https://<tunnel host>/api/chat.
+Auto-suspend: after --idle-suspend (default 30m) with no answers, counted from when the last
+answer finished, Atlas puts Capo-Bot to sleep through the same guarded path the presenter uses
+(refused while training, answering or queued). Status checks and page views don't reset it.
+
+Run (Python 3.10+, no extra packages), see server/README.md for the full setup:
+    python server/gateway.py --bridge http://CAPO-BOT-IP:8787 --gateway-key SHARED \\
+        --mac AA:BB:CC:DD:EE:FF --presenter-token PRESENTER --site-dir /path/to/site
 
 Endpoints
-    GET  /api/status            {"state": "ready" | "asleep" | "waking" | "unavailable", ...}
-    POST /api/chat              NDJSON stream: status events, then the bridge's own events
-    POST /api/presenter/sleep   presenter only (Authorization: Bearer PRESENTER_SECRET);
-                                refused unless training, answers and the queue are idle
+    GET  /api/status            {"state": "ready" | "asleep" | "waking" | "suspending" | "unavailable"}
+    POST /api/chat              NDJSON: status events, then the bridge's own events
+    POST /api/presenter/sleep   presenter only (Authorization: Bearer PRESENTER)
     POST /api/presenter/wake    presenter only
+    GET  /anything-else         the website from --site-dir (petition included), if set;
+                                served by Atlas alone, so it works while Capo-Bot sleeps
 
-States
-    ready        the AI service can accept a prompt now
-    asleep       Capo-Bot was deliberately put to sleep with /api/presenter/sleep
-    waking       a wake request was sent and the gateway is waiting for the AI service
-    unavailable  Capo-Bot or its AI service isn't answering and wasn't put to sleep on
-                 purpose (it may have crashed); the gateway does not try to wake it
+Request log (--log-file, one JSON line per question, never the question text):
+    start_state, received_at, wake_packet_at, forwarded_s, first_token_s, total_s, model, mode,
+    model_loaded, outcome. Suspend and wake events are logged too.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import itertools
 import json
+import mimetypes
 import os
+import re
 import socket
 import subprocess
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-# --------------------------------------------------------------------------- state
-class State:
-    """Deliberate-sleep flag (survives restarts) plus one shared wake-up."""
+def duration(text: str) -> float:
+    """'30m', '5m', '90s', '1h' or plain seconds -> seconds."""
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([smh]?)\s*", str(text))
+    if not m:
+        raise argparse.ArgumentTypeError(f"bad duration: {text}")
+    return float(m.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600}[m.group(2)]
 
-    def __init__(self, path: str):
-        self.path = path
-        self.lock = threading.Lock()
-        self.sleeping = False
-        self.slept_at = None
-        self.waking = False
-        self.wake_started = None
-        self.wake_failed_at = None
-        self.detail = ""
-        if os.path.exists(path):
-            try:
-                d = json.load(open(path))
-                self.sleeping, self.slept_at = bool(d.get("sleeping")), d.get("slept_at")
-            except Exception:
-                pass
 
-    def save(self):
-        tmp = self.path + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump({"sleeping": self.sleeping, "slept_at": self.slept_at}, f)
-        os.replace(tmp, self.path)
-
-    def mark_asleep(self):
-        with self.lock:
-            self.sleeping, self.slept_at = True, time.time()
-            self.save()
-
-    def mark_awake(self):
-        with self.lock:
-            if self.sleeping:
-                self.sleeping, self.slept_at = False, None
-                self.save()
-            self.waking = False
+def now_iso() -> str:
+    return dt.datetime.now().astimezone().isoformat(timespec="milliseconds")
 
 
 def magic_packet(mac: str, broadcast: str, port: int = 9):
     raw = bytes.fromhex(mac.replace(":", "").replace("-", ""))
     if len(raw) != 6:
         raise ValueError("bad MAC address")
-    pkt = b"\xff" * 6 + raw * 16
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        s.sendto(pkt, (broadcast, port))
+        s.sendto(b"\xff" * 6 + raw * 16, (broadcast, port))
+
+
+# --------------------------------------------------------------------------- shared state
+class State:
+    def __init__(self, path: str):
+        self.path = path
+        self.lock = threading.Condition()
+        self.sleeping = False            # Capo-Bot was put to sleep on purpose (persisted)
+        self.waking = False
+        self.wake_started = None         # monotonic
+        self.wake_packet_at = None       # ISO time the packet went out
+        self.phase = None                # None | "checking" | "suspending"
+        self.cancel_suspend = False
+        self.in_flight = 0               # questions Atlas is holding or streaming
+        self.last_answer_end = time.monotonic()   # inactivity counts from here
+        if os.path.exists(path):
+            try:
+                self.sleeping = bool(json.load(open(path)).get("sleeping"))
+            except Exception:
+                pass
+
+    def save(self):
+        tmp = self.path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"sleeping": self.sleeping, "at": now_iso()}, f)
+        os.replace(tmp, self.path)
+
+    def set_sleeping(self, value: bool):
+        with self.lock:
+            if self.sleeping != value:
+                self.sleeping = value
+                self.save()
+
+
+class Log:
+    def __init__(self, path):
+        self.path, self.lock = path, threading.Lock()
+
+    def write(self, **rec):
+        line = json.dumps(rec)
+        print(line, flush=True)
+        if self.path:
+            with self.lock, open(self.path, "a") as f:
+                f.write(line + "\n")
 
 
 # --------------------------------------------------------------------------- gateway
 class Gateway(BaseHTTPRequestHandler):
-    server_version = "MediPredictGateway/1"
+    server_version = "MediPredictGateway/2"
+    protocol_version = "HTTP/1.0"
     opts: argparse.Namespace
     state: State
+    log: Log
+    ids = itertools.count(1)
     _health_cache = (0.0, None)
     _health_lock = threading.Lock()
 
-    # ---- talking to the bridge ----
+    # ---- bridge ----
     @classmethod
     def bridge_req(cls, path, data=None, timeout=2.0):
         req = urllib.request.Request(
             cls.opts.bridge.rstrip("/") + path,
             data=None if data is None else json.dumps(data).encode(),
             headers={"Content-Type": "application/json", "X-Gateway-Key": cls.opts.gateway_key or ""},
-            method="GET" if data is None else "POST",
-        )
+            method="GET" if data is None else "POST")
         return urllib.request.urlopen(req, timeout=timeout)
 
     @classmethod
     def health(cls, fresh=False):
-        """Bridge health, or None if Capo-Bot / the bridge doesn't answer. Cached briefly."""
+        """Bridge health or None. Read-only: never resets the idle timer or keep_alive."""
         with cls._health_lock:
             t, h = cls._health_cache
-            if not fresh and time.monotonic() - t < 1.5:
+            if not fresh and time.monotonic() - t < 1.0:
                 return h
             try:
                 with cls.bridge_req("/api/health", timeout=1.5) as r:
@@ -126,11 +148,13 @@ class Gateway(BaseHTTPRequestHandler):
 
     @classmethod
     def current(cls, fresh=False):
-        """(state, detail) from health plus the deliberate-sleep flag."""
         st = cls.state
+        if st.phase == "suspending":
+            return "suspending", "Going to sleep"
         h = cls.health(fresh)
         if h and h.get("ready"):
-            st.mark_awake()
+            if st.sleeping:
+                st.set_sleeping(False)
             return "ready", ""
         if st.waking:
             return "waking", "Starting the AI service" if h else "Powering on"
@@ -138,37 +162,111 @@ class Gateway(BaseHTTPRequestHandler):
             return "asleep", ""
         return "unavailable", ""
 
-    # ---- waking (one wake-up shared by every waiting visitor) ----
+    # ---- wake: one packet for everyone waiting ----
     @classmethod
-    def wake(cls):
+    def wake(cls, reason="question"):
         st = cls.state
         with st.lock:
             if st.waking:
                 return
-            st.waking, st.wake_started, st.wake_failed_at = True, time.monotonic(), None
-        threading.Thread(target=cls._wake_run, daemon=True).start()
+            st.waking, st.wake_started, st.wake_packet_at = True, time.monotonic(), None
+        threading.Thread(target=cls._wake_run, args=(reason,), daemon=True).start()
 
     @classmethod
-    def _wake_run(cls):
+    def _wake_run(cls, reason):
         st, o = cls.state, cls.opts
         try:
             if o.wake_cmd:
                 subprocess.Popen(o.wake_cmd, shell=True)
             elif o.mac:
-                for _ in range(3):
-                    magic_packet(o.mac, o.broadcast)
-                    time.sleep(0.2)
-        except Exception:
-            pass
+                magic_packet(o.mac, o.broadcast)
+            st.wake_packet_at = now_iso()
+            cls.log.write(event="wake_packet", at=st.wake_packet_at, reason=reason)
+        except Exception as e:
+            cls.log.write(event="wake_packet_failed", at=now_iso(), error=str(e))
         deadline = st.wake_started + o.wake_timeout
         while time.monotonic() < deadline:
             h = cls.health(fresh=True)
             if h and h.get("ready"):
-                st.mark_awake()
+                st.set_sleeping(False)
+                with st.lock:
+                    st.waking = False
+                    st.last_answer_end = time.monotonic()   # a fresh wake gets a full idle window
+                    st.lock.notify_all()
+                cls.log.write(event="ready", at=now_iso(), wake_s=round(time.monotonic() - st.wake_started, 2))
                 return
-            time.sleep(0.5)
+            time.sleep(0.25)
         with st.lock:
-            st.waking, st.wake_failed_at = False, time.monotonic()
+            st.waking = False
+            st.lock.notify_all()
+        cls.log.write(event="wake_timeout", at=now_iso())
+
+    # ---- guarded sleep: shared by the presenter and the idle timer ----
+    @classmethod
+    def guarded_sleep(cls, reason):
+        st = cls.state
+        with st.lock:
+            if st.phase or st.waking or st.sleeping:
+                return 409, {"ok": False, "reason": "already sleeping or changing state"}
+            if st.in_flight:
+                return 409, {"ok": False, "busy": ["active"]}
+            st.phase, st.cancel_suspend = "checking", False
+        try:
+            h = cls.health(fresh=True)
+            if not h:
+                return 409, {"ok": False, "reason": "AI server isn't answering"}
+            busy = [k for k in ("training", "active", "queued") if h.get(k)]
+            if busy:
+                return 409, {"ok": False, "busy": busy}
+            # Last chance for a newly arrived question to call the suspend off.
+            with st.lock:
+                if st.cancel_suspend or st.in_flight:
+                    cls.log.write(event="suspend_cancelled", at=now_iso(), reason="question arrived")
+                    return 409, {"ok": False, "reason": "a question arrived"}
+                st.phase = "suspending"
+            try:
+                with cls.bridge_req("/api/sleep", {}, timeout=5) as r:
+                    ok = bool(json.loads(r.read()).get("ok"))
+            except urllib.error.HTTPError as e:
+                try:
+                    return 409, json.loads(e.read())
+                except Exception:
+                    return 409, {"ok": False}
+            except Exception:
+                return 409, {"ok": False, "reason": "couldn't reach the AI server"}
+            if not ok:
+                return 409, {"ok": False}
+            st.set_sleeping(True)
+            cls.log.write(event="suspend", at=now_iso(), reason=reason)
+            # Wait until Capo-Bot is really down, so no question is sent into a sleeping PC.
+            deadline = time.monotonic() + cls.opts.suspend_timeout
+            while time.monotonic() < deadline and cls.health(fresh=True) is not None:
+                time.sleep(0.25)
+            if cls.health(fresh=True) is not None:
+                st.set_sleeping(False)
+                cls.log.write(event="suspend_failed", at=now_iso())
+                return 409, {"ok": False, "reason": "the AI server didn't go to sleep"}
+            cls.log.write(event="asleep", at=now_iso())
+            return 200, {"ok": True, "state": "asleep"}
+        finally:
+            with st.lock:
+                st.phase = None
+                st.lock.notify_all()
+
+    @classmethod
+    def idle_loop(cls):
+        st, o = cls.state, cls.opts
+        while True:
+            time.sleep(o.idle_check)
+            if o.idle_suspend <= 0:
+                continue
+            with st.lock:
+                idle_for = time.monotonic() - st.last_answer_end
+                eligible = not (st.sleeping or st.waking or st.phase or st.in_flight)
+            if eligible and idle_for >= o.idle_suspend:
+                code, res = cls.guarded_sleep("idle")
+                if code != 200:
+                    cls.log.write(event="idle_suspend_skipped", at=now_iso(), idle_s=round(idle_for, 1), result=res)
 
     # ---- HTTP ----
     def _cors(self):
@@ -199,17 +297,39 @@ class Gateway(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path.rstrip("/") != "/api/status":
+        path = urllib.parse.urlparse(self.path).path
+        if path.rstrip("/") == "/api/status":
+            if not self._origin_ok():
+                return self.send_error(403)
+            state, detail = self.current()        # read-only: no timer is touched
+            out = {"state": state}
+            if detail:
+                out["detail"] = detail
+            if state == "waking" and self.state.wake_started:
+                out["elapsed_s"] = round(time.monotonic() - self.state.wake_started, 1)
+            return self._json(200, out)
+        if path.startswith("/api/"):
             return self.send_error(404)
-        if not self._origin_ok():
-            return self.send_error(403)
-        state, detail = self.current()
-        out = {"state": state}
-        if detail:
-            out["detail"] = detail
-        if state == "waking":
-            out["elapsed_s"] = round(time.monotonic() - self.state.wake_started, 1)
-        self._json(200, out)
+        return self._static(path)
+
+    def _static(self, path):
+        """The website, served by Atlas alone (works while Capo-Bot sleeps)."""
+        root = self.opts.site_dir
+        if not root:
+            return self.send_error(404)
+        rel = urllib.parse.unquote(path).lstrip("/") or "index.html"
+        full = os.path.realpath(os.path.join(root, rel))
+        if os.path.isdir(full):
+            full = os.path.join(full, "index.html")
+        if not full.startswith(os.path.realpath(root) + os.sep) or not os.path.isfile(full):
+            return self.send_error(404)
+        with open(full, "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(full)[0] or "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         path = self.path.rstrip("/")
@@ -221,7 +341,11 @@ class Gateway(BaseHTTPRequestHandler):
             return self.send_error(403, "origin not allowed")
         length = min(int(self.headers.get("Content-Length", 0)), 200_000)
         body = self.rfile.read(length)
-
+        st = self.state
+        with st.lock:
+            st.in_flight += 1
+            if st.phase == "checking":
+                st.cancel_suspend = True        # call off a suspend that hasn't started yet
         self.send_response(200)
         self._cors()
         self.send_header("Content-Type", "application/x-ndjson")
@@ -229,34 +353,73 @@ class Gateway(BaseHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
         self.close_connection = True
+        rec = {"event": "question", "id": next(self.ids), "received_at": now_iso()}
+        t0 = time.monotonic()
         try:
-            self._chat(body)
+            self._chat(body, rec, t0)
         except (BrokenPipeError, ConnectionResetError):
-            pass  # visitor left
+            rec["outcome"] = "visitor_left"
+        finally:
+            with st.lock:
+                st.in_flight -= 1
+                if rec.get("forwarded_s") is not None:
+                    st.last_answer_end = time.monotonic()   # inactivity counts from here
+            rec["total_s"] = round(time.monotonic() - t0, 3)
+            self.log.write(**rec)
 
     def _send(self, obj):
         self.wfile.write((json.dumps(obj) + "\n").encode())
         self.wfile.flush()
 
-    def _chat(self, body):
+    def _wait_phase(self):
+        st = self.state
+        with st.lock:
+            while st.phase:
+                st.lock.wait(0.5)
+                if st.phase == "suspending":
+                    return True
+        return False
+
+    def _chat(self, body, rec, t0):
+        st = self.state
+        # A suspend that was already committed: wait until Capo-Bot is down, then wake it.
+        with st.lock:
+            phase = st.phase
+        if phase == "checking":
+            self._wait_phase()
+        with st.lock:
+            phase = st.phase
+        if phase == "suspending":
+            rec["start_state"] = "suspending"
+            self._send({"type": "status", "state": "waking", "detail": "Finishing going to sleep, then waking"})
+            with st.lock:
+                while st.phase:
+                    st.lock.wait(0.5)
+                    self._send({"type": "status", "state": "waking", "detail": "Finishing going to sleep, then waking",
+                                "elapsed_s": round(time.monotonic() - t0, 1)})
         state, _ = self.current(fresh=True)
+        rec.setdefault("start_state", state)
         if state == "unavailable":
             self._send({"type": "status", "state": "unavailable"})
             self._send({"type": "error", "code": "unavailable"})
+            rec["outcome"] = "unavailable"
             return
         if state != "ready":
-            # Asleep or already waking: one shared wake request, this visitor's own status.
             if state == "asleep":
                 self._send({"type": "status", "state": "asleep"})
             self.wake()
             last = 0.0
             while True:
-                st = self.state
-                if not st.waking:
+                with st.lock:
+                    waking = st.waking
+                    if waking:
+                        st.lock.wait(0.25)
+                if not waking:
                     state, _ = self.current(fresh=True)
                     if state == "ready":
                         break
                     self._send({"type": "error", "code": "wake_timeout"})
+                    rec.update(outcome="wake_timeout", wake_packet_at=st.wake_packet_at)
                     return
                 now = time.monotonic()
                 if now - last >= 1.0:
@@ -264,68 +427,74 @@ class Gateway(BaseHTTPRequestHandler):
                     _, detail = self.current()
                     self._send({"type": "status", "state": "waking", "detail": detail,
                                 "elapsed_s": round(now - st.wake_started, 1)})
-                time.sleep(0.25)
+            rec["wake_packet_at"] = st.wake_packet_at
         self._send({"type": "status", "state": "ready"})
-        # Pass the question to the bridge and stream its events straight back.
+        rec["forwarded_s"] = round(time.monotonic() - t0, 3)
         try:
             with self.bridge_req("/api/chat", json.loads(body or b"{}"), timeout=self.opts.answer_timeout) as res:
                 for raw in res:
-                    if raw.strip():
-                        self.wfile.write(raw if raw.endswith(b"\n") else raw + b"\n")
-                        self.wfile.flush()
+                    if not raw.strip():
+                        continue
+                    self.wfile.write(raw if raw.endswith(b"\n") else raw + b"\n")
+                    self.wfile.flush()
+                    try:
+                        ev = json.loads(raw)
+                    except Exception:
+                        continue
+                    t = ev.get("type")
+                    if t == "route":
+                        rec["model"], rec["mode"] = ev.get("model"), ev.get("mode")
+                        rec.setdefault("model_loaded", True)
+                    elif t == "loading":
+                        rec["model_loaded"] = False
+                    elif t in ("start", "token") and "first_token_s" not in rec:
+                        rec["first_token_s"] = round(time.monotonic() - t0, 3)
+                    elif t == "done":
+                        rec["outcome"] = "answered"
+                    elif t == "error":
+                        rec["outcome"] = "error"
         except urllib.error.HTTPError as e:
             self._send({"type": "error", "code": "bad_request" if e.code == 400 else "unavailable"})
+            rec["outcome"] = f"bridge_http_{e.code}"
         except (urllib.error.URLError, TimeoutError, OSError):
             self._send({"type": "error", "code": "unavailable"})
+            rec["outcome"] = "bridge_unreachable"
 
     def _presenter(self, action):
         token = self.opts.presenter_token
         if not token or self.headers.get("Authorization") != f"Bearer {token}":
             return self.send_error(403)
         if action == "wake":
-            self.wake()
+            self.wake("presenter")
             return self._json(202, {"ok": True, "state": "waking"})
-        if action != "sleep":
-            return self.send_error(404)
-        h = self.health(fresh=True)
-        if not h:
-            return self._json(409, {"ok": False, "reason": "AI server isn't answering"})
-        busy = [k for k in ("training", "active", "queued") if h.get(k)]
-        if busy:
-            return self._json(409, {"ok": False, "busy": busy})
-        try:
-            with self.bridge_req("/api/sleep", {}, timeout=5) as r:
-                ok = json.loads(r.read()).get("ok")
-        except urllib.error.HTTPError as e:
-            try:
-                return self._json(409, json.loads(e.read()))
-            except Exception:
-                return self._json(409, {"ok": False})
-        except Exception:
-            ok = False
-        if not ok:
-            return self._json(409, {"ok": False})
-        self.state.mark_asleep()
-        Gateway._health_cache = (0.0, None)
-        self._json(200, {"ok": True, "state": "asleep"})
+        if action == "sleep":
+            code, res = self.guarded_sleep("presenter")
+            return self._json(code, res)
+        return self.send_error(404)
 
-    def log_message(self, fmt, *args):  # keep visitor questions out of logs
+    def log_message(self, fmt, *args):
         if self.opts.verbose:
             super().log_message(fmt, *args)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bridge", required=True, help="bridge URL on the AI server, e.g. http://capo-bot.local:8787")
-    ap.add_argument("--gateway-key", default=os.environ.get("MEDIPREDICT_GATEWAY_KEY"), help="shared secret, same as the bridge's")
-    ap.add_argument("--presenter-token", default=os.environ.get("MEDIPREDICT_PRESENTER_TOKEN"), help="secret for presenter sleep/wake")
+    ap.add_argument("--bridge", required=True, help="bridge URL on Capo-Bot, e.g. http://192.168.1.50:8787")
+    ap.add_argument("--gateway-key", default=os.environ.get("MEDIPREDICT_GATEWAY_KEY"))
+    ap.add_argument("--presenter-token", default=os.environ.get("MEDIPREDICT_PRESENTER_TOKEN"))
     ap.add_argument("--origin", action="append", default=[], help="website origin allowed (repeatable)")
-    ap.add_argument("--mac", help="AI server's network card MAC address, for Wake-on-LAN")
-    ap.add_argument("--broadcast", default="255.255.255.255", help="broadcast address for Wake-on-LAN")
-    ap.add_argument("--wake-cmd", help="command to wake the AI server instead of Wake-on-LAN (e.g. a smart plug)")
-    ap.add_argument("--wake-timeout", type=float, default=120, help="seconds to wait for the AI service")
-    ap.add_argument("--answer-timeout", type=float, default=600)
+    ap.add_argument("--mac", help="Capo-Bot's network card MAC address, for Wake-on-LAN")
+    ap.add_argument("--broadcast", default="255.255.255.255")
+    ap.add_argument("--wake-cmd", help="command to wake Capo-Bot instead of Wake-on-LAN")
+    ap.add_argument("--wake-timeout", type=duration, default=duration("120s"))
+    ap.add_argument("--idle-suspend", type=duration, default=duration(os.environ.get("MEDIPREDICT_IDLE_SUSPEND", "30m")),
+                    help="suspend Capo-Bot after this long with no answers (0 = never)")
+    ap.add_argument("--idle-check", type=duration, default=duration("15s"), help="how often to check the idle timer")
+    ap.add_argument("--suspend-timeout", type=duration, default=duration("60s"), help="wait this long for Capo-Bot to go down")
+    ap.add_argument("--answer-timeout", type=duration, default=duration("10m"))
+    ap.add_argument("--site-dir", help="serve this website folder (petition included) from Atlas")
     ap.add_argument("--state-file", default="gateway-state.json")
+    ap.add_argument("--log-file", default="gateway-requests.jsonl")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8788)
     ap.add_argument("--verbose", action="store_true")
@@ -333,12 +502,13 @@ def main():
     if not opts.origin:
         opts.origin = ["https://bellmorewebdesign.github.io", "https://energyefficientai.org"]
     if not (opts.mac or opts.wake_cmd):
-        print("Warning: no --mac or --wake-cmd, so the gateway can't wake the AI server.")
+        print("Warning: no --mac or --wake-cmd, so Atlas can't wake Capo-Bot.")
     Gateway.opts = opts
     Gateway.state = State(opts.state_file)
-    print(f"MediPredict gateway on http://{opts.host}:{opts.port} -> {opts.bridge}")
-    print(f"Allowed origins: {', '.join(opts.origin)}")
-    print("Deliberately asleep:", Gateway.state.sleeping)
+    Gateway.log = Log(opts.log_file)
+    threading.Thread(target=Gateway.idle_loop, daemon=True).start()
+    Gateway.log.write(event="gateway_start", at=now_iso(), bridge=opts.bridge, idle_suspend_s=opts.idle_suspend,
+                      sleeping=Gateway.state.sleeping, site_dir=opts.site_dir)
     ThreadingHTTPServer((opts.host, opts.port), Gateway).serve_forever()
 
 

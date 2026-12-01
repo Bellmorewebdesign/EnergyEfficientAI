@@ -150,6 +150,17 @@ def ollama_ready(opts) -> bool:
         return False
 
 
+def model_loaded(opts, model: str) -> bool | None:
+    """Is the model already in GPU memory? (Ollama /api/ps). None if Ollama didn't say."""
+    try:
+        with urllib.request.urlopen(opts.ollama.rstrip("/") + "/api/ps", timeout=2) as r:
+            ps = json.loads(r.read() or b"{}")
+        names = {m.get("name") for m in ps.get("models", [])} | {m.get("model") for m in ps.get("models", [])}
+        return model in names or f"{model}:latest" in names
+    except Exception:
+        return None
+
+
 def default_sleep_cmd() -> list[str]:
     system = platform.system()
     if system == "Windows":
@@ -164,6 +175,7 @@ class Bridge(BaseHTTPRequestHandler):
     gpu_lock: threading.Semaphore
     waiting = 0
     active = 0
+    suspend_until = 0.0      # wall clock; while in the future, a suspend is under way
     waiting_lock = threading.Lock()
     opts: argparse.Namespace
 
@@ -179,11 +191,19 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    @staticmethod
+    def suspending() -> bool:
+        # Wall clock on purpose: it keeps counting through sleep, so the flag clears after resume.
+        return time.time() < Bridge.suspend_until
+
     def _health(self):
+        # Read-only: checking health never loads the model or touches keep_alive.
         with Bridge.waiting_lock:
             active, queued = Bridge.active, Bridge.waiting
-        return {"service": "up", "ready": ollama_ready(self.opts), "model": self.opts.model,
-                "active": active, "queued": queued, "training": training_running(self.opts)}
+        suspending = self.suspending()
+        return {"service": "up", "ready": (not suspending) and ollama_ready(self.opts), "model": self.opts.model,
+                "active": active, "queued": queued, "training": training_running(self.opts),
+                "suspending": suspending}
 
     def _cors(self):
         origin = self.headers.get("Origin", "")
@@ -206,8 +226,12 @@ class Bridge(BaseHTTPRequestHandler):
         self._json(200, self._health())
 
     def _sleep(self):
-        h = self._health()
-        busy = [k for k in ("training", "active", "queued") if h[k]]
+        training = training_running(self.opts)
+        # Check and commit in one step, so a question can't slip in between.
+        with Bridge.waiting_lock:
+            busy = [k for k, v in (("training", training), ("active", Bridge.active), ("queued", Bridge.waiting)) if v]
+            if not busy:
+                Bridge.suspend_until = time.time() + 30
         if busy:
             return self._json(409, {"ok": False, "busy": busy})
         self._json(200, {"ok": True})
@@ -235,6 +259,15 @@ class Bridge(BaseHTTPRequestHandler):
         except Exception:
             return self.send_error(400, "bad request")
 
+        with Bridge.waiting_lock:
+            if self.suspending():
+                refuse = True
+            else:
+                refuse = False
+                Bridge.active += 1
+        if refuse:
+            return self._json(503, {"error": "suspending"})
+
         t_received = time.monotonic()
         self.send_response(200)
         self._cors()
@@ -244,8 +277,6 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
 
-        with Bridge.waiting_lock:
-            Bridge.active += 1
         try:
             self._send({"type": "ack"})
             if not self.gpu_lock.acquire(blocking=False):
@@ -270,9 +301,12 @@ class Bridge(BaseHTTPRequestHandler):
         route = choose_route(messages, self.opts.model)
         self._send({"type": "route", **route})
 
+        if model_loaded(self.opts, route["model"]) is False:
+            self._send({"type": "loading", "model": route["model"]})   # first answer after keep_alive ran out
         payload = {
             "model": route["model"],
             "stream": True,
+            "keep_alive": self.opts.keep_alive,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
         }
         req = urllib.request.Request(
@@ -350,7 +384,10 @@ def main():
     ap.add_argument("--origin", action="append", default=[],
                     help="website origin allowed to call the bridge (repeatable)")
     ap.add_argument("--ollama", default="http://127.0.0.1:11434")
-    ap.add_argument("--model", default="qwen2.5:7b")
+    ap.add_argument("--model", default=os.environ.get("MEDIPREDICT_MODEL", "qwen2.5:7b"),
+                    help="Ollama model to answer with (e.g. the fine-tuned model once deployed)")
+    ap.add_argument("--keep-alive", default=os.environ.get("MEDIPREDICT_KEEP_ALIVE", "5m"),
+                    help="how long Ollama keeps the model in GPU memory after each answer")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--concurrent", type=int, default=1, help="answers generated at once")
@@ -366,7 +403,7 @@ def main():
         opts.origin = ["https://bellmorewebdesign.github.io"]
     Bridge.opts = opts
     Bridge.gpu_lock = threading.Semaphore(opts.concurrent)
-    print(f"MediPredict bridge on http://{opts.host}:{opts.port}/api/chat -> {opts.ollama} ({opts.model})")
+    print(f"MediPredict bridge on http://{opts.host}:{opts.port}/api/chat -> {opts.ollama} ({opts.model}, keep_alive {opts.keep_alive})")
     print(f"Allowed origins: {', '.join(opts.origin)}")
     print("GPU readings:", "nvidia-smi" if shutil.which("nvidia-smi") else "not available (no nvidia-smi)")
     ThreadingHTTPServer((opts.host, opts.port), Bridge).serve_forever()
