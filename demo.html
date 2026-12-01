@@ -120,7 +120,7 @@
           <h2>What we hosted, changed and measured</h2>
         </div>
         <dl class="hcm">
-          <div><dt>Hosted</dt><dd>Qwen3-8B, an open model, fine-tuned by our team and served by Ollama on our remote PC as <span class="mono-inline">medipredict-qwen3-8b-medquad-4k</span>.</dd></div>
+          <div><dt>Hosted</dt><dd>Qwen3-8B, an open model, served by Ollama on our remote PC as <span class="mono-inline">qwen3:8b</span>. Our fine-tuned versions are still being tested; the demo switches to one only once it answers better than this base model.</dd></div>
           <div><dt>Changed</dt><dd>Each question is answered in Direct or Thinking mode, and the server reports which one it used.<span data-if-finetuned hidden> We fine-tuned it on 4,000 public medical questions and answers from MedQuAD.</span></dd></div>
           <div><dt>Measured</dt><dd>Response time, GPU temperature and GPU power for each answer, and GPU energy per question in benchmark runs.</dd></div>
         </dl>
@@ -176,7 +176,7 @@
         <table class="mtable spec">
           <tbody>
             <tr><th scope="row">Graphics card</th><td>NVIDIA GeForce RTX 3080</td></tr>
-            <tr><th scope="row">Model</th><td><span class="mono-inline">medipredict-qwen3-8b-medquad-4k</span> (Qwen3-8B fine-tuned with QLoRA, 4-bit Q4_K_M), served by Ollama</td></tr>
+            <tr><th scope="row">Model</th><td><span class="mono-inline">qwen3:8b</span> (Qwen3-8B, 4-bit Q4_K_M), served by Ollama</td></tr>
             <tr><th scope="row">GPU temperature and GPU power</th><td>The graphics card's built-in sensors, read with <span class="mono-inline">nvidia-smi</span></td></tr>
             <tr><th scope="row">GPU energy</th><td>GPU power added up over each isolated benchmark question</td></tr>
           </tbody>

@@ -81,7 +81,8 @@
             <tbody></tbody>
           </table>
         </div>
-        <p class="source" style="margin-top:14px">GPU energy from the graphics card's own counter during training. How much tuning improves answers will be scored on held-out questions.</p>
+        <p class="source" style="margin-top:14px">GPU energy from the graphics card's own counter during training.</p>
+        <p class="muted" style="margin-top:20px;max-width:40em">What we found so far: our first two runs, trained to copy answers from MedQuAD's NIH pages, answered our demo questions worse than the base model did. They wrote shorter, dated answers and sometimes repeated themselves. So the demo runs base Qwen3-8B while we test a better method: training the model to give its careful Thinking-mode answers directly, which would save energy on every question. A tuned model goes into the demo only if it beats the base model on questions it has never seen.</p>
       </div>
     </section>
 

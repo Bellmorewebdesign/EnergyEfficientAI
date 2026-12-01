@@ -1,4 +1,4 @@
 [
   {"run": "Smoke test (plumbing check)", "examples": 200, "steps": 20, "time_s": 158.2, "gpu_wh": 13.5, "eval_loss": 1.323, "deployed": false},
-  {"run": "MedQuAD 4k (1 epoch)", "examples": 4000, "steps": 250, "time_s": 1696, "gpu_wh": 142.9, "eval_loss": 0.714, "deployed": true}
+  {"run": "MedQuAD 4k (1 epoch)", "examples": 4000, "steps": 250, "time_s": 1696, "gpu_wh": 142.9, "eval_loss": 0.714, "deployed": false}
 ]
