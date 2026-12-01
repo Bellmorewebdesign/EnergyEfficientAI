@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Data Center Cooling | G.R.E.E.N. AI</title>
+  <title>Data center cooling | G.R.E.E.N. AI</title>
   <meta name="description" content="An interactive 3D model of our proposed closed-loop cooling design, from server cold plates to an outdoor radiator.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -20,20 +20,40 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap">
-      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
-      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
-      <ul class="nav" id="nav">
-        <li><a href="demo.html">MediPredict Lab</a></li>
-        <li><a href="cooling.html" aria-current="page">Data Center Cooling</a></li>
-        <li><a href="policy.html">Policy</a></li>
-      </ul>
+    <div class="wrap header-row">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FFFFFF"/><path d="M26 7 H7.5 V25 H24 V17.5 H16" fill="none" stroke="#165B46" stroke-width="5" stroke-linejoin="miter"/></svg><span>G.R.E.E.N. AI</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li class="has-sub is-current">
+            <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
+            <ul class="sub" id="methods-menu">
+            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="routing.html">Selective routing</a></li>
+            <li><a href="servers.html">Server efficiency</a></li>
+            <li><a href="cooling.html" aria-current="page">Data center cooling</a></li>
+            </ul>
+          </li>
+          <li><a href="demo.html">MediPredict Demo</a></li>
+          <li><a href="policy.html">Policy</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-petition" href="petition.html#sign">Sign the petition</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     </div>
   </header>
   <main id="main">
+    <nav class="method-tabs" aria-label="Methods">
+      <div class="wrap method-tabs-row">
+        <a href="compression.html"><span class="mono">01</span> Model compression</a>
+        <a href="routing.html"><span class="mono">02</span> Selective routing</a>
+        <a href="servers.html"><span class="mono">03</span> Server efficiency</a>
+        <a href="cooling.html" aria-current="page"><span class="mono">04</span> Data center cooling</a>
+      </div>
+    </nav>
     <section class="page-head">
       <div class="wrap">
-        <span class="label kicker">Part 2</span>
+        <span class="label kicker">Method 4 · Data center cooling</span>
         <h1>Data Center Cooling</h1>
         <p class="lede">Explore our proposed closed-loop design for carrying heat from server racks to an outdoor radiator.</p>
       </div>
@@ -223,8 +243,8 @@
 
     <section class="section-tight">
       <div class="wrap next">
-        <h2>Next: turn this into policy.</h2>
-        <a class="btn" href="policy.html">Policy <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        <h2>Support greener medical AI.</h2>
+        <a class="btn" href="petition.html#sign">Sign the petition <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
     </section>
 
@@ -242,20 +262,20 @@
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict answers medical education questions and does not give medical advice.</p>
+        <p><strong>Project credits</strong></p>
+        <p>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare. A student team project for the Medical Marvels competition.</p>
+        <p>MediPredict answers medical education questions and does not give medical advice.</p>
         <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="demo.html">MediPredict Lab</a></li>
-        <li><a href="cooling.html">Data Center Cooling</a></li>
+        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="routing.html">Selective routing</a></li>
+        <li><a href="servers.html">Server efficiency</a></li>
+        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
-        <li><a href="routing.html">Routing</a></li>
-        <li><a href="compression.html">Compression</a></li>
-        <li><a href="servers.html">Servers</a></li>
+        <li><a href="petition.html#sign">Sign the petition</a></li>
       </ul>
     </div>
   </footer>

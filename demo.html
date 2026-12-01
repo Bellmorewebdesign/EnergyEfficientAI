@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MediPredict Lab | G.R.E.E.N. AI</title>
-  <meta name="description" content="Ask MediPredict a medical education question, watch it run on our team's remote PC, and see the experiments and results.">
+  <title>MediPredict Demo | G.R.E.E.N. AI</title>
+  <meta name="description" content="Ask MediPredict a medical education question and watch how our remote PC answers it, in Direct or Thinking mode.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -17,28 +17,39 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap">
-      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
-      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
-      <ul class="nav" id="nav">
-        <li><a href="demo.html" aria-current="page">MediPredict Lab</a></li>
-        <li><a href="cooling.html">Data Center Cooling</a></li>
-        <li><a href="policy.html">Policy</a></li>
-      </ul>
+    <div class="wrap header-row">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FFFFFF"/><path d="M26 7 H7.5 V25 H24 V17.5 H16" fill="none" stroke="#165B46" stroke-width="5" stroke-linejoin="miter"/></svg><span>G.R.E.E.N. AI</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li class="has-sub">
+            <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
+            <ul class="sub" id="methods-menu">
+            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="routing.html">Selective routing</a></li>
+            <li><a href="servers.html">Server efficiency</a></li>
+            <li><a href="cooling.html">Data center cooling</a></li>
+            </ul>
+          </li>
+          <li><a href="demo.html" aria-current="page">MediPredict Demo</a></li>
+          <li><a href="policy.html">Policy</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-petition" href="petition.html#sign">Sign the petition</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     </div>
   </header>
   <main id="main">
     <section class="page-head chat-head">
       <div class="wrap">
-        <span class="label kicker">Part 1</span>
-        <h1>MediPredict Lab</h1>
-        <p class="lede">We run medical education questions on our team's remote PC to measure how reasoning mode changes answer quality, response time, and GPU energy use.</p>
+        <h1>MediPredict Demo</h1>
+        <p class="lede">Ask a medical education question and watch how our remote PC answers it, in Direct or Thinking mode.</p>
       </div>
     </section>
 
     <section class="chat-section" aria-label="Chat with MediPredict">
       <div class="wrap">
-        <div class="chat">
+        <div class="chat ">
           <div class="chat-top">
             <p class="chat-where">Your question runs on our team's remote PC.</p>
             <div class="chat-status">
@@ -62,59 +73,69 @@
             <button class="btn" type="submit" id="send">Send <span class="arrow" aria-hidden="true">&rarr;</span></button>
           </form>
         </div>
+
+        <template id="run-template">
+          <div class="run">
+            <div class="run-stage">
+              <svg class="run-dwg" viewBox="0 0 520 150" aria-hidden="true">
+                <rect class="d-input" x="4" y="60" width="64" height="24" rx="3"/>
+                <path class="d-caret" d="M14 66 V78"/>
+                <path class="d-in" d="M68 72 H138"/>
+                <rect class="d-server" x="140" y="8" width="374" height="134" rx="4"/>
+                <text class="d-label" x="152" y="24">REMOTE PC</text>
+                <circle class="d-glow" cx="140" cy="72" r="16"/>
+                <rect class="d-leaf d-leaf-top" x="136" y="48" width="8" height="24"/>
+                <rect class="d-leaf d-leaf-bot" x="136" y="72" width="8" height="24"/>
+                <path class="d-path d-path-direct" d="M144 72 C176 72 182 42 212 42 H340 C366 42 372 72 392 72"/>
+                <path class="d-path d-path-think" d="M144 72 C176 72 182 104 212 104 H232 L240 94 L248 114 L256 94 L264 114 L272 94 L280 114 L288 94 L296 114 L304 104 H340 C366 104 372 72 392 72"/>
+                <path class="d-path d-path-main" d="M144 72 H392"/>
+                <text class="d-ptext d-ptext-direct" x="214" y="33">DIRECT</text>
+                <text class="d-ptext d-ptext-think" x="214" y="132">THINKING</text>
+                <text class="d-label" x="400" y="44">GPU</text>
+                <rect class="d-gpu" x="392" y="52" width="110" height="40" rx="2"/>
+                <rect class="d-chip" x="430" y="61" width="34" height="22"/>
+                <path class="d-work" d="M402 104 H492"/>
+                <image class="d-pc-render" x="392" y="52" width="110" height="40" preserveAspectRatio="xMidYMid meet"/>
+                <g class="d-bubble d-q"><rect x="-13" y="-10" width="26" height="17" rx="4"/><path d="M-5 7 L-8 13 L1 7"/></g>
+                <g class="d-bubble d-a"><rect x="-13" y="-10" width="26" height="17" rx="4"/><path d="M5 7 L8 13 L-1 7"/></g>
+              </svg>
+            </div>
+            <div class="run-route" data-route hidden></div>
+            <div class="run-status">
+              <span class="run-step" data-step>1/5</span>
+              <span class="run-label" data-label>Sending to remote PC</span>
+              <span class="run-time" data-time></span>
+            </div>
+          </div>
+        </template>
+
       </div>
     </section>
-
-    <template id="run-template">
-      <div class="run">
-        <div class="run-stage">
-          <svg class="run-dwg" viewBox="0 0 480 160" aria-hidden="true">
-            <g class="d-bubble"><rect x="6" y="54" width="60" height="36" rx="8" class="d-line"/><path d="M50 90 L58 100 L58 90" class="d-line"/><path d="M18 66 H54 M18 76 H44" class="d-faint"/></g>
-            <path class="d-net" d="M66 72 H150"/>
-            <g class="d-pc">
-              <rect x="154" y="10" width="316" height="136" rx="3" class="d-line"/>
-              <path d="M166 146 v8 M458 146 v8" class="d-line"/>
-              <rect x="148" y="63" width="10" height="18" class="d-port"/>
-              <path d="M158 72 H203" class="d-faint"/>
-              <circle cx="210" cy="72" r="7" class="d-router"/>
-              <path class="d-route d-route-main" d="M217 72 H318"/>
-              <path class="d-route d-route-up" d="M217 72 C250 72 262 40 318 40"/>
-              <path class="d-route d-route-down" d="M217 72 C250 72 262 96 318 96"/>
-              <rect x="318" y="60" width="100" height="24" rx="2" class="d-model d-model-main"/>
-              <text x="368" y="76" class="d-mtext d-mtext-main"></text>
-              <rect x="318" y="28" width="100" height="24" rx="2" class="d-model d-model-up"/>
-              <text x="368" y="44" class="d-mtext d-mtext-up">QUICK</text>
-              <rect x="318" y="84" width="100" height="24" rx="2" class="d-model d-model-down"/>
-              <text x="368" y="100" class="d-mtext d-mtext-down">THINKING</text>
-              <rect x="174" y="118" width="276" height="18" class="d-gpu"/>
-              <rect x="276" y="110" width="72" height="8" class="d-chip"/>
-              <path class="d-work" d="M190 127 H206 M214 127 H230 M238 127 H254 M370 127 H386 M394 127 H410 M418 127 H434"/>
-              <text x="186" y="104" class="d-gtext">GPU</text>
-              <text x="164" y="24" class="d-gtext">REMOTE PC</text>
-            </g>
-            <image class="d-pc-render" x="154" y="10" width="316" height="136" preserveAspectRatio="xMidYMid meet"/>
-            <circle class="d-pulse" r="6" cx="66" cy="72"/>
-          </svg>
-        </div>
-        <div class="run-route" data-route hidden></div>
-        <div class="run-status">
-          <span class="run-step" data-step>1/5</span>
-          <span class="run-label" data-label>Sending to remote PC</span>
-          <span class="run-time" data-time></span>
-        </div>
-      </div>
-    </template>
 
     <section class="section">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">Reasoning modes</span>
-          <h2>Quick answers for simple questions. Thinking for hard ones.</h2>
+          <span class="label kicker">About the demo</span>
+          <h2>What we hosted, changed and measured</h2>
+        </div>
+        <dl class="hcm">
+          <div><dt>Hosted</dt><dd>An open model, <span class="mono-inline">qwen2.5:7b</span>, served by Ollama on our team's remote PC.</dd></div>
+          <div><dt>Changed</dt><dd>Each question is answered in Direct or Thinking mode, and the server reports which one it used.<span data-if-finetuned hidden> We fine-tuned the model on public medical questions and answers.</span></dd></div>
+          <div><dt>Measured</dt><dd>Response time, GPU temperature and GPU power for each answer, and GPU energy per question in benchmark runs.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Two modes</span>
+          <h2>Direct answers for simple questions. Thinking for hard ones.</h2>
         </div>
         <ol class="steps">
-          <li><span class="n">Quick</span><div><h3>Quick answer</h3><p>A definition or single fact, like &ldquo;What is hypertension?&rdquo;, can be answered directly.</p></div></li>
-          <li><span class="n">Think</span><div><h3>Thinking</h3><p>A question that asks the model to compare several pieces of information works through the steps first. It takes longer and uses more GPU energy.</p></div></li>
-          <li><span class="n">Shown</span><div><h3>The mode the remote PC chose</h3><p>For every question, the animation highlights the mode the backend actually selected.</p></div></li>
+          <li><span class="n">Direct</span><div><h3>Direct mode</h3><p>A definition or single fact, like &ldquo;What is hypertension?&rdquo;, can be answered straight away.</p></div></li>
+          <li><span class="n">Think</span><div><h3>Thinking mode</h3><p>A question that asks the model to compare several pieces of information works through the steps first. It takes longer and uses more GPU energy.</p></div></li>
+          <li><span class="n">Shown</span><div><h3>One server, two modes</h3><p>Both paths in the animation lead to the same GPU. The bubble follows the mode the server actually chose for your question.</p></div></li>
         </ol>
       </div>
     </section>
@@ -126,11 +147,10 @@
           <h2>Reading the numbers</h2>
         </div>
         <ul class="findings legend">
-          <li><div class="num">°C</div><div><p><strong>GPU temperature (°C)</strong> is read from the graphics card's own sensor on the remote PC while it answers.</p></div></li>
-          <li><div class="num">W</div><div><p><strong>GPU power (W)</strong> is how fast the graphics card draws electricity at each moment. Graphs mark when the remote PC was idle with the model loaded and when your request began. When several visitors ask at once, live readings cover the whole GPU.</p></div></li>
-          <li><div class="num">W</div><div><p><strong>Whole-PC power (W)</strong> covers the entire remote PC, including the processor, memory and fans. It appears when that reading is available.</p></div></li>
-          <li><div class="num">Wh</div><div><p><strong>GPU energy (Wh)</strong> is power added up over time. Per-question energy comes from isolated benchmark runs, one question at a time.</p></div></li>
-          <li><div class="num">%</div><div><p><strong>Accuracy</strong> comes from scored benchmark runs, where each answer is checked against a reference answer.</p></div></li>
+          <li><div class="num">°C</div><div><p><strong>GPU temperature (°C)</strong> comes from the graphics card's own sensor while it answers.</p></div></li>
+          <li><div class="num">W</div><div><p><strong>GPU power (W)</strong> is how fast the graphics card draws electricity at each moment. <strong>Whole-PC power (W)</strong> covers the entire remote PC and appears when that reading is available.</p></div></li>
+          <li><div class="num">Wh</div><div><p><strong>Energy (Wh)</strong> is power added up over time. Each result says whether it covers the GPU or the whole PC, and whether other visitors were sharing the server.</p></div></li>
+          <li><div class="num">%</div><div><p><strong>Accuracy</strong> is only shown for scored benchmark questions, where each answer is checked against a reference answer.</p></div></li>
         </ul>
       </div>
     </section>
@@ -145,30 +165,12 @@
       </div>
     </section>
 
-    <section class="section" id="experiments">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Next experiments</span>
-          <h2>Questions we're testing next</h2>
-        </div>
-        <ul class="questions" id="next-list">
-          <li>Does thinking mode answer medical education questions more accurately than quick mode?</li>
-          <li>How much more GPU energy (Wh) does a thinking answer use than a quick answer?</li>
-          <li>Does routing each question to quick or thinking mode keep accuracy while using less energy?</li>
-          <li>Does fine-tuning improve accuracy in quick mode?</li>
-          <li>Does a 4-bit model use less GPU energy per answer than an 8-bit model, with the same accuracy?</li>
-          <li>How much GPU power does the remote PC draw while idle with the model loaded?</li>
-          <li>How long does the last visitor wait when several people ask questions together?</li>
-        </ul>
-      </div>
-    </section>
-
     <section class="section" id="hardware">
       <div class="wrap two-col">
         <div>
           <span class="label kicker">Experiment setup</span>
           <h2>Hardware and software</h2>
-          <p class="muted" style="margin-top:20px">Every experiment and live answer runs on the same remote PC, so results can be reproduced on matching hardware.</p>
+          <p class="muted" style="margin-top:20px">Every benchmark and live answer runs on the same single-GPU server, so results can be reproduced on matching hardware.</p>
         </div>
         <table class="mtable spec">
           <tbody>
@@ -183,28 +185,28 @@
 
     <section class="section-tight">
       <div class="wrap next">
-        <p class="lede" style="margin:0">The research behind the lab</p>
-        <p style="margin:0;display:flex;gap:24px;flex-wrap:wrap"><a class="text-link" href="routing.html">Routing &rarr;</a><a class="text-link" href="compression.html">Compression &rarr;</a><a class="text-link" href="servers.html">Servers &rarr;</a></p>
+        <p class="lede" style="margin:0">The research behind the demo</p>
+        <p style="margin:0;display:flex;gap:24px;flex-wrap:wrap"><a class="text-link" href="compression.html">Model compression &rarr;</a><a class="text-link" href="routing.html">Selective routing &rarr;</a><a class="text-link" href="servers.html">Server efficiency &rarr;</a></p>
       </div>
     </section>
   </main>
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict answers medical education questions and does not give medical advice.</p>
+        <p><strong>Project credits</strong></p>
+        <p>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare. A student team project for the Medical Marvels competition.</p>
+        <p>MediPredict answers medical education questions and does not give medical advice.</p>
         <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="demo.html">MediPredict Lab</a></li>
-        <li><a href="cooling.html">Data Center Cooling</a></li>
+        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="routing.html">Selective routing</a></li>
+        <li><a href="servers.html">Server efficiency</a></li>
+        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
-        <li><a href="routing.html">Routing</a></li>
-        <li><a href="compression.html">Compression</a></li>
-        <li><a href="servers.html">Servers</a></li>
+        <li><a href="petition.html#sign">Sign the petition</a></li>
       </ul>
     </div>
   </footer>

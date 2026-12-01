@@ -8,28 +8,28 @@ Static site (HTML, CSS, JS; no build step) for GitHub Pages. The MediPredict pro
 
 ## Pages
 
-The project has two parts, plus the policy that ties them together.
+| Page | What it is |
+|---|---|
+| `index.html` | Headline, intro with **Sign the petition**, the four methods (each with a visual and a button), a compact working demo |
+| `compression.html`, `routing.html`, `servers.html`, `cooling.html` | The four methods, in that order, with a tab row to move between them |
+| `demo.html` | **MediPredict Demo**: chat with the per-question animation, what we hosted, changed and measured, the two modes, how to read the numbers, verified Results, experiment setup |
+| `petition.html` | Title, one sentence, the form (`#sign`), then the five steps and a link to the full policy |
+| `policy.html` | Full policy with routes back to the petition |
 
-| Page | What it is | Primary action |
-|---|---|---|
-| `index.html` | One sentence and one action for each part | Try MediPredict / Explore the cooling design |
-| `demo.html` | **MediPredict Lab**: chat with a per-message run animation, reasoning modes, how to read the measurements, Results, Next experiments | Send |
-| `cooling.html` | **Data Center Cooling**: interactive 3D scene of the proposed loop, cooling systems compared, research, trade-offs, Design questions | Select a part |
-| `policy.html` | Five asks with evidence, petition, full proposal | Sign the petition |
-| `routing.html`, `compression.html`, `servers.html` | Background research, linked from the Lab | |
+The header on every page has Home, Methods (four links), MediPredict Demo, Policy and a **Sign the petition** button
+that stays visible on phones. `experiment.html`, `energy.html` and `water.html` redirect.
 
-`experiment.html`, `energy.html`, `water.html` and `petition.html` redirect to their new homes.
+Page sources live outside the repo in a small build script; the HTML in this folder is the published output.
 
-## MediPredict Lab
+## MediPredict Demo
 
-- Chat settings and the backend event format are in `js/demo-config.js`. To connect the RTX 3080, run the bridge
-  in [`medical-marvels-green-ai/server/`](medical-marvels-green-ai/server/README.md) and set `endpoint`.
-- Run details show only what the backend sends. GPU readings get a graph with "Idle, model loaded" and
-  "Request began" markers when the backend sends `idle` and `telemetry` events. Readings are labeled
-  "whole GPU" when `active_requests` is above 1.
-- **Results:** when a test is complete, add it to `data/lab-results.json` (format in `js/lab-results.js`) with its
-  date, model, sample size and measured outcome. It appears under Results and leaves Next experiments
-  automatically if the question text matches.
+- Settings and the backend event format: `js/demo-config.js`. Set `endpoint` to connect the remote PC.
+  Until then the chat says "MediPredict AI demo is offline." and offers Retry.
+- Each question: bubble to the connection gate (opens green when the server answers), Direct or Thinking path
+  (whichever the backend reports; both lead to the same GPU), GPU working with readings if sent, reply back.
+  Under each answer: a compact result such as `Direct mode · 2.4 s · 0.120 Wh GPU energy`.
+- Set `fineTuned: true` only after a fine-tuning run is verified; the demo then mentions it.
+- Verified results go in `data/lab-results.json` (format in `js/lab-results.js`) and appear under Results.
 
 ## Data Center Cooling
 

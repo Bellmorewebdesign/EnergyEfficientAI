@@ -10,6 +10,17 @@
     });
   }
 
+  // Methods dropdown (desktop). On phones the list is always shown inside the menu.
+  var sub = document.querySelector(".sub-toggle");
+  if (sub) {
+    var li = sub.parentNode;
+    var setOpen = function (o) { li.classList.toggle("open", o); sub.setAttribute("aria-expanded", o ? "true" : "false"); };
+    sub.addEventListener("click", function (e) { e.stopPropagation(); setOpen(!li.classList.contains("open")); });
+    document.addEventListener("click", function (e) { if (!li.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { setOpen(false); } });
+    li.addEventListener("focusout", function (e) { if (!li.contains(e.relatedTarget)) setOpen(false); });
+  }
+
   // <figure data-render="path.jpg">: when the render file exists, it replaces the
   // schematic. Until then the schematic stays, so the layout never shows a broken image.
   document.querySelectorAll("figure[data-render]").forEach(function (fig) {

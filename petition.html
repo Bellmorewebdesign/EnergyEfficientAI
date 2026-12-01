@@ -2,15 +2,134 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Petition | G.R.E.E.N. AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign the petition | G.R.E.E.N. AI</title>
+  <meta name="description" content="Ask healthcare organizations to measure and report the energy and water behind the AI they use.">
+  <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta http-equiv="refresh" content="0; url=policy.html#petition">
-  <link rel="canonical" href="policy.html#petition">
-  <style>body{background:#F7F7F2;color:#171C19;font-family:system-ui,sans-serif;padding:40px 16px}a{color:#165B46}</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <p>The petition has moved to the <a href="policy.html#petition">policy page</a>.</p>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FFFFFF"/><path d="M26 7 H7.5 V25 H24 V17.5 H16" fill="none" stroke="#165B46" stroke-width="5" stroke-linejoin="miter"/></svg><span>G.R.E.E.N. AI</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li class="has-sub">
+            <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
+            <ul class="sub" id="methods-menu">
+            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="routing.html">Selective routing</a></li>
+            <li><a href="servers.html">Server efficiency</a></li>
+            <li><a href="cooling.html">Data center cooling</a></li>
+            </ul>
+          </li>
+          <li><a href="demo.html">MediPredict Demo</a></li>
+          <li><a href="policy.html">Policy</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-petition" href="petition.html#sign" aria-current="page">Sign the petition</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head petition-head" id="sign">
+      <div class="wrap petition-grid">
+        <div>
+          <h1>Sign the petition</h1>
+          <p class="lede">Ask healthcare organizations to measure and publicly report the energy and water their AI uses, and to choose efficient designs that never lower patient safety.</p>
+        </div>
+        <div>
+          <form class="sign" id="petition-form" novalidate>
+            <div class="row">
+              <div class="field">
+                <label for="p-first">First name</label>
+                <input type="text" id="p-first" autocomplete="given-name" data-required>
+                <div class="err">Enter your first name.</div>
+              </div>
+              <div class="field">
+                <label for="p-last">Last name</label>
+                <input type="text" id="p-last" autocomplete="family-name" data-required>
+                <div class="err">Enter your last name.</div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="p-email">Email</label>
+              <input type="email" id="p-email" autocomplete="email" data-required>
+              <div class="err">Enter a valid email.</div>
+            </div>
+            <div class="field">
+              <label for="p-role">I am a</label>
+              <select id="p-role" data-required>
+                <option value="">Choose one</option>
+                <option>Patient or community member</option>
+                <option>Student</option>
+                <option>Clinician</option>
+                <option>Healthcare administrator</option>
+                <option>Researcher or engineer</option>
+                <option>Other</option>
+              </select>
+              <div class="err">Choose one.</div>
+            </div>
+            <div class="field">
+              <label class="check"><input type="checkbox" data-required> I support this petition for greener, safer medical AI.</label>
+              <div class="err">Check the box to sign.</div>
+            </div>
+            <button class="btn" type="submit">Sign the petition</button>
+            <p class="fine">This form is a preview. It doesn't save or send signatures yet.</p>
+          </form>
+          <div class="thanks" id="thanks" role="status">
+            <h3>Thank you.</h3>
+            <p class="muted" style="margin-top:8px">The petition isn't collecting signatures yet, so nothing was saved. Please come back once it opens.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">What you're supporting</span>
+          <h2>Five steps for greener medical AI</h2>
+          <a class="btn" href="policy.html" style="margin-top:28px">Read the full policy <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <ol class="steps">
+          <li><span class="n">01</span><div><h3>Measure and report</h3><p>Track each AI system's energy, carbon and water, from development through daily use.</p></div></li>
+          <li><span class="n">02</span><div><h3>Build efficiently</h3><p>Right-size and compress models, route simple tasks, let idle servers sleep, and use clean power.</p></div></li>
+          <li><span class="n">03</span><div><h3>Test savings, protect patients</h3><p>Prove every saving on real hardware, and never trade away accuracy, safety or fairness.</p></div></li>
+          <li><span class="n">04</span><div><h3>Protect patient data</h3><p>Encrypt it, remove identifying details, and limit who can see it.</p></div></li>
+          <li><span class="n">05</span><div><h3>Make it fair</h3><p>Help under-resourced hospitals afford greener AI, and reuse or recycle old hardware.</p></div></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Project credits</strong></p>
+        <p>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare. A student team project for the Medical Marvels competition.</p>
+        <p>MediPredict answers medical education questions and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="routing.html">Selective routing</a></li>
+        <li><a href="servers.html">Server efficiency</a></li>
+        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="demo.html">MediPredict Demo</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="petition.html#sign">Sign the petition</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
 </body>
 </html>

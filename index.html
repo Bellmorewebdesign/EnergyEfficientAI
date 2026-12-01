@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>G.R.E.E.N. AI</title>
-  <meta name="description" content="A Medical Marvels project in two parts: MediPredict Lab measures how reasoning mode changes answer quality, time and GPU energy, and Data Center Cooling proposes a closed loop to an outdoor radiator.">
+  <meta name="description" content="How can we make medical AI greener? Four methods for using less energy and water, a live MediPredict demo, and a petition.">
   <meta name="theme-color" content="#F7F7F2">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -17,112 +17,261 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap">
-      <a class="wordmark" href="index.html">G.R.E.E.N. AI</a>
-      <button class="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
-      <ul class="nav" id="nav">
-        <li><a href="demo.html">MediPredict Lab</a></li>
-        <li><a href="cooling.html">Data Center Cooling</a></li>
-        <li><a href="policy.html">Policy</a></li>
-      </ul>
+    <div class="wrap header-row">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FFFFFF"/><path d="M26 7 H7.5 V25 H24 V17.5 H16" fill="none" stroke="#165B46" stroke-width="5" stroke-linejoin="miter"/></svg><span>G.R.E.E.N. AI</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li class="has-sub">
+            <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
+            <ul class="sub" id="methods-menu">
+            <li><a href="compression.html">Model compression</a></li>
+            <li><a href="routing.html">Selective routing</a></li>
+            <li><a href="servers.html">Server efficiency</a></li>
+            <li><a href="cooling.html">Data center cooling</a></li>
+            </ul>
+          </li>
+          <li><a href="demo.html">MediPredict Demo</a></li>
+          <li><a href="policy.html">Policy</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-petition" href="petition.html#sign">Sign the petition</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     </div>
   </header>
   <main id="main">
     <section class="hero home-hero">
       <div class="wrap">
         <h1 style="max-width:13ch">How can we make medical AI greener?</h1>
-        <p class="lede" style="margin-top:24px">Our Medical Marvels project has two parts.</p>
+        <div class="hero-intro">
+          <p class="lede">We're exploring how medical AI can use less energy and water, from the model that answers a question to the data center that keeps it running.</p>
+          <a class="btn" href="petition.html#sign">Sign the petition <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
       </div>
     </section>
 
-    <section class="part">
-      <div class="wrap part-grid">
-        <div class="part-text">
-          <span class="label kicker">Part 1</span>
-          <h2>MediPredict Lab</h2>
-          <p class="lede">We run medical education questions on our team's remote PC to measure how reasoning mode changes answer quality, response time, and GPU energy use.</p>
-          <a class="btn" href="demo.html">Try MediPredict <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    <section class="method-row" aria-labelledby="m1">
+      <div class="wrap method-grid">
+        <div class="method-text">
+          <span class="label kicker">Method 1</span>
+          <h2 id="m1">Model compression</h2>
+          <p class="lede">A smaller model needs less memory. We test whether it can also use less energy per answer while preserving accuracy.</p>
+          <a class="btn" href="compression.html">Explore compression <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
-        <figure class="part-figure" aria-hidden="true">
-          <svg class="dwg" viewBox="0 0 520 300">
-            <rect x="14" y="118" width="84" height="50" rx="10" class="part"/>
-            <path d="M74 168 L86 182 L86 168" class="part"/>
-            <path d="M30 136 H82 M30 150 H66" class="thin"/>
-            <path d="M98 143 H196" class="air"/>
-            <rect x="200" y="40" width="290" height="220" rx="4" class="part"/>
-            <path d="M214 260 v12 M476 260 v12" class="part"/>
-            <rect x="192" y="132" width="14" height="22" class="part-fill"/>
-            <circle cx="262" cy="143" r="10" class="part-fill"/>
-            <path d="M206 143 H252" class="thin"/>
-            <path d="M272 143 C305 143 312 96 352 96" fill="none" stroke="#171C19" stroke-width="2.5"/>
-            <path d="M272 143 C305 143 312 176 352 176" fill="none" stroke="#171C19" stroke-width="2.5"/>
-            <rect x="352" y="80" width="104" height="32" class="part-fill"/>
-            <rect x="352" y="160" width="104" height="32" class="part-fill"/>
-            <text x="404" y="101" text-anchor="middle">QUICK</text>
-            <text x="404" y="181" text-anchor="middle">THINKING</text>
-            <rect x="224" y="214" width="244" height="24" class="part"/>
-            <rect x="306" y="202" width="80" height="12" class="part-fill" style="fill:#D2602A"/>
-            <text x="346" y="252" text-anchor="middle" class="t-small">GPU</text><text x="210" y="32" class="t-small">REMOTE PC</text>
+        <figure class="method-figure">
+          <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv1">
+            <title id="mv1">The same four model weights stored at 32-bit and 8-bit precision; the 8-bit versions take a quarter of the space.</title>
+            <defs>
+              <pattern id="bits32" width="2.875" height="8" patternUnits="userSpaceOnUse"><rect width="2.875" height="8" fill="#171C19"/><line x1="2.6" y1="0" x2="2.6" y2="8" stroke="#F7F7F2" stroke-width=".6"/></pattern>
+              <pattern id="bits8" width="2.875" height="8" patternUnits="userSpaceOnUse"><rect width="2.875" height="8" fill="#165B46"/><line x1="2.6" y1="0" x2="2.6" y2="8" stroke="#F7F7F2" stroke-width=".6"/></pattern>
+            </defs>
+            <text x="0" y="22" class="t-small">SAME FOUR WEIGHTS</text>
+            <text x="0" y="88">32-BIT</text>
+            <text x="72" y="62" class="t-small">0.7342</text><text x="174" y="62" class="t-small">−0.1186</text><text x="276" y="62" class="t-small">0.5521</text><text x="378" y="62" class="t-small">0.0937</text>
+            <rect x="72" y="70" width="92" height="26" fill="url(#bits32)"/><rect x="174" y="70" width="92" height="26" fill="url(#bits32)"/><rect x="276" y="70" width="92" height="26" fill="url(#bits32)"/><rect x="378" y="70" width="92" height="26" fill="url(#bits32)"/>
+            <path d="M118 102 L84 156 M220 102 L186 156 M322 102 L288 156 M424 102 L390 156" class="thin"/>
+            <text x="0" y="180">8-BIT</text>
+            <text x="72" y="206" class="t-small">0.73</text><text x="174" y="206" class="t-small">−0.12</text><text x="276" y="206" class="t-small">0.55</text><text x="378" y="206" class="t-small">0.09</text>
+            <rect x="72" y="162" width="23" height="26" fill="url(#bits8)"/><rect x="174" y="162" width="23" height="26" fill="url(#bits8)"/><rect x="276" y="162" width="23" height="26" fill="url(#bits8)"/><rect x="378" y="162" width="23" height="26" fill="url(#bits8)"/>
+            <text x="0" y="242" class="t-small">EACH STRIPE IS ONE BIT · 8-BIT NEEDS A QUARTER OF THE MEMORY</text>
           </svg>
         </figure>
       </div>
     </section>
 
-    <section class="part">
-      <div class="wrap part-grid">
-        <div class="part-text">
-          <span class="label kicker">Part 2</span>
-          <h2>Data Center Cooling</h2>
-          <p class="lede">Explore our proposed closed-loop design for carrying heat from server racks to an outdoor radiator.</p>
-          <a class="btn" href="cooling.html">Explore the cooling design <span class="arrow" aria-hidden="true">&rarr;</span></a>
+    <section class="method-row" aria-labelledby="m2">
+      <div class="wrap method-grid">
+        <div class="method-text">
+          <span class="label kicker">Method 2</span>
+          <h2 id="m2">Selective routing</h2>
+          <p class="lede">A quick question can get a direct answer, while a harder one can use thinking mode. That gives us a way to save energy on simpler requests.</p>
+          <a class="btn" href="routing.html">Explore routing <span class="arrow" aria-hidden="true">&rarr;</span></a>
         </div>
-        <figure class="part-figure" aria-hidden="true">
-          <svg class="dwg" viewBox="0 0 520 300">
-            <rect x="24" y="70" width="70" height="190" class="part"/>
-            <rect x="104" y="70" width="70" height="190" class="part"/>
-            <path d="M32 94 H86 M32 118 H86 M32 142 H86 M32 166 H86 M32 190 H86 M32 214 H86 M32 238 H86 M112 94 H166 M112 118 H166 M112 142 H166 M112 166 H166 M112 190 H166 M112 214 H166 M112 238 H166" class="thin"/>
-            <rect x="268" y="30" width="16" height="250" fill="url(#home-hatch)" class="thin"/>
-            <defs><pattern id="home-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="hatch"/></pattern></defs>
-            <path d="M139 70 V46 H420 V86" class="pipe-warm"/>
-            <path d="M420 214 V272 H139 V260" class="pipe-cool"/>
-            <rect x="370" y="86" width="100" height="128" class="part-fill"/>
-            <path d="M382 94 V206 M394 94 V206 M406 94 V206 M418 94 V206 M430 94 V206 M442 94 V206 M454 94 V206" class="fin"/>
-            <path d="M496 200 C486 180 506 160 496 140 C486 120 506 100 496 80" fill="none" stroke="#D2602A" stroke-width="2" opacity=".7"/>
-            <path d="M508 200 C498 180 518 160 508 140 C498 120 518 100 508 80" fill="none" stroke="#D2602A" stroke-width="2" opacity=".45"/>
-            <text x="24" y="58" class="t-small">SERVER RACKS</text>
-            <text x="420" y="294" text-anchor="middle" class="t-small">OUTDOOR RADIATOR</text>
+        <figure class="method-figure">
+          <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv2">
+            <title id="mv2">One question reaches a fork and takes the short Direct path; the longer Thinking path is shown dimmed. Both lead to an answer.</title>
+            <rect x="0" y="104" width="86" height="40" rx="8" class="part-fill"/>
+            <path d="M66 144 L74 156 L74 144" class="part-fill"/>
+            <text x="14" y="129" class="t-small">QUESTION</text>
+            <path d="M86 124 H130" fill="none" stroke="#171C19" stroke-width="3"/>
+            <circle cx="138" cy="124" r="8" class="part-fill"/>
+            <path d="M146 124 C180 124 186 64 220 64 H340 C372 64 378 124 400 124" fill="none" stroke="#171C19" stroke-width="3.5"/>
+            <path d="M146 124 C180 124 186 186 220 186 H232 L242 172 L252 200 L262 172 L272 200 L282 172 L292 200 L302 172 L312 200 L322 186 H340 C372 186 378 124 400 124" fill="none" stroke="#7B817C" stroke-width="2" opacity=".45"/>
+            <text x="222" y="52" font-weight="500" fill="#171C19">DIRECT</text>
+            <text x="222" y="226" opacity=".6">THINKING · MORE STEPS</text>
+            <rect x="400" y="104" width="78" height="40" rx="3" fill="#171C19"/>
+            <text x="439" y="129" text-anchor="middle" class="t-small" style="fill:#F7F7F2">ANSWER</text>
+            <path d="M262 58 L274 64 L262 70" fill="#171C19"/>
           </svg>
         </figure>
+      </div>
+    </section>
+
+    <section class="method-row" aria-labelledby="m3">
+      <div class="wrap method-grid">
+        <div class="method-text">
+          <span class="label kicker">Method 3</span>
+          <h2 id="m3">Server efficiency</h2>
+          <p class="lede">A server still draws power between requests. Measuring the difference between idle and active power shows where energy goes across a demo session.</p>
+          <a class="btn" href="servers.html">Explore server efficiency <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <figure class="method-figure">
+          <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv3">
+            <title id="mv3">Illustrative power trace: low, steady idle power, a jump while answering a request, then back to idle.</title>
+            <text x="480" y="14" text-anchor="end" class="t-small">ILLUSTRATIVE</text>
+            <path d="M40 30 V206 H470" class="thin"/>
+            <text x="0" y="40" class="t-small">POWER</text>
+            <text x="470" y="230" text-anchor="end" class="t-small">TIME</text>
+            <rect x="200" y="30" width="120" height="176" fill="#EFEFE7"/>
+            <path d="M40 162 H200 L212 66 H308 L320 162 H470" fill="none" stroke="#171C19" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M40 206 V162 H200 V206 Z M320 206 V162 H470 V206 Z" fill="#7B817C" opacity=".18"/>
+            <text x="56" y="152" class="t-small">IDLE, MODEL LOADED</text>
+            <text x="216" y="56" class="t-small">ANSWERING</text>
+            <text x="336" y="152" class="t-small">IDLE AGAIN</text>
+            <text x="56" y="196" class="t-small">ENERGY SPENT WAITING</text>
+          </svg>
+        </figure>
+      </div>
+    </section>
+
+    <section class="method-row" aria-labelledby="m4">
+      <div class="wrap method-grid">
+        <div class="method-text">
+          <span class="label kicker">Method 4</span>
+          <h2 id="m4">Data center cooling</h2>
+          <p class="lede">Our proposed cooling loop carries heat outdoors and reuses the same coolant, reducing the need for water that evaporates during cooling.</p>
+          <a class="btn" href="cooling.html">Explore cooling <span class="arrow" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <figure class="method-figure">
+          <svg class="dwg mv" viewBox="0 0 480 250" role="img" aria-labelledby="mv4">
+            <title id="mv4">Warm coolant leaves the server racks on the orange line, gives up heat at an outdoor radiator, and returns cooled on the blue line.</title>
+            <defs><pattern id="mv4-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="hatch"/></pattern></defs>
+            <rect x="10" y="60" width="58" height="160" class="part"/>
+            <rect x="76" y="60" width="58" height="160" class="part"/>
+            <path d="M16 82 H62 M16 102 H62 M16 122 H62 M16 142 H62 M16 162 H62 M16 182 H62 M16 202 H62 M82 82 H128 M82 102 H128 M82 122 H128 M82 142 H128 M82 162 H128 M82 182 H128 M82 202 H128" class="thin"/>
+            <rect x="230" y="24" width="14" height="216" fill="url(#mv4-hatch)" class="thin"/>
+            <path d="M105 60 V38 H380 V74" class="pipe-warm"/>
+            <path d="M380 186 V232 H105 V220" class="pipe-cool"/>
+            <path d="M300 32 L312 38 L300 44" fill="#D2602A"/>
+            <path d="M200 226 L188 232 L200 238" fill="#2D6FA6"/>
+            <rect x="336" y="74" width="88" height="112" class="part-fill"/>
+            <path d="M346 82 V178 M356 82 V178 M366 82 V178 M376 82 V178 M386 82 V178 M396 82 V178 M406 82 V178 M416 82 V178" class="fin"/>
+            <path d="M444 170 C436 150 452 130 444 110 C436 90 452 70 444 50" fill="none" stroke="#D2602A" stroke-width="2" opacity=".7"/>
+            <path d="M458 170 C450 150 466 130 458 110 C450 90 466 70 458 50" fill="none" stroke="#D2602A" stroke-width="2" opacity=".45"/>
+            <text x="10" y="50" class="t-small">SERVER RACKS</text>
+            <text x="250" y="30" class="t-small" style="fill:#D2602A">WARM OUT</text>
+            <text x="250" y="226" class="t-small" style="fill:#2D6FA6">COOLED RETURN</text>
+            <text x="372" y="204" text-anchor="end" class="t-small">OUTDOOR RADIATOR</text>
+          </svg>
+        </figure>
+      </div>
+    </section>
+
+    <section class="home-demo" id="demo" aria-labelledby="demo-h">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">MediPredict Demo</span>
+          <h2 id="demo-h">Ask a question and see how our remote PC handles it.</h2>
+          <dl class="hcm">
+            <div><dt>Hosted</dt><dd>An open model, <span class="mono-inline">qwen2.5:7b</span>, on our team's remote PC.</dd></div>
+            <div><dt>Changed</dt><dd>Each question is answered in Direct or Thinking mode, and the server reports which one it used.<span data-if-finetuned hidden> We fine-tuned the model on public medical questions and answers.</span></dd></div>
+            <div><dt>Measured</dt><dd>Response time, GPU temperature and GPU power for each answer, and GPU energy per question in benchmark runs.</dd></div>
+          </dl>
+          <a class="text-link" href="demo.html">Open the full demo &rarr;</a>
+        </div>
+        <div>
+        <div class="chat chat-compact">
+          <div class="chat-top">
+            <p class="chat-where">Your question runs on our team's remote PC.</p>
+            <div class="chat-status">
+              <span class="conn" id="conn">Remote PC</span>
+              <button class="chat-clear" id="chat-clear" type="button" hidden>New conversation</button>
+            </div>
+          </div>
+          <ol class="thread" id="thread" aria-live="polite"></ol>
+
+          <div class="chat-empty" id="chat-empty">
+            <span class="label">Try one</span>
+            <div class="examples">
+              <button type="button" data-example>What is hypertension?</button>
+            </div>
+          </div>
+
+          <form class="composer" id="ask-form" autocomplete="off">
+            <label for="question" class="skip">Your question</label>
+            <input id="question" name="question" type="text" placeholder="Ask a medical education question" maxlength="600" required>
+            <button class="btn" type="submit" id="send">Send <span class="arrow" aria-hidden="true">&rarr;</span></button>
+          </form>
+        </div>
+
+        <template id="run-template">
+          <div class="run">
+            <div class="run-stage">
+              <svg class="run-dwg" viewBox="0 0 520 150" aria-hidden="true">
+                <rect class="d-input" x="4" y="60" width="64" height="24" rx="3"/>
+                <path class="d-caret" d="M14 66 V78"/>
+                <path class="d-in" d="M68 72 H138"/>
+                <rect class="d-server" x="140" y="8" width="374" height="134" rx="4"/>
+                <text class="d-label" x="152" y="24">REMOTE PC</text>
+                <circle class="d-glow" cx="140" cy="72" r="16"/>
+                <rect class="d-leaf d-leaf-top" x="136" y="48" width="8" height="24"/>
+                <rect class="d-leaf d-leaf-bot" x="136" y="72" width="8" height="24"/>
+                <path class="d-path d-path-direct" d="M144 72 C176 72 182 42 212 42 H340 C366 42 372 72 392 72"/>
+                <path class="d-path d-path-think" d="M144 72 C176 72 182 104 212 104 H232 L240 94 L248 114 L256 94 L264 114 L272 94 L280 114 L288 94 L296 114 L304 104 H340 C366 104 372 72 392 72"/>
+                <path class="d-path d-path-main" d="M144 72 H392"/>
+                <text class="d-ptext d-ptext-direct" x="214" y="33">DIRECT</text>
+                <text class="d-ptext d-ptext-think" x="214" y="132">THINKING</text>
+                <text class="d-label" x="400" y="44">GPU</text>
+                <rect class="d-gpu" x="392" y="52" width="110" height="40" rx="2"/>
+                <rect class="d-chip" x="430" y="61" width="34" height="22"/>
+                <path class="d-work" d="M402 104 H492"/>
+                <image class="d-pc-render" x="392" y="52" width="110" height="40" preserveAspectRatio="xMidYMid meet"/>
+                <g class="d-bubble d-q"><rect x="-13" y="-10" width="26" height="17" rx="4"/><path d="M-5 7 L-8 13 L1 7"/></g>
+                <g class="d-bubble d-a"><rect x="-13" y="-10" width="26" height="17" rx="4"/><path d="M5 7 L8 13 L-1 7"/></g>
+              </svg>
+            </div>
+            <div class="run-route" data-route hidden></div>
+            <div class="run-status">
+              <span class="run-step" data-step>1/5</span>
+              <span class="run-label" data-label>Sending to remote PC</span>
+              <span class="run-time" data-time></span>
+            </div>
+          </div>
+        </template>
+
+        </div>
       </div>
     </section>
 
     <section class="section-tight">
       <div class="wrap next">
-        <p class="lede" style="margin:0">Both parts feed our policy proposal for healthcare organizations.</p>
-        <a class="text-link" href="policy.html">Read the policy and sign &rarr;</a>
+        <h2>Support greener medical AI.</h2>
+        <a class="btn" href="petition.html#sign">Sign the petition <span class="arrow" aria-hidden="true">&rarr;</span></a>
       </div>
     </section>
   </main>
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <p><strong>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare</strong></p>
-        <p>A student team entry for the Medical Marvels competition. MediPredict answers medical education questions and does not give medical advice.</p>
+        <p><strong>Project credits</strong></p>
+        <p>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare. A student team project for the Medical Marvels competition.</p>
+        <p>MediPredict answers medical education questions and does not give medical advice.</p>
         <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
       </div>
       <ul>
         <li><a href="index.html">Home</a></li>
-        <li><a href="demo.html">MediPredict Lab</a></li>
-        <li><a href="cooling.html">Data Center Cooling</a></li>
+        <li><a href="compression.html">Model compression</a></li>
+        <li><a href="routing.html">Selective routing</a></li>
+        <li><a href="servers.html">Server efficiency</a></li>
+        <li><a href="cooling.html">Data center cooling</a></li>
+        <li><a href="demo.html">MediPredict Demo</a></li>
         <li><a href="policy.html">Policy</a></li>
-        <li><a href="policy.html#petition">Petition</a></li>
-        <li><a href="policy.html#proposal">Full proposal</a></li>
-        <li><a href="routing.html">Routing</a></li>
-        <li><a href="compression.html">Compression</a></li>
-        <li><a href="servers.html">Servers</a></li>
+        <li><a href="petition.html#sign">Sign the petition</a></li>
       </ul>
     </div>
   </footer>
   <script src="js/site.js"></script>
+  <script src="js/demo-config.js"></script>
+  <script src="js/demo.js"></script>
 </body>
 </html>

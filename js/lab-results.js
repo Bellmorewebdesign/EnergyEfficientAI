@@ -1,4 +1,4 @@
-// Results and Next experiments for MediPredict Lab.
+// Verified results for the MediPredict Demo page.
 // When a test is complete, add it to data/lab-results.json. It then appears under Results,
 // and the same question disappears from Next experiments. Entry shape:
 // { "question": "Does thinking mode answer ... than quick mode?",   (same text as in Next experiments)
