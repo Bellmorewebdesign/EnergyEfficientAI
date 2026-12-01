@@ -5,5 +5,5 @@
  *              (the form says so instead of pretending to save).
  */
 window.SITE_CONFIG = {
-  petitionUrl: null
+  petitionUrl: "https://api.energyefficientai.org/api/petition"
 };

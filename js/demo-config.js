@@ -45,7 +45,7 @@
  * fineTuned       Set true only after a fine-tuning run is verified; the demo then says so.
  */
 window.DEMO_CONFIG = {
-  endpoint: null,
+  endpoint: "https://api.energyefficientai.org/api/chat",
   protocol: "medipredict",
   model: "qwen2.5:7b",
   system: "You are MediPredict, a medical education assistant. Answer clearly and briefly. You do not give medical advice; for emergencies, tell people to contact emergency services.",
