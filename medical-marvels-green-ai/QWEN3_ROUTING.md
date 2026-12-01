@@ -23,6 +23,7 @@ tested on CPU with stand-ins:
 | Qwen3 chat formatting for training | A tiny random Qwen3-architecture model with a template that mimics Qwen3's thinking switch. On the PC, `check_qwen3_template()` checks the **real** template and stops if it doesn't match. | The real Qwen3 template, until your first run |
 | Fine-tuner | 2 CPU training steps on the tiny model in Qwen3 non-thinking format. The 4-bit preparation was tested on CPU with a stand-in 4-bit parameter and with real Qwen3-8B shapes on the meta device. | **4-bit QLoRA (bitsandbytes), paged 8-bit AdamW, GPU memory use, the 8B model**. None of these ran. |
 | Router | Fitting, leave-one-out validation, refusal to fit on the baseline set, decision reasons; synthetic results | Results on real Qwen3 answers |
+| HF direct vs thinking (`hf_local.py`, `hf_mode_compare.py`) | Tiny Qwen3-architecture model with a real LoRA adapter on CPU: explicit `enable_thinking` False/True, the router choosing the mode before encoding, reasoning split from the answer (with `<think>` tags as special or ordinary tokens), detection of `<think>` content in direct mode, and the adapter changing outputs | **The real Qwen3-8B + adapter in 4-bit on the GPU, real thinking output, NVML energy** |
 | Ollama export | Modelfile generation (only FROM replaced; template kept); refusal to overwrite `qwen3:8b`; dry run | Merge, GGUF conversion, quantization, `ollama create` |
 
 Treat the first run of each GPU step as its real test.
@@ -248,6 +249,41 @@ python scripts/train.py --config configs/finetune_qwen3_8b_qlora.json --max-step
 Check `runs/qwen3-smoke/training_summary.json`. It should contain
 `chat_template_check.full_turn_matches: true`, `peak_vram_during_training`, a falling loss, and
 `training_energy` with its label.
+
+### 3b. Check both thinking modes with the adapter (Hugging Face backend, on the 3080)
+
+`medipredict/models/hf_local.py` calls Qwen3's chat template with an explicit
+`enable_thinking` flag: `False` for direct mode and `True` for thinking mode. It uses the same
+system prompt the adapter was trained with. The router picks the mode before the prompt is
+encoded. The result records the mode, the reason, the thinking-token count and whether any
+`<think>` content was generated. Reasoning text is removed from the answer.
+
+The model loads in 4-bit NF4 with the adapter unmerged, exactly as trained. A BF16 Qwen3-8B
+doesn't fit in 10 GB.
+
+Run the same adapter on the same question in both modes. Each mode gets the same cap and
+sampling, with mode order alternating over 3 repeats. Per answer you get generated tokens
+(thinking vs answer), latency and NVML GPU energy. The script exits with code 1 if direct mode
+produces any `<think>` content.
+
+```bash
+ollama stop qwen3:8b
+```
+
+```bash
+python scripts/hf_mode_compare.py --adapter runs/qwen3-smoke/adapter --out results/qwen3/hf_modes_smoke
+```
+
+One question routed automatically:
+
+```bash
+python scripts/infer.py --config configs/hf_qwen3_8b_adapter.json --adapter runs/qwen3-smoke/adapter --think-mode auto "Explain why loop diuretics can cause low potassium levels."
+```
+
+**The 20-step smoke adapter only checks that the code works.** It trained for 20 optimizer steps
+on 200 examples. It is not a trained medical model and its answers say nothing about medical
+quality. The comparison report labels every adapter from its own `training_summary.json`. No
+adapter from this project is clinically validated.
 
 ## 4. Real run
 

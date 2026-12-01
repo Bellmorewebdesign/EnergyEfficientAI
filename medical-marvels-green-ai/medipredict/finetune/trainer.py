@@ -354,6 +354,7 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
         "gradient_checks": {"optimizer_steps_checked": len(grads), "all_ok": bool(grads) and not bad_grads,
                             "first": grads[:3], "last": grads[-1] if grads else None, "failures": bad_grads[:5]},
         "train_metrics": result.metrics, "eval_metrics": eval_metrics,
+        "global_step": int(trainer.state.global_step),
         "training_energy": summarize_training_energy(final, meter),
         "measurement_capabilities": meter.capabilities(),
         "note": "LoRA fine-tune on public MedQuAD (CC BY 4.0). Not clinically validated.",

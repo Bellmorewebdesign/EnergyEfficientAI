@@ -8,6 +8,12 @@
   (relative paths resolve against the project root).
 * ``adapter_path`` (optional) applies a LoRA adapter on top of the base model
   without merging; prefer the merged model for deployment (no adapter overhead).
+* ``prompt_style: "qwen3"`` (Qwen3 hybrid models, incl. our QLoRA adapter): the
+  chat template is ALWAYS called with an explicit enable_thinking flag —
+  False for "direct" mode, True for "thinking" mode — using the same system
+  prompt the adapter was trained with (medipredict.thinking.prompts). The mode
+  is chosen by the caller (the pipeline's router) BEFORE encoding. Generated
+  reasoning (<think>...</think>) is counted, then removed from the answer text.
 * Precision support is detected, not assumed:
     fp32  – always (CPU/GPU)
     bf16  – CPU and CUDA (RTX 30xx/Ampere and newer run it natively)
@@ -66,6 +72,15 @@ class HFLocalModel(LocalModel):
         tok_ref = self.adapter_path if self.adapter_path and os.path.exists(
             os.path.join(self.adapter_path, "tokenizer_config.json")) else self.model_ref
         self.tokenizer = AutoTokenizer.from_pretrained(tok_ref, local_files_only=self.local_files_only)
+        self.prompt_style = cfg.get("prompt_style", "budget_hint")
+        self.template_check = None
+        if self.prompt_style == "qwen3":
+            from ..finetune.trainer import check_qwen3_template
+
+            self.template_check = check_qwen3_template(self.tokenizer)  # raises if not a Qwen3-style template
+            self.supports_thinking_modes = True
+            self._think_close = self.tokenizer.convert_tokens_to_ids("</think>")
+        self.generation = dict(cfg.get("generation") or {"do_sample": False})
         self._cache: dict = {}
         self._precision = None
         self.model = None
@@ -73,7 +88,9 @@ class HFLocalModel(LocalModel):
 
     def describe(self) -> dict:
         d = super().describe()
-        d.update({"device": self.device, "model_ref": self.model_ref, "adapter_path": self.adapter_path})
+        d.update({"device": self.device, "model_ref": self.model_ref, "adapter_path": self.adapter_path,
+                  "prompt_style": self.prompt_style, "thinking_modes": self.supports_thinking_modes,
+                  "generation": self.generation})
         if self.device == "cuda":
             import torch
 
@@ -121,13 +138,18 @@ class HFLocalModel(LocalModel):
 
         kwargs = {"local_files_only": self.local_files_only}
         if precision in ("int8", "int4") and self.device == "cuda":
+            # Non-quantized weights (embeddings, output head, norms) in bf16, explicitly:
+            # a default fp32 load of Qwen3-8B's 622M-parameter embedding + head would not fit.
+            kwargs["dtype"] = torch.bfloat16
             from transformers import BitsAndBytesConfig
 
             if precision == "int8":
                 kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
             else:
+                # identical to the QLoRA training quantization, so the adapter sees the same base
                 kwargs["quantization_config"] = BitsAndBytesConfig(
-                    load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
+                    load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+                    bnb_4bit_compute_dtype=torch.bfloat16)
             kwargs["device_map"] = {"": 0}
             model = AutoModelForCausalLM.from_pretrained(self.model_ref, **kwargs)
             model = self._maybe_adapter(model, merge=False)
@@ -162,24 +184,76 @@ class HFLocalModel(LocalModel):
                     total += w.numel() * w.element_size()
         return int(total)
 
-    def encode(self, prompt: str, budget: int):
+    @staticmethod
+    def check_mode(mode: str | None) -> str:
+        mode = mode or "direct"
+        if mode not in ("direct", "thinking"):
+            raise ValueError(f"mode must be 'direct' or 'thinking', got {mode!r}")
+        return mode
+
+    def encode(self, prompt: str, budget: int, mode: str | None = None):
+        if self.prompt_style == "qwen3":
+            from ..thinking.prompts import messages_for
+
+            enc = self.tokenizer.apply_chat_template(
+                messages_for({"question": prompt}), add_generation_prompt=True, return_tensors="pt",
+                return_dict=True, enable_thinking=(self.check_mode(mode) == "thinking"))
+            return enc["input_ids"]
         if getattr(self.tokenizer, "chat_template", None):
             enc = self.tokenizer.apply_chat_template(
                 build_messages(prompt, budget), add_generation_prompt=True, return_tensors="pt", return_dict=True)
             return enc["input_ids"]
         return self.tokenizer(plain_prompt(prompt, budget), return_tensors="pt").input_ids
 
-    def generate(self, prompt: str, max_new_tokens: int, reasoning_budget: int) -> GenerationOutput:
+    def _sampling_kwargs(self) -> dict:
         import torch
 
-        ids = self.encode(prompt, reasoning_budget).to(self.device)
+        g = self.generation
+        if not g.get("do_sample"):
+            return {"do_sample": False}
+        torch.manual_seed(int(g.get("seed", 0)))  # same seed for every call => comparable runs
+        return {k: g[k] for k in ("do_sample", "temperature", "top_p", "top_k", "min_p") if k in g}
+
+    def split_thinking(self, new_ids: list[int]) -> dict:
+        """Separate generated reasoning from the visible answer.
+
+        Works whether or not the tokenizer marks <think>/</think> as special tokens:
+        decode WITH special tokens (tags kept), strip <think>...</think>, then remove
+        the remaining special-token strings (e.g. <|im_end|>). Token counts come from
+        the position of the </think> token id.
+        """
+        from ..thinking.ollama import ThinkStripper
+
+        raw = self.tokenizer.decode(new_ids, skip_special_tokens=False)
+        strip = ThinkStripper()
+        visible = strip.feed(raw) + strip.flush()
+        for tok in sorted(set(self.tokenizer.all_special_tokens), key=len, reverse=True):
+            if tok not in ("<think>", "</think>"):
+                visible = visible.replace(tok, "")
+        close = getattr(self, "_think_close", None)
+        if close is not None and close in new_ids:
+            k = len(new_ids) - 1 - new_ids[::-1].index(close)
+            thinking_tokens, answer_tokens = k + 1, len(new_ids) - k - 1
+        elif strip.in_think:  # opened but never closed (truncated while thinking)
+            thinking_tokens, answer_tokens = len(new_ids), 0
+        else:
+            thinking_tokens, answer_tokens = 0, len(new_ids)
+        return {"text": visible.strip(), "thinking_tokens": thinking_tokens, "answer_tokens": answer_tokens,
+                "think_content": strip.nonblank_chars > 0, "think_tag_seen": strip.saw_tag}
+
+    def generate(self, prompt: str, max_new_tokens: int, reasoning_budget: int,
+                 mode: str | None = None) -> GenerationOutput:
+        import torch
+
+        mode = self.check_mode(mode) if self.supports_thinking_modes else ""
+        ids = self.encode(prompt, reasoning_budget, mode or None).to(self.device)
         with torch.no_grad():
             out = self.model.generate(
                 ids,
                 attention_mask=torch.ones_like(ids),
                 max_new_tokens=max_new_tokens,
-                do_sample=False,  # greedy => reproducible
                 pad_token_id=self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.tokenizer.eos_token_id,
+                **self._sampling_kwargs(),
             )
         if self.device == "cuda":
             torch.cuda.synchronize()  # make sure GPU work finishes inside the measured block
@@ -192,10 +266,17 @@ class HFLocalModel(LocalModel):
             eos_set |= set(gen_cfg_eos if isinstance(gen_cfg_eos, list) else [gen_cfg_eos])
         ended = n_new > 0 and int(new[-1]) in eos_set
         finish = "length" if (n_new >= max_new_tokens and not ended) else "stop"
+        if self.supports_thinking_modes:
+            parts = self.split_thinking([int(t) for t in new])
+            return GenerationOutput(text=parts["text"], prompt_tokens=int(ids.shape[1]), generated_tokens=n_new,
+                                    finish_reason=finish, precision=self._precision, mode=mode,
+                                    thinking_tokens=parts["thinking_tokens"], answer_tokens=parts["answer_tokens"],
+                                    think_content=parts["think_content"])
         return GenerationOutput(
             text=self.tokenizer.decode(new, skip_special_tokens=True).strip(),
             prompt_tokens=int(ids.shape[1]),
             generated_tokens=n_new,
             finish_reason=finish,
             precision=self._precision,
+            answer_tokens=n_new,
         )

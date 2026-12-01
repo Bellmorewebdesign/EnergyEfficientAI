@@ -17,12 +17,18 @@ class GenerationOutput:
     generated_tokens: int
     finish_reason: str  # "stop" (model finished) | "length" (hit max_new_tokens)
     precision: str
+    # Qwen3-style hybrid models only (defaults keep other backends unchanged):
+    mode: str = ""  # "direct" (enable_thinking=False) | "thinking" (enable_thinking=True) | ""
+    thinking_tokens: int = 0  # generated tokens up to and including </think>
+    answer_tokens: int = 0  # generated tokens after </think> (or all, if no think block)
+    think_content: bool = False  # non-empty reasoning between <think> and </think> was generated
 
 
 class LocalModel(ABC):
     """A model that runs entirely on the local machine."""
 
     name: str = "abstract"
+    supports_thinking_modes: bool = False  # True: generate() accepts mode="direct"|"thinking"
 
     @abstractmethod
     def supported_precisions(self) -> tuple[str, ...]:

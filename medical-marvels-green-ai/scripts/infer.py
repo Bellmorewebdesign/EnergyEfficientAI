@@ -6,6 +6,8 @@ Examples:
     python scripts/infer.py --mode fixed --precision int8 "Which organ produces insulin?"
     python scripts/infer.py --config configs/hf_qwen05b.json --verify "Explain how vaccines work."
     python scripts/infer.py --json "Is it bad?"
+    python scripts/infer.py --config configs/hf_qwen3_8b_adapter.json --adapter runs/qwen3-smoke/adapter \
+        --think-mode auto "Explain why loop diuretics can cause low potassium levels."
 
 All processing is local; outbound network connections are blocked while the
 pipeline runs. Output is NOT clinically validated.
@@ -32,12 +34,18 @@ def main(argv=None) -> int:
     ap.add_argument("--mode", choices=["fixed", "adaptive"], default="adaptive")
     ap.add_argument("--precision", default=None, help="fp32|bf16|fp16|int8|int4 (default: standard)")
     ap.add_argument("--verify", action="store_true", help="verify all outputs (high-risk always verified)")
+    ap.add_argument("--adapter", default=None, help="override the hf adapter_path (e.g. runs/qwen3-smoke/adapter)")
+    ap.add_argument("--think-mode", choices=["auto", "direct", "thinking"], default="auto",
+                    help="Qwen3 models only: router decides (auto) or force a mode")
     ap.add_argument("--json", action="store_true", help="print the full structured result")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
+    if args.adapter:
+        cfg["model"]["hf"]["adapter_path"] = args.adapter
     pipe = Pipeline(cfg)
-    res = pipe.run(args.prompt, args.mode, args.precision or cfg["precision"]["standard"], args.verify)
+    res = pipe.run(args.prompt, args.mode, args.precision or cfg["precision"]["standard"], args.verify,
+                   mode=args.think_mode)
 
     if args.json:
         print(json.dumps(res.to_dict(), indent=2, default=str))
@@ -53,6 +61,9 @@ def main(argv=None) -> int:
     print(f"risk            : {res.risk.level.value}, uncertain={res.risk.uncertain} {res.risk.matched_rules}")
     print(f"budget          : {res.budget.max_new_tokens} tokens ({res.budget.mode}/{res.budget.tier_used}) — {'; '.join(res.budget.reasons)}")
     print(f"precision       : requested {res.precision.requested}, used {res.precision.used} {res.precision.note}")
+    if res.mode:
+        print(f"thinking mode   : {res.mode} ({res.mode_reason}); router {res.router_s * 1e3:.3f} ms; "
+              f"thinking tokens {last.thinking_tokens if last else 0}; think content {last.think_content if last else False}")
     print(f"attempts        : {len(res.attempts)}, outcome={res.outcome}")
     if last and last.verification:
         print(f"verification    : passed={last.verification.passed} failures={last.verification.failures} advisories={last.verification.advisories}")
