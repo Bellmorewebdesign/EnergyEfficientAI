@@ -3,8 +3,10 @@
 Atlas stays on when Capo-Bot sleeps, so signing never depends on the AI server.
 
 Stored per signature: first name, last name, email (unique, case-insensitive), role,
-consent, and the time it was received (UTC). IP addresses are NOT stored; they are only
-kept in memory for a few minutes to rate-limit repeated submissions.
+consent, the time it was received (UTC), and the signer's IP address, country (from
+Cloudflare) and browser, for spotting spam. Signing is not limited per IP, because many
+people can share one school or hospital network; duplicates are blocked by email.
+The team views and exports signatures in the signature portal (admin_portal.py).
 """
 
 from __future__ import annotations
@@ -38,10 +40,15 @@ CREATE TABLE IF NOT EXISTS signatures (
     consent     INTEGER NOT NULL
 );
 """
+# Columns added after the first release; added to existing databases on start.
+EXTRA_COLUMNS = {"ip": "TEXT", "country": "TEXT", "user_agent": "TEXT"}
+FULL_COLUMNS = ["id", "created_at", "first_name", "last_name", "email", "role", "consent", "ip", "country", "user_agent"]
 
 
 class RateLimiter:
-    """At most `limit` submissions per sender per `window` seconds (memory only)."""
+    """At most `limit` events per key per `window` seconds (memory only).
+
+    The petition uses one shared key: a flood guard for the whole form, not a per-IP limit."""
 
     def __init__(self, limit=8, window=600):
         self.limit, self.window = limit, window
@@ -69,6 +76,10 @@ class PetitionStore:
         self.lock = threading.Lock()
         with self._conn() as c:
             c.executescript(SCHEMA)
+            have = {r[1] for r in c.execute("PRAGMA table_info(signatures)")}
+            for col, typ in EXTRA_COLUMNS.items():
+                if col not in have:
+                    c.execute(f"ALTER TABLE signatures ADD COLUMN {col} {typ}")
 
     def _conn(self):
         c = sqlite3.connect(self.path, timeout=10)
@@ -97,14 +108,17 @@ class PetitionStore:
             errors["consent"] = "Check the box to sign."
         return rec, errors
 
-    def add(self, rec: dict) -> str:
-        """'ok' or 'duplicate'."""
+    def add(self, rec: dict, meta: dict | None = None) -> str:
+        """'ok' or 'duplicate'. meta: ip, country, user_agent (trimmed)."""
+        meta = meta or {}
+        clip = lambda v, n: (str(v)[:n] if v else None)
         with self.lock, self._conn() as c:
             try:
-                c.execute("INSERT INTO signatures (created_at, first_name, last_name, email, role, consent) "
-                          "VALUES (?, ?, ?, ?, ?, ?)",
+                c.execute("INSERT INTO signatures (created_at, first_name, last_name, email, role, consent, "
+                          "ip, country, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), rec["first_name"],
-                           rec["last_name"], rec["email"], rec["role"], 1))
+                           rec["last_name"], rec["email"], rec["role"], 1, clip(meta.get("ip"), 64),
+                           clip(meta.get("country"), 8), clip(meta.get("user_agent"), 300)))
                 return "ok"
             except sqlite3.IntegrityError:
                 return "duplicate"
@@ -113,30 +127,34 @@ class PetitionStore:
         with self._conn() as c:
             return c.execute("SELECT COUNT(*) FROM signatures").fetchone()[0]
 
-    def rows(self) -> list[tuple]:
+    def rows_full(self) -> list[dict]:
         with self._conn() as c:
-            return c.execute("SELECT id, created_at, first_name, last_name, email, role FROM signatures ORDER BY id").fetchall()
+            cur = c.execute(f"SELECT {', '.join(FULL_COLUMNS)} FROM signatures ORDER BY id")
+            return [dict(zip(FULL_COLUMNS, r)) for r in cur.fetchall()]
 
-    def csv_text(self) -> str:
+    def delete(self, sid: int) -> dict | None:
+        """Remove one signature; returns what was removed, or None."""
+        with self.lock, self._conn() as c:
+            row = c.execute(f"SELECT {', '.join(FULL_COLUMNS)} FROM signatures WHERE id = ?", (sid,)).fetchone()
+            if not row:
+                return None
+            c.execute("DELETE FROM signatures WHERE id = ?", (sid,))
+            return dict(zip(FULL_COLUMNS, row))
+
+    @staticmethod
+    def _cell(v) -> str:
+        """CSV cell that spreadsheets won't run as a formula."""
+        s = "" if v is None else str(v)
+        return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+    def csv_full(self, fmt_time=None) -> str:
         out = io.StringIO()
         w = csv.writer(out)
-        w.writerow(["id", "signed_at_utc", "first_name", "last_name", "email", "role"])
-        w.writerows(self.rows())
+        w.writerow(["id", "signed_at_utc", "signed_at_local", "first_name", "last_name", "email", "role",
+                    "consent", "ip", "country", "user_agent"])
+        for r in self.rows_full():
+            w.writerow([self._cell(x) for x in (
+                r["id"], r["created_at"], fmt_time(r["created_at"]) if fmt_time else r["created_at"],
+                r["first_name"], r["last_name"], r["email"], r["role"], "yes" if r["consent"] else "no",
+                r["ip"], r["country"], r["user_agent"])])
         return out.getvalue()
-
-    def admin_html(self) -> str:
-        rows = self.rows()
-        by_role = {}
-        for r in rows:
-            by_role[r[5]] = by_role.get(r[5], 0) + 1
-        body = "".join("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in r) + "</tr>" for r in rows)
-        roles = " · ".join(f"{html.escape(k)}: {v}" for k, v in sorted(by_role.items()))
-        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Petition signatures</title>
-<style>body{{font-family:system-ui,sans-serif;margin:24px;color:#171C19;background:#F7F7F2}}
-table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:left;padding:8px;border-bottom:1px solid #D9DAD1}}
-th{{border-bottom:1px solid #171C19}}a{{color:#165B46}}</style></head><body>
-<h1>Petition signatures: {len(rows)}</h1><p>{roles or "No signatures yet."}</p>
-<p><a href="/admin/petition.csv">Download CSV</a></p>
-<table><thead><tr><th>#</th><th>Signed (UTC)</th><th>First</th><th>Last</th><th>Email</th><th>Role</th></tr></thead>
-<tbody>{body}</tbody></table></body></html>"""

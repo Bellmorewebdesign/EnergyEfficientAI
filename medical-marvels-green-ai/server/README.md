@@ -211,6 +211,30 @@ curl -s https://DEMO_HOST/api/telemetry
 In `js/demo-config.js`, set `endpoint: "https://DEMO_HOST/api/chat"`. Atlas also serves the same site at
 `https://DEMO_HOST/`, including `petition.html`.
 
+## Petition and signature portal (Atlas)
+
+Signatures are stored in SQLite on Atlas (`--petition-db`): name, email (one signature per email),
+role, consent, time, and the signer's IP address, country (from Cloudflare) and browser. There is
+no per-IP signing limit, because a whole school or hospital can share one IP; a form-wide flood
+guard (300 per 10 minutes) and the hidden spam-trap field stay on.
+
+The team views them in the signature portal (`server/admin_portal.py`):
+
+    https://DEMO_HOST/<MEDIPREDICT_ADMIN_PATH>/login
+
+- **Sign in** with `MEDIPREDICT_ADMIN_USER` (default `admin`) and `MEDIPREDICT_ADMIN_PASSWORD`.
+  Without a password the portal is off (404).
+- **See** every signature with all details, totals, signatures by role, search and sorting.
+- **Download CSV** with every field. Cells that start with `=`, `+`, `-` or `@` are prefixed so
+  spreadsheets don't run them as formulas.
+- **Delete** test or spam signatures (asks first; logged).
+- **Security:** a secret path that nothing links to, with `noindex` on every page and nothing in
+  robots.txt. Five wrong passwords from one IP lock that IP out for 15 minutes, 30 from all IPs
+  together pause logins for 15 minutes, and every failure waits a second. Sessions use an
+  HttpOnly, Secure, SameSite=Strict cookie, end after 30 idle minutes or 8 hours, and live only
+  in memory. Every POST must be same-origin and carry a CSRF token, under a strict CSP. Logins,
+  failures, exports and deletions go to the gateway log.
+
 ## Presenter controls (test all three states without waiting 30 minutes)
 
 Run these on Atlas.

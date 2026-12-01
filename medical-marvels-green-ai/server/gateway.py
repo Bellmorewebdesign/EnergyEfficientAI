@@ -20,8 +20,10 @@ Endpoints
     POST /api/presenter/wake    presenter only
     POST /api/petition          sign the petition (JSON: first_name, last_name, email, role, consent)
     GET  /api/petition/count    {"count": n}
-    GET  /admin/petition        all signatures (browser login: admin / --admin-password)
-    GET  /admin/petition.csv    CSV export, same login
+    GET  /<admin path>/login    signature portal (see admin_portal.py): login, all signature
+                                details, search, CSV export, delete. The path is secret
+                                (--admin-path) and every portal response is noindex.
+    GET  /robots.txt            disallows everything
     GET  /anything-else         the website from --site-dir (petition included), if set;
                                 served by Atlas alone, so it works while Capo-Bot sleeps
 
@@ -53,6 +55,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from petition import PetitionStore, RateLimiter  # noqa: E402
+from admin_portal import Portal  # noqa: E402
 
 
 def duration(text: str) -> float:
@@ -308,49 +311,18 @@ class Gateway(BaseHTTPRequestHandler):
 
     # ---- petition (Atlas only; works while Capo-Bot sleeps) ----
     petition: PetitionStore
-    limiter = RateLimiter()
+    flood = RateLimiter(limit=300, window=600)   # whole-form flood guard; no per-IP signing limit
+    portal: Portal
 
     def _client(self):
         return self.headers.get("CF-Connecting-IP") or self.client_address[0]
 
-    def _admin_ok(self):
-        pw = self.opts.admin_password
-        auth = self.headers.get("Authorization", "")
-        if not pw or not auth.startswith("Basic "):
-            return False
-        try:
-            user, _, given = base64.b64decode(auth[6:]).decode().partition(":")
-        except Exception:
-            return False
-        return user == "admin" and hmac.compare_digest(given, pw)
-
-    def _petition_admin(self, path):
-        if not self._admin_ok():
-            self.send_response(401)
-            self.send_header("WWW-Authenticate", 'Basic realm="Petition admin"')
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
-        if path.endswith(".csv"):
-            body, ctype = self.petition.csv_text().encode(), "text/csv; charset=utf-8"
-            extra = ("Content-Disposition", 'attachment; filename="petition-signatures.csv"')
-        else:
-            body, ctype, extra = self.petition.admin_html().encode(), "text/html; charset=utf-8", None
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Cache-Control", "no-store")
-        if extra:
-            self.send_header(*extra)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
     def _petition_sign(self):
         if not self._origin_ok():
             return self._json(403, {"ok": False, "error": "origin"})
-        if not self.limiter.allow(self._client()):
+        if not self.flood.allow("all"):
             return self._json(429, {"ok": False, "error": "rate_limited",
-                                    "message": "Too many submissions. Please try again in a few minutes."})
+                                    "message": "The petition is getting a lot of signatures right now. Please try again in a few minutes."})
         try:
             length = min(int(self.headers.get("Content-Length", 0)), 10_000)
             data = json.loads(self.rfile.read(length) or b"{}")
@@ -361,7 +333,8 @@ class Gateway(BaseHTTPRequestHandler):
         rec, errors = self.petition.validate(data)
         if errors:
             return self._json(400, {"ok": False, "error": "invalid", "errors": errors})
-        result = self.petition.add(rec)
+        result = self.petition.add(rec, {"ip": self._client(), "country": self.headers.get("CF-IPCountry"),
+                                         "user_agent": self.headers.get("User-Agent")})
         if result == "duplicate":
             return self._json(409, {"ok": False, "error": "duplicate",
                                     "message": "This email has already signed. Thank you!"})
@@ -369,9 +342,17 @@ class Gateway(BaseHTTPRequestHandler):
         return self._json(201, {"ok": True, "count": self.petition.count()})
 
     def do_GET(self):
-        path = urllib.parse.urlparse(self.path).path
-        if path in ("/admin/petition", "/admin/petition.csv"):
-            return self._petition_admin(path)
+        url = urllib.parse.urlparse(self.path)
+        path = url.path
+        if self.portal.matches(path):
+            return self.portal.handle(self, "GET", path, url.query)
+        if path == "/robots.txt":
+            body = b"User-agent: *\nDisallow: /\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
         if path.rstrip("/") == "/api/petition/count":
             return self._json(200, {"count": self.petition.count()})
         if path.rstrip("/") == "/api/status":
@@ -421,6 +402,8 @@ class Gateway(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.portal.matches(urllib.parse.urlparse(self.path).path):
+            return self.portal.handle(self, "POST", urllib.parse.urlparse(self.path).path)
         path = self.path.rstrip("/")
         if path == "/api/petition":
             return self._petition_sign()
@@ -586,7 +569,14 @@ def main():
     ap.add_argument("--site-dir", help="serve this website folder (petition included) from Atlas")
     ap.add_argument("--petition-db", default="petition.sqlite", help="SQLite file for petition signatures")
     ap.add_argument("--admin-password", default=os.environ.get("MEDIPREDICT_ADMIN_PASSWORD"),
-                    help="password for /admin/petition (user: admin)")
+                    help="signature portal password; without it the portal is switched off (404)")
+    ap.add_argument("--admin-user", default=os.environ.get("MEDIPREDICT_ADMIN_USER", "admin"))
+    ap.add_argument("--admin-path", default=os.environ.get("MEDIPREDICT_ADMIN_PATH", "admin"),
+                    help="secret URL path of the signature portal, e.g. portal-3f9c1a7b2e")
+    ap.add_argument("--admin-tz", default=os.environ.get("MEDIPREDICT_ADMIN_TZ", "America/New_York"),
+                    help="time zone for times shown in the portal")
+    ap.add_argument("--insecure-cookies", action="store_true",
+                    help="local testing over plain http only: portal cookie without Secure")
     ap.add_argument("--state-file", default="gateway-state.json")
     ap.add_argument("--log-file", default="gateway-requests.jsonl")
     ap.add_argument("--host", default="127.0.0.1")
@@ -601,6 +591,9 @@ def main():
     Gateway.state = State(opts.state_file)
     Gateway.log = Log(opts.log_file)
     Gateway.petition = PetitionStore(opts.petition_db)
+    Gateway.portal = Portal(opts, Gateway.petition, Gateway.log)
+    if opts.admin_password:
+        print(f"Signature portal: {Gateway.portal.base}/login (user {Gateway.portal.user})")
     threading.Thread(target=Gateway.idle_loop, daemon=True).start()
     Gateway.log.write(event="gateway_start", at=now_iso(), bridge=opts.bridge, idle_suspend_s=opts.idle_suspend,
                       sleeping=Gateway.state.sleeping, site_dir=opts.site_dir)
