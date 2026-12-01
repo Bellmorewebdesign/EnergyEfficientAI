@@ -47,10 +47,10 @@
 window.DEMO_CONFIG = {
   endpoint: "https://api.energyefficientai.org/api/chat",
   protocol: "medipredict",
-  model: "qwen2.5:7b",
+  model: "medipredict-qwen3-8b-medquad-4k",
   system: "You are MediPredict, a medical education assistant. Answer clearly and briefly. You do not give medical advice; for emergencies, tell people to contact emergency services.",
   historyLimit: 12,
   connectTimeoutMs: 20000,
   renders: { pc: null },
-  fineTuned: false
+  fineTuned: true
 };
