@@ -10,7 +10,7 @@ Static site (HTML, CSS, JS; no build step) for GitHub Pages. The MediPredict pro
 
 | Page | What it is |
 |---|---|
-| `index.html` | Headline, intro with **Sign the petition**, the four methods (each with a visual and a button), a compact working demo |
+| `index.html` | Headline, intro with **Sign the petition**, the four methods (each with a visual and a button), a link to the demo |
 | `compression.html`, `routing.html`, `servers.html`, `cooling.html` | The four methods, in that order, with a tab row to move between them |
 | `demo.html` | **MediPredict Demo**: chat with the per-question animation, what we hosted, changed and measured, the two modes, how to read the numbers, verified Results, experiment setup |
 | `petition.html` | Title, one sentence, the form (`#sign`), then the five steps and a link to the full policy |
