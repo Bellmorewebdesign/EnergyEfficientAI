@@ -6,6 +6,7 @@ Examples:
     python scripts/infer.py --mode fixed --precision int8 "Which organ produces insulin?"
     python scripts/infer.py --config configs/hf_qwen05b.json --verify "Explain how vaccines work."
     python scripts/infer.py --json "Is it bad?"
+    python scripts/infer.py --config runs/qwen3-smoke/infer-smoke.json --reasoning direct --json "Which organ produces insulin?"
 
 All processing is local; outbound network connections are blocked while the
 pipeline runs. Output is NOT clinically validated.
@@ -32,12 +33,15 @@ def main(argv=None) -> int:
     ap.add_argument("--mode", choices=["fixed", "adaptive"], default="adaptive")
     ap.add_argument("--precision", default=None, help="fp32|bf16|fp16|int8|int4 (default: standard)")
     ap.add_argument("--verify", action="store_true", help="verify all outputs (high-risk always verified)")
+    ap.add_argument("--reasoning", choices=["auto", "direct", "thinking"], default="auto",
+                    help="Qwen3 reasoning mode: direct (no thinking block), thinking, or auto (the router decides)")
     ap.add_argument("--json", action="store_true", help="print the full structured result")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
     pipe = Pipeline(cfg)
-    res = pipe.run(args.prompt, args.mode, args.precision or cfg["precision"]["standard"], args.verify)
+    override = None if args.reasoning == "auto" else args.reasoning
+    res = pipe.run(args.prompt, args.mode, args.precision or cfg["precision"]["standard"], args.verify, override)
 
     if args.json:
         print(json.dumps(res.to_dict(), indent=2, default=str))
@@ -53,6 +57,8 @@ def main(argv=None) -> int:
     print(f"risk            : {res.risk.level.value}, uncertain={res.risk.uncertain} {res.risk.matched_rules}")
     print(f"budget          : {res.budget.max_new_tokens} tokens ({res.budget.mode}/{res.budget.tier_used}) — {'; '.join(res.budget.reasons)}")
     print(f"precision       : requested {res.precision.requested}, used {res.precision.used} {res.precision.note}")
+    print(f"reasoning mode  : {res.reasoning_mode} (requested {res.budget.reasoning_mode or 'model default'}); "
+          f"thinking tokens={sum(a.thinking_tokens for a in res.attempts)}, answer tokens={sum(a.answer_tokens for a in res.attempts)}")
     print(f"attempts        : {len(res.attempts)}, outcome={res.outcome}")
     if last and last.verification:
         print(f"verification    : passed={last.verification.passed} failures={last.verification.failures} advisories={last.verification.advisories}")

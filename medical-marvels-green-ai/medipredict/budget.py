@@ -7,6 +7,13 @@ uncertain queries.
 
 Safety floor (both modes): high-risk or uncertain queries always require
 verification, regardless of whether the condition enables verification.
+
+Reasoning mode (optional ``reasoning`` config): the selector also picks Direct or
+Thinking for models that support both (Qwen3). Adaptive mode maps the tier used
+(low / medium / high / conservative) to a mode; fixed mode uses ``fixed_mode``.
+Thinking gets ``thinking_extra_tokens`` on top of the answer budget, because the
+thinking block is generated before the answer. Without a ``reasoning`` section
+nothing changes: no mode is requested and budgets are as before.
 """
 
 from __future__ import annotations
@@ -21,12 +28,14 @@ TIER_ORDER = ["low", "medium", "high"]
 
 @dataclass(frozen=True)
 class BudgetDecision:
-    max_new_tokens: int
+    max_new_tokens: int  # total generation cap (answer budget + thinking allowance)
     mode: str
     tier_used: str
     conservative: bool
     require_verification: bool
     reasons: list = field(default_factory=list)
+    reasoning_mode: str | None = None  # "direct" | "thinking" | None (model default)
+    answer_budget: int = 0  # the budget hinted to the model for the answer itself
 
 
 class BudgetSelector:
@@ -40,6 +49,29 @@ class BudgetSelector:
             raise ValueError("tier budgets must be non-decreasing low <= medium <= high")
         if self.conservative_budget < self.tier_budgets["high"]:
             raise ValueError("conservative_budget must be >= high tier budget")
+        r = cfg.get("reasoning") or {}
+        self.reasoning_tiers = dict(r.get("tiers", {}))
+        self.fixed_reasoning = r.get("fixed_mode")
+        self.thinking_extra = int(r.get("thinking_extra_tokens", 0))
+        for m in list(self.reasoning_tiers.values()) + [self.fixed_reasoning]:
+            if m not in (None, "direct", "thinking"):
+                raise ValueError(f"unknown reasoning mode {m!r}")
+
+    def total_tokens(self, answer_budget: int, reasoning_mode: str | None) -> int:
+        return answer_budget + (self.thinking_extra if reasoning_mode == "thinking" else 0)
+
+    def _with_reasoning(self, d: BudgetDecision, override: str | None) -> BudgetDecision:
+        if override:
+            mode, why = override, "requested"
+        elif d.mode == "fixed":
+            mode, why = self.fixed_reasoning, "fixed mode setting"
+        else:
+            mode, why = self.reasoning_tiers.get(d.tier_used), f"tier {d.tier_used}"
+        reasons = list(d.reasons)
+        if mode:
+            reasons.append(f"reasoning {mode} ({why})")
+        return BudgetDecision(self.total_tokens(d.max_new_tokens, mode), d.mode, d.tier_used, d.conservative,
+                              d.require_verification, reasons, mode, d.max_new_tokens)
 
     def select(
         self,
@@ -47,7 +79,11 @@ class BudgetSelector:
         risk: RiskResult,
         mode: str,
         verification_enabled: bool,
+        reasoning_override: str | None = None,
     ) -> BudgetDecision:
+        return self._with_reasoning(self._select(complexity, risk, mode, verification_enabled), reasoning_override)
+
+    def _select(self, complexity, risk, mode, verification_enabled) -> BudgetDecision:
         reasons: list[str] = []
         conservative = risk.conservative
         require_verification = verification_enabled or conservative

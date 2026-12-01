@@ -1,0 +1,28 @@
+{
+  "_comment": "Qwen3-8B in 4-bit with the 20-step smoke-test QLoRA adapter. Same as runs/qwen3-smoke/infer-smoke.json plus the reasoning router: simple questions run Direct (no thinking block), complex and high-risk ones run Thinking. Smoke-test adapter only: not evidence of improved accuracy.",
+  "base": "configs/default.json",
+  "model": {
+    "backend": "hf",
+    "hf": {
+      "model_id": "Qwen/Qwen3-8B",
+      "adapter_path": "runs/qwen3-smoke/adapter",
+      "local_files_only": true,
+      "device": null,
+      "initial_precision": "int4"
+    }
+  },
+  "precision": {"standard": "int4"},
+  "budget": {
+    "fixed_budget": 256,
+    "tier_budgets": {"low": 64, "medium": 160, "high": 288},
+    "conservative_budget": 352,
+    "retry_budget": 384,
+    "escalate_near_threshold": true,
+    "reasoning": {
+      "_comment": "Mode per tier the router lands on. thinking_extra_tokens is added to the answer budget so the thinking block doesn't eat the answer.",
+      "tiers": {"low": "direct", "medium": "direct", "high": "thinking", "conservative": "thinking"},
+      "fixed_mode": "direct",
+      "thinking_extra_tokens": 768
+    }
+  }
+}
