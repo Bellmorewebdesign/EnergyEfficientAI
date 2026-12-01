@@ -133,3 +133,33 @@ def test_session_check_and_duplicate_also_locks(gw):
     j = json.loads(req(port, "GET", "/api/petition/session", headers={**o, "Cookie": cookie})[2])
     assert j["signed"] is True and 0 < j["for_s"] <= 60 and j["goal"] == 1000
     assert req(port, "GET", "/api/petition/session", headers={"Origin": "https://evil.example"})[0] == 403
+
+
+def test_one_signature_per_inbox_ever(tmp_path):
+    sys.path.insert(0, str(SERVER))
+    from petition import PetitionStore, email_key
+    assert email_key("J.A.N.E+petition@GoogleMail.com") == "jane@gmail.com"
+    assert email_key("jane+2@school.edu") == "jane@school.edu"
+    assert email_key("j.ane@school.edu") == "j.ane@school.edu"          # dots only ignored for Gmail
+    st = PetitionStore(str(tmp_path / "p.sqlite"))
+    rec = lambda e: {"first_name": "A", "last_name": "B", "email": e, "role": "Student", "consent": True}
+    assert st.add(rec("jane@gmail.com")) == "ok"
+    for alias in ("JANE@gmail.com", "j.a.n.e@gmail.com", "jane+petition@gmail.com", "jane@googlemail.com"):
+        assert st.add(rec(alias)) == "duplicate", alias
+    assert st.add(rec("jane@school.edu")) == "ok" and st.add(rec("jane+x@school.edu")) == "duplicate"
+    assert st.count() == 2
+
+
+def test_existing_database_is_upgraded(tmp_path):
+    import sqlite3
+    sys.path.insert(0, str(SERVER))
+    from petition import PetitionStore
+    db = tmp_path / "old.sqlite"
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE signatures (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, first_name TEXT NOT NULL,"
+              " last_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL, consent INTEGER NOT NULL)")
+    c.execute("INSERT INTO signatures (created_at, first_name, last_name, email, role, consent) VALUES ('t','A','B','x.y@gmail.com','Student',1)")
+    c.commit(); c.close()
+    st = PetitionStore(str(db))
+    assert st.add({"first_name": "A", "last_name": "B", "email": "xy+1@gmail.com", "role": "Student", "consent": True}) == "duplicate"
+    assert st.count() == 1
