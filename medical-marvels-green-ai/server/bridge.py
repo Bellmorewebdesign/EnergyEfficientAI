@@ -88,9 +88,10 @@ def choose_route(messages: list[dict], opts) -> dict:
 class GpuSampler:
     """Polls nvidia-smi while a request runs. Energy is integrated from power samples."""
 
-    QUERY = "temperature.gpu,power.draw,utilization.gpu"
+    QUERY = "temperature.gpu,power.draw,utilization.gpu,memory.used"
 
-    def __init__(self, interval: float = 0.5):
+    def __init__(self, interval: float = 0.5, on_sample=None):
+        self.on_sample = on_sample   # called from the sampler thread after each reading
         self.available = shutil.which("nvidia-smi") is not None
         self.interval = interval
         self.samples: list[tuple[float, float | None, float | None, float | None]] = []
@@ -108,9 +109,9 @@ class GpuSampler:
                 vals.append(float(v))
             except ValueError:
                 vals.append(None)
-        while len(vals) < 3:
+        while len(vals) < 4:
             vals.append(None)
-        return vals[0], vals[1], vals[2]
+        return vals[0], vals[1], vals[2], vals[3]
 
     def start(self):
         if not self.available:
@@ -121,8 +122,10 @@ class GpuSampler:
     def _run(self):
         while not self._stop.is_set():
             try:
-                t, p, u = self.read()
+                t, p, u, m = self.read()
                 self.samples.append((time.monotonic(), t, p, u))
+                if self.on_sample:
+                    self.on_sample(t, p, u, m)
             except Exception:
                 pass
             self._stop.wait(self.interval)
@@ -149,6 +152,21 @@ class GpuSampler:
             "power_avg_w": round(sum(s[2] for s in pts) / len(pts), 1),
             "gpu_temp_peak_c": max(temps) if temps else None,
         }
+
+
+def telemetry_snapshot(opts) -> dict:
+    """One set of readings for dashboards. Read-only: never loads the model or resets a timer."""
+    out = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model": opts.model,
+           "model_loaded": model_loaded(opts, opts.model), "training": training_running(opts)}
+    if shutil.which("nvidia-smi"):
+        try:
+            t, p, u, m = GpuSampler().read()
+            out.update(gpu_temp_c=t, power_w=p, util_pct=u, vram_used_mib=m)
+        except Exception:
+            pass
+    with Bridge.waiting_lock:
+        out.update(active=Bridge.active, queued=Bridge.waiting)
+    return out
 
 
 # --------------------------------------------------------------------------- server
@@ -242,10 +260,13 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path.rstrip("/") != "/api/health":
+        path = self.path.rstrip("/")
+        if path not in ("/api/health", "/api/telemetry"):
             return self.send_error(404)
         if not self._key_ok():
             return self.send_error(403)
+        if path == "/api/telemetry":
+            return self._json(200, telemetry_snapshot(self.opts))
         self._json(200, self._health())
 
     def _sleep(self):
@@ -262,8 +283,11 @@ class Bridge(BaseHTTPRequestHandler):
         threading.Timer(1.0, lambda: subprocess.Popen(cmd)).start()
 
     def _send(self, obj):
-        self.wfile.write((json.dumps(obj) + "\n").encode())
-        self.wfile.flush()
+        # The GPU sampler thread also writes telemetry, so lines are written one at a time.
+        lock = self.__dict__.setdefault("_wlock", threading.Lock())
+        with lock:
+            self.wfile.write((json.dumps(obj) + "\n").encode())
+            self.wfile.flush()
 
     def do_POST(self):
         if not self._key_ok():
@@ -324,6 +348,25 @@ class Bridge(BaseHTTPRequestHandler):
         route = choose_route(messages, self.opts)
         self._send({"type": "route", **route})
 
+        # Readings flow every second from here on, including while the model loads or thinks.
+        tel = {"last": 0.0, "on": True}
+
+        def on_sample(t, p, u, m):
+            now = time.monotonic()
+            if not tel["on"] or now - tel["last"] < 1.0:
+                return
+            tel["last"] = now
+            with Bridge.waiting_lock:
+                active = Bridge.active
+            try:
+                self._send({"type": "telemetry", "t_s": round(now - t_received, 2), "gpu_temp_c": t,
+                            "power_w": p, "util_pct": u, "vram_used_mib": m, "active_requests": active})
+            except Exception:
+                tel["on"] = False    # visitor left; the main thread notices on its next write
+
+        sampler = GpuSampler(on_sample=on_sample)
+        sampler.start()
+
         if model_loaded(self.opts, route["model"]) is False:
             self._send({"type": "loading", "model": route["model"]})   # first answer after keep_alive ran out
         payload = {
@@ -339,12 +382,9 @@ class Bridge(BaseHTTPRequestHandler):
             data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json"},
         )
-        sampler = GpuSampler()
-        sampler.start()
         started = None
         tokens = None
         gen_s = None
-        last_tel = 0.0
         strip = ThinkStripper()          # drops inline <think> text, even split across chunks
         thinking_seen = False
         first_visible = None
@@ -371,11 +411,6 @@ class Bridge(BaseHTTPRequestHandler):
                         if first_visible is None:
                             first_visible = time.monotonic()
                         self._send({"type": "token", "text": text})
-                    now = time.monotonic()
-                    s = sampler.latest()
-                    if s and now - last_tel > 1.0:
-                        last_tel = now
-                        self._send({"type": "telemetry", "gpu_temp_c": s[1], "power_w": s[2], "util_pct": s[3]})
                     if chunk.get("done"):
                         tokens = chunk.get("eval_count")
                         gen_s = (chunk.get("eval_duration") or 0) / 1e9 or None
@@ -384,6 +419,7 @@ class Bridge(BaseHTTPRequestHandler):
             self._send({"type": "error", "message": "model unavailable"})
             return
         finally:
+            tel["on"] = False
             sampler.stop()
 
         tail = strip.flush()

@@ -384,6 +384,19 @@ class Gateway(BaseHTTPRequestHandler):
             if state == "waking" and self.state.wake_started:
                 out["elapsed_s"] = round(time.monotonic() - self.state.wake_started, 1)
             return self._json(200, out)
+        if path.rstrip("/") == "/api/telemetry":
+            # Readings from Capo-Bot when it's up. Never wakes it and never touches the idle timer.
+            if not self._origin_ok():
+                return self.send_error(403)
+            state, _ = self.current()
+            out = {"state": state}
+            if state == "ready":
+                try:
+                    with self.bridge_req("/api/telemetry", timeout=3.0) as r:
+                        out["readings"] = json.loads(r.read())
+                except Exception:
+                    out["readings"] = None
+            return self._json(200, out)
         if path.startswith("/api/"):
             return self.send_error(404)
         return self._static(path)

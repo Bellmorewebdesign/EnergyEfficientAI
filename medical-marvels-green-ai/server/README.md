@@ -200,6 +200,12 @@ sudo systemctl restart cloudflared
 curl -s https://DEMO_HOST/api/status
 ```
 
+**Live readings.** `GET /api/telemetry` returns Capo-Bot's GPU temperature, GPU power, GPU use, VRAM, whether the model is loaded and whether training is running. Atlas asks Capo-Bot only when it's awake. It never wakes it and never resets the idle timer, so it's safe for dashboards and Home Assistant. During an answer, the chat stream also carries a `telemetry` line every second, from the moment the question is routed, including model loading and thinking.
+
+```bash
+curl -s https://DEMO_HOST/api/telemetry
+```
+
 ### 3. Website
 
 In `js/demo-config.js`, set `endpoint: "https://DEMO_HOST/api/chat"`. Atlas also serves the same site at
