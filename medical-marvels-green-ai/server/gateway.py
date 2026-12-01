@@ -345,7 +345,8 @@ class Gateway(BaseHTTPRequestHandler):
         if result == "duplicate":
             return self._json(409, {"ok": False, "error": "duplicate",
                                     "message": "This email has already signed. Thank you!",
-                                    "count": self.petition.count(), "goal": self.opts.petition_goal})
+                                    "count": self.petition.count(), "goal": self.opts.petition_goal},
+                              [("Set-Cookie", self._cooldown_cookie())])   # no trying other emails right away
         self.log.write(event="petition_signed", at=now_iso(), count=self.petition.count())
         return self._json(201, {"ok": True, "count": self.petition.count(), "goal": self.opts.petition_goal},
                           [("Set-Cookie", self._cooldown_cookie())])
@@ -359,6 +360,16 @@ class Gateway(BaseHTTPRequestHandler):
         sig = hmac.new(self._cooldown_key, ts.encode(), "sha256").hexdigest()[:32]
         secure = "" if getattr(self.opts, "insecure_cookies", False) else "; Secure"
         return f"mp_cd={ts}.{sig}; Max-Age={self.COOLDOWN_S}; Path=/api/petition; HttpOnly; SameSite=Strict{secure}"
+
+    def _cooldown_left(self) -> int:
+        """Seconds left on this browser's signing lock (0 = none)."""
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            ts, _, sig = v.partition(".")
+            if k == "mp_cd" and ts.isdigit() and hmac.compare_digest(
+                    sig, hmac.new(self._cooldown_key, ts.encode(), "sha256").hexdigest()[:32]):
+                return max(0, int(self.COOLDOWN_S - (time.time() - int(ts))))
+        return 0
 
     def _cooldown_active(self) -> bool:
         for part in (self.headers.get("Cookie") or "").split(";"):
@@ -383,6 +394,13 @@ class Gateway(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
+        if path.rstrip("/") == "/api/petition/session":
+            # Lets the page show the confirmation instead of a form right after this browser signed.
+            if not self._origin_ok():
+                return self.send_error(403)
+            left = self._cooldown_left()
+            return self._json(200, {"signed": left > 0, "for_s": left, "count": self.petition.count(),
+                                    "goal": self.opts.petition_goal})
         if path.rstrip("/") == "/api/petition/count":
             return self._json(200, {"count": self.petition.count(), "goal": self.opts.petition_goal})
         if path.rstrip("/") == "/api/status":

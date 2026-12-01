@@ -120,3 +120,16 @@ def test_hidden_cooldown_same_browser(gw):
                                                        "Origin": "https://energyefficientai.org"})
     assert s == 201 and json.loads(b)["count"] == count + 1                          # forged cookie ignored
     assert "cooldown" not in b
+
+
+def test_session_check_and_duplicate_also_locks(gw):
+    port, _ = gw
+    o = {"Origin": "https://energyefficientai.org"}
+    assert json.loads(req(port, "GET", "/api/petition/session", headers=o)[2])["signed"] is False
+    sign(port, "lock1@example.org")
+    s, h, b = sign(port, "LOCK1@example.org")                    # duplicate email
+    assert s == 409 and "mp_cd=" in h.get("Set-Cookie", "")      # also locks this browser
+    cookie = re.search(r"(mp_cd=[^;]+)", h["Set-Cookie"]).group(1)
+    j = json.loads(req(port, "GET", "/api/petition/session", headers={**o, "Cookie": cookie})[2])
+    assert j["signed"] is True and 0 < j["for_s"] <= 60 and j["goal"] == 1000
+    assert req(port, "GET", "/api/petition/session", headers={"Origin": "https://evil.example"})[0] == 403

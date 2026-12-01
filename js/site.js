@@ -77,8 +77,14 @@
     };
     // After a confirmation, a reload within a minute shows the same confirmation, not a new form.
     var KEEP_MS = 60000, KEY = "petition-confirmation";
-    var remember = function (title, text, count, goal) {
-      try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), title: title, text: text, count: count, goal: goal })); } catch (_) {}
+    var remember = function (title, text, count, goal, at) {
+      try { localStorage.setItem(KEY, JSON.stringify({ at: at || Date.now(), title: title, text: text, count: count, goal: goal })); } catch (_) {}
+    };
+    var savedFresh = function () {
+      try {
+        var v = JSON.parse(localStorage.getItem(KEY) || "null");
+        return v && Date.now() - v.at < KEEP_MS ? v : null;
+      } catch (_) { return null; }
     };
     var done = function (title, text) {
       form.hidden = true;
@@ -91,6 +97,8 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      var locked = savedFresh();
+      if (locked) { restore(locked); return; }
       showMsg("");
       var ok = true;
       form.querySelectorAll("[data-required]").forEach(function (input) {
@@ -146,17 +154,42 @@
         .catch(function () { showMsg("Couldn't reach the petition server. Check your connection and try again.", "error"); })
         .then(function () { btn.disabled = false; btn.textContent = "Sign the petition"; });
     });
-    try {
-      var saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved && Date.now() - saved.at < KEEP_MS) {
-        done(saved.title, saved.text);
-        showMeter(saved.count, saved.goal);
-        if (url) fetch(url.replace(/\/?$/, "/count"), { cache: "no-store" }).then(function (r) { return r.json(); })
-          .then(function (j) { if (typeof j.count === "number") showMeter(j.count, j.goal); }).catch(function () {});
-      } else if (saved) {
-        localStorage.removeItem(KEY);
+    // For a minute after a confirmation this browser gets the confirmation, never a new form:
+    // from this page's memory, from Atlas (its cookie, so clearing page data doesn't help),
+    // and in any other tab that was already open.
+    var restore = function (v) {
+      if (form.hidden) return;
+      done(v.title, v.text);
+      showMeter(v.count, v.goal);
+    };
+    var saved = savedFresh();
+    if (saved) {
+      restore(saved);
+      if (url) fetch(url.replace(/\/?$/, "/count"), { cache: "no-store" }).then(function (r) { return r.json(); })
+        .then(function (j) { if (typeof j.count === "number") showMeter(j.count, j.goal); }).catch(function () {});
+    } else {
+      try { localStorage.removeItem(KEY); } catch (_) {}
+      if (url) {
+        form.style.visibility = "hidden";               // brief check before the form can be used
+        var reveal = function () { form.style.visibility = ""; };
+        var giveUp = setTimeout(reveal, 2500);
+        fetch(url.replace(/\/?$/, "/session"), { credentials: "include", cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.signed) {
+              var text = "Your signature has been recorded." + (j.count ? " " + fmt(j.count) + (j.count === 1 ? " person has" : " people have") + " signed so far." : "");
+              var v = { title: "Thank you for signing.", text: text, count: j.count, goal: j.goal };
+              remember(v.title, v.text, v.count, v.goal, Date.now() - Math.max(0, 60 - (j.for_s || 0)) * 1000);
+              restore(v);
+            }
+          })
+          .catch(function () {})
+          .then(function () { clearTimeout(giveUp); reveal(); });
       }
-    } catch (_) {}
+    }
+    window.addEventListener("storage", function (e) {
+      if (e.key === KEY) { var v = savedFresh(); if (v) restore(v); }
+    });
 
     form.addEventListener("input", function (e) {
       var f = e.target.closest(".field");
