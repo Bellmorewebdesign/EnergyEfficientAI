@@ -1,0 +1,18 @@
+{
+  "_comment": "Qwen3-8B + QLoRA adapter, loaded 4-bit NF4 on the RTX 3080 exactly as trained (a bf16 8B model does not fit in 10 GB). The adapter is applied UNMERGED. prompt_style qwen3 => apply_chat_template is called with an explicit enable_thinking flag; the router picks direct/thinking before encoding. Sampling is identical in both modes. Research prototype; no adapter is clinically validated.",
+  "base": "configs/default.json",
+  "model": {
+    "backend": "hf",
+    "hf": {
+      "model_id": "Qwen/Qwen3-8B",
+      "adapter_path": "runs/qwen3-8b-medquad-qlora/adapter",
+      "local_files_only": true,
+      "device": null,
+      "initial_precision": "int4",
+      "prompt_style": "qwen3",
+      "generation": {"do_sample": true, "temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "seed": 42}
+    }
+  },
+  "precision": {"standard": "int4"},
+  "thinking_router": {"rule": "configs/router_rule.json", "thinking_max_new_tokens": 2048}
+}
