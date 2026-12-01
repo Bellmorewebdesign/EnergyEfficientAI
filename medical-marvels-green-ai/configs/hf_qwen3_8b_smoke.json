@@ -1,5 +1,5 @@
 {
-  "_comment": "Qwen3-8B in 4-bit with the 20-step smoke-test QLoRA adapter. Same as runs/qwen3-smoke/infer-smoke.json plus the reasoning router: simple questions run Direct (no thinking block), complex and high-risk ones run Thinking. Smoke-test adapter only: not evidence of improved accuracy.",
+  "_comment": "Qwen3-8B in 4-bit with the 20-step smoke-test QLoRA adapter, using the same v0.3 prompt the adapter was trained on (prompt_style qwen3). Adds the reasoning router: simple questions run Direct (no thinking block), complex and high-risk ones run Thinking. Smoke-test adapter only: not evidence of improved accuracy.",
   "base": "configs/default.json",
   "model": {
     "backend": "hf",
@@ -8,7 +8,8 @@
       "adapter_path": "runs/qwen3-smoke/adapter",
       "local_files_only": true,
       "device": null,
-      "initial_precision": "int4"
+      "initial_precision": "int4",
+      "prompt_style": "qwen3"
     }
   },
   "precision": {"standard": "int4"},
