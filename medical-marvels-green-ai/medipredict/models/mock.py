@@ -75,8 +75,7 @@ class MockModel(LocalModel):
         # computes it with an int8 kernel but reports the packed footprint.
         return int(self.hidden * self.hidden * self.layers * BYTES_PER_PARAM[self._precision])
 
-    def generate(self, prompt: str, max_new_tokens: int, reasoning_budget: int,
-                 reasoning_mode: str | None = None) -> GenerationOutput:
+    def generate(self, prompt: str, max_new_tokens: int, reasoning_budget: int) -> GenerationOutput:
         if self.fail_on_prompt_substring and self.fail_on_prompt_substring in prompt:
             raise RuntimeError("mock model simulated backend failure")
         entry = self._lookup(prompt)

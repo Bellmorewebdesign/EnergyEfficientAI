@@ -15,13 +15,6 @@
     int8  – CPU: torch dynamic quantization of nn.Linear;
             CUDA: bitsandbytes 8-bit if installed
     int4  – CUDA + bitsandbytes (NF4) only
-* Reasoning modes (Qwen3 and other templates with an ``enable_thinking`` switch):
-    direct    – ``enable_thinking=False``: the template closes an empty thinking
-                block in the prompt, so the model answers straight away
-    thinking  – ``enable_thinking=True``: the model writes <think>...</think>
-                first; that part is split off, counted, and never treated as
-                the answer
-  Models without the switch ignore the mode and report ``reasoning_mode="default"``.
 """
 
 from __future__ import annotations
@@ -31,20 +24,7 @@ import os
 
 from ..config import resolve_path
 from ..prompting import build_messages, plain_prompt
-from .base import REASONING_MODES, GenerationOutput, LocalModel
-
-THINK_OPEN, THINK_CLOSE = "<think>", "</think>"
-
-
-def split_thinking(text: str) -> tuple[str, str]:
-    """(thinking, answer) from decoded text. No closing tag => everything is thinking
-    if the text opened a block (the answer was cut off), otherwise all answer."""
-    if THINK_CLOSE in text:
-        head, _, tail = text.partition(THINK_CLOSE)
-        return head.replace(THINK_OPEN, "", 1).strip(), tail.strip()
-    if text.lstrip().startswith(THINK_OPEN):
-        return text.lstrip()[len(THINK_OPEN):].strip(), ""
-    return "", text.strip()
+from .base import GenerationOutput, LocalModel
 
 
 def _has(module: str) -> bool:
@@ -91,14 +71,9 @@ class HFLocalModel(LocalModel):
         self.model = None
         self.set_precision(cfg.get("initial_precision", "fp32"))
 
-    def supports_reasoning_modes(self) -> bool:
-        tpl = getattr(self.tokenizer, "chat_template", None) or ""
-        return "enable_thinking" in str(tpl)
-
     def describe(self) -> dict:
         d = super().describe()
-        d.update({"device": self.device, "model_ref": self.model_ref, "adapter_path": self.adapter_path,
-                  "reasoning_modes": list(REASONING_MODES) if self.supports_reasoning_modes() else []})
+        d.update({"device": self.device, "model_ref": self.model_ref, "adapter_path": self.adapter_path})
         if self.device == "cuda":
             import torch
 
@@ -187,45 +162,17 @@ class HFLocalModel(LocalModel):
                     total += w.numel() * w.element_size()
         return int(total)
 
-    def resolve_mode(self, reasoning_mode: str | None) -> str:
-        if reasoning_mode not in (None, *REASONING_MODES):
-            raise ValueError(f"unknown reasoning mode {reasoning_mode!r}")
-        if not self.supports_reasoning_modes():
-            return "default"
-        return reasoning_mode or "thinking"   # Qwen3's own default is thinking
-
-    def template_kwargs(self, mode: str) -> dict:
-        return {} if mode == "default" else {"enable_thinking": mode == "thinking"}
-
-    def render_prompt(self, prompt: str, budget: int, reasoning_mode: str | None = None) -> str:
-        """The exact prompt text the model sees (for checking the template)."""
-        mode = self.resolve_mode(reasoning_mode)
-        if getattr(self.tokenizer, "chat_template", None):
-            return self.tokenizer.apply_chat_template(
-                build_messages(prompt, budget), add_generation_prompt=True, tokenize=False,
-                **self.template_kwargs(mode))
-        return plain_prompt(prompt, budget)
-
-    def encode(self, prompt: str, budget: int, reasoning_mode: str | None = None):
-        mode = self.resolve_mode(reasoning_mode)
+    def encode(self, prompt: str, budget: int):
         if getattr(self.tokenizer, "chat_template", None):
             enc = self.tokenizer.apply_chat_template(
-                build_messages(prompt, budget), add_generation_prompt=True, return_tensors="pt", return_dict=True,
-                **self.template_kwargs(mode))
+                build_messages(prompt, budget), add_generation_prompt=True, return_tensors="pt", return_dict=True)
             return enc["input_ids"]
         return self.tokenizer(plain_prompt(prompt, budget), return_tensors="pt").input_ids
 
-    def _think_close_id(self):
-        tid = self.tokenizer.convert_tokens_to_ids(THINK_CLOSE)
-        unk = getattr(self.tokenizer, "unk_token_id", None)
-        return None if tid is None or tid == unk else tid
-
-    def generate(self, prompt: str, max_new_tokens: int, reasoning_budget: int,
-                 reasoning_mode: str | None = None) -> GenerationOutput:
+    def generate(self, prompt: str, max_new_tokens: int, reasoning_budget: int) -> GenerationOutput:
         import torch
 
-        mode = self.resolve_mode(reasoning_mode)
-        ids = self.encode(prompt, reasoning_budget, mode).to(self.device)
+        ids = self.encode(prompt, reasoning_budget).to(self.device)
         with torch.no_grad():
             out = self.model.generate(
                 ids,
@@ -245,30 +192,10 @@ class HFLocalModel(LocalModel):
             eos_set |= set(gen_cfg_eos if isinstance(gen_cfg_eos, list) else [gen_cfg_eos])
         ended = n_new > 0 and int(new[-1]) in eos_set
         finish = "length" if (n_new >= max_new_tokens and not ended) else "stop"
-        return self._package(new.tolist(), int(ids.shape[1]), finish, mode)
-
-    def _package(self, new_ids: list, prompt_tokens: int, finish: str, mode: str) -> GenerationOutput:
-        """Split the thinking block from the answer, by token where possible."""
-        raw = self.tokenizer.decode(new_ids, skip_special_tokens=True).strip()
-        close_id = self._think_close_id()
-        n_new = len(new_ids)
-        if close_id is not None and close_id in new_ids:
-            cut = new_ids.index(close_id) + 1
-            thinking = self.tokenizer.decode(new_ids[:cut], skip_special_tokens=True)
-            thinking = thinking.replace(THINK_OPEN, "").replace(THINK_CLOSE, "").strip()
-            answer = self.tokenizer.decode(new_ids[cut:], skip_special_tokens=True).strip()
-            thinking_tokens = cut
-        else:
-            thinking, answer = split_thinking(raw)
-            thinking_tokens = n_new if (thinking and not answer) else 0
         return GenerationOutput(
-            text=answer,
-            prompt_tokens=prompt_tokens,
+            text=self.tokenizer.decode(new, skip_special_tokens=True).strip(),
+            prompt_tokens=int(ids.shape[1]),
             generated_tokens=n_new,
             finish_reason=finish,
             precision=self._precision,
-            reasoning_mode=mode,
-            thinking_tokens=thinking_tokens,
-            answer_tokens=n_new - thinking_tokens,
-            thinking_text=thinking,
         )
