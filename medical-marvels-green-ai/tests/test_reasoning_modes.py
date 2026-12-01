@@ -201,15 +201,3 @@ def test_pipeline_router_choice_in_adaptive_mode():
     assert simple.budget.reasoning_mode == "direct" and model.calls[-1][2] == "direct"
     risky = pipe.run("My father has crushing chest pain, what should we do?", "adaptive", "fp32", False)
     assert risky.budget.reasoning_mode == "thinking" and model.calls[-1][2] == "thinking"
-
-
-def test_qwen3_prompt_style_matches_training_prompt():
-    from medipredict.thinking.prompts import SYSTEM_PROMPT
-
-    m = fake_hf(FakeTok())
-    m.cfg = {"prompt_style": "qwen3"}
-    direct = m.render_prompt("What is anemia?", 64, "direct")
-    thinking = m.render_prompt("What is anemia?", 64, "thinking")
-    assert SYSTEM_PROMPT in direct and "Answer in under" not in direct
-    # Byte-identical messages; only the empty think block differs.
-    assert direct == thinking + "<think>\n\n</think>\n\n"

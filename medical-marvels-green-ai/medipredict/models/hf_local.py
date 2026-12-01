@@ -22,10 +22,6 @@
                 first; that part is split off, counted, and never treated as
                 the answer
   Models without the switch ignore the mode and report ``reasoning_mode="default"``.
-* ``prompt_style``: "budget_hint" (v0.2 default: system prompt + word-budget hint) or
-  "qwen3" (the v0.3 prompt from medipredict/thinking/prompts.py, which the Qwen3 QLoRA
-  adapter is trained on). Use "qwen3" with Qwen3 adapters so inference sees the training
-  prompt; both modes then get byte-identical messages and only enable_thinking differs.
 """
 
 from __future__ import annotations
@@ -201,19 +197,12 @@ class HFLocalModel(LocalModel):
     def template_kwargs(self, mode: str) -> dict:
         return {} if mode == "default" else {"enable_thinking": mode == "thinking"}
 
-    def messages(self, prompt: str, budget: int) -> list[dict]:
-        if getattr(self, "cfg", {}).get("prompt_style", "budget_hint") == "qwen3":
-            from ..thinking.prompts import messages_for
-
-            return messages_for({"question": prompt})
-        return build_messages(prompt, budget)
-
     def render_prompt(self, prompt: str, budget: int, reasoning_mode: str | None = None) -> str:
         """The exact prompt text the model sees (for checking the template)."""
         mode = self.resolve_mode(reasoning_mode)
         if getattr(self.tokenizer, "chat_template", None):
             return self.tokenizer.apply_chat_template(
-                self.messages(prompt, budget), add_generation_prompt=True, tokenize=False,
+                build_messages(prompt, budget), add_generation_prompt=True, tokenize=False,
                 **self.template_kwargs(mode))
         return plain_prompt(prompt, budget)
 
@@ -221,7 +210,7 @@ class HFLocalModel(LocalModel):
         mode = self.resolve_mode(reasoning_mode)
         if getattr(self.tokenizer, "chat_template", None):
             enc = self.tokenizer.apply_chat_template(
-                self.messages(prompt, budget), add_generation_prompt=True, return_tensors="pt", return_dict=True,
+                build_messages(prompt, budget), add_generation_prompt=True, return_tensors="pt", return_dict=True,
                 **self.template_kwargs(mode))
             return enc["input_ids"]
         return self.tokenizer(plain_prompt(prompt, budget), return_tensors="pt").input_ids
