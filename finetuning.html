@@ -82,7 +82,8 @@
           </table>
         </div>
         <p class="source" style="margin-top:14px">GPU energy from the graphics card's own counter during training. Eval loss is measured on each run's own held-out answers, so it can't be compared between runs whose answers were prepared differently.</p>
-        <p class="muted" style="margin-top:20px;max-width:40em">What we found so far: our first two runs, trained to copy answers from MedQuAD's NIH pages, answered our demo questions worse than the base model did. They wrote shorter, dated answers and sometimes repeated themselves. So the demo runs base Qwen3-8B while we test a better method: training the model to give its careful Thinking-mode answers directly, which would save energy on every question. A tuned model goes into the demo only if it beats the base model on questions it has never seen.</p>
+        <p class="muted" style="margin-top:20px;max-width:40em">What we found so far: our first two runs, trained to copy answers from MedQuAD's NIH pages, answered our demo questions worse than the base model did. They wrote shorter, dated answers and sometimes repeated themselves. So the demo runs base Qwen3-8B while we test a better method.</p>
+        <p class="muted" style="margin-top:12px;max-width:40em"><b>Our goal:</b> a fine-tuned model that is at least as accurate as the base model and uses less energy in both modes. In Thinking mode, it should reach the same answer with shorter, more focused reasoning. In Direct mode, it should give answers as good as the base model's Thinking mode, so more questions can skip Thinking altogether. A tuned model goes into the demo only once tests on questions it has never seen confirm this.</p>
       </div>
     </section>
 

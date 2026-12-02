@@ -164,3 +164,13 @@ def test_flagged_answers_are_rechecked(tmp_path):
 def test_judge_prompt_forbids_flagging_correct_facts():
     text = judge_messages(ITEM, "x")[1]["content"]
     assert "never a critical error" in text and "Do NOT list correct" in text
+
+
+def test_goal_checks_report_thinking_energy():
+    summ = [{"model": m, "mode": mode, "kp_score": k, "critical_error_rate": 0.0, "repetition_rate": 0.0,
+             "truncation_rate": 0.0, "energy_wh_mean": wh}
+            for m, mode, k, wh in [("base", "direct", 60.0, 0.05), ("base", "thinking", 75.0, 0.20),
+                                   ("base", "routed", 72.0, 0.15), ("tuned", "direct", 74.0, 0.05),
+                                   ("tuned", "thinking", 76.0, 0.14), ("tuned", "routed", 75.0, 0.10)]]
+    g = E.gate(summ, "base", "tuned")
+    assert [c["pass"] for c in g["goal_checks"]] == [True, True] and "+30% saved" in g["goal_checks"][0]["detail"]

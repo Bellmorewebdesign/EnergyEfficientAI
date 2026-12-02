@@ -50,7 +50,7 @@
             <li><b>Compression.</b> The model is stored in 4-bit form, about 5 GB instead of 16 GB, so it fits on a single graphics card.</li>
             <li><b>Selective routing.</b> Simple questions skip Thinking mode. On our tests, Thinking used about 3.9 times the GPU energy per answer (0.191 vs 0.049 Wh).</li>
             <li><b>Idle power management.</b> The model leaves GPU memory after 5 quiet minutes.</li>
-            <li><b>Fine-tuning.</b> In testing. A tuned model joins the demo only once it beats the base model on questions it has never seen.</li>
+            <li><b>Fine-tuning.</b> In testing. Our goal is a tuned model that answers at least as accurately as the base model while using less energy in both modes: shorter, focused reasoning in Thinking mode, and Thinking-quality answers in Direct mode. It joins the demo only once tests on questions it has never seen confirm this.</li>
           </ul>
           <p class="fine">Accuracy and whole-PC energy results will be added here as our controlled tests finish.</p>
         </aside>

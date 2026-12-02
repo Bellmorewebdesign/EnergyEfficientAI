@@ -252,8 +252,19 @@ def gate(summary: list[dict], base: str, candidate: str) -> dict:
     add("5. Routed energy per answer", None if None in (b, c) else c <= b,
         "not measured" if None in (b, c) else f"candidate {c:.4f} Wh vs base {b:.4f} Wh")
     add("4. MCQ reasoning check", None, "run scripts/qwen3_compare.py on the MedMCQA reasoning check (max drop 0.03)")
+    # End goal (reported, not required for deployment): Thinking mode itself is cheaper than base Thinking,
+    # at no loss of quality.
+    goal = []
+    bt_wh, ct_wh = get(base, "thinking", "energy_wh_mean"), get(candidate, "thinking", "energy_wh_mean")
+    ct = get(candidate, "thinking", "kp_score")
+    if None not in (bt_wh, ct_wh):
+        goal.append({"check": "Goal A. Thinking energy below base Thinking", "pass": ct_wh < bt_wh,
+                     "detail": f"candidate {ct_wh:.4f} Wh vs base {bt_wh:.4f} Wh ({100 * (1 - ct_wh / bt_wh):+.0f}% saved)"})
+    if None not in (bt, ct):
+        goal.append({"check": "Goal B. Thinking quality at least base Thinking (within 1 point)", "pass": ct >= bt - 1,
+                     "detail": f"candidate Thinking {ct:.1f} vs base Thinking {bt:.1f}"})
     decided = [c["pass"] for c in checks if c["pass"] is not None]
-    return {"base": base, "candidate": candidate, "checks": checks,
+    return {"base": base, "candidate": candidate, "checks": checks, "goal_checks": goal,
             "passes": bool(decided) and all(decided) and not any(c["pass"] is None and c["check"].startswith("1.")
                                                                   for c in checks)}
 
@@ -281,6 +292,9 @@ def render_report(summary, gates, rows, meta) -> str:
                   f"**{'PASS' if g['passes'] else 'NOT PASSED'}**", ""]
         L += [f"- {'✅' if c['pass'] else ('❌' if c['pass'] is False else '…')} {c['check']}: {c['detail']}"
               for c in g["checks"]]
+        if g.get("goal_checks"):
+            L += ["", "End goal (reported, not required to deploy): a cheaper Thinking mode at the same quality", ""]
+            L += [f"- {'✅' if c['pass'] else '❌'} {c['check']}: {c['detail']}" for c in g["goal_checks"]]
     routed = [r for r in rows if r["mode"] == "routed" and r.get("expected_mode")]
     mism = sorted({(r["id"], r["expected_mode"], r["mode_used"]) for r in routed if r["mode_used"] != r["expected_mode"]})
     L += ["", "## Router vs expected mode", "",

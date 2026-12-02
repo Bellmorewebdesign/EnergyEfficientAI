@@ -25,3 +25,9 @@
 - After the controlled smart-plug test, set `savings.thinkingRatioPc` in `js/demo-config.js` to the measured
   Thinking/Direct whole-PC ratio. Until then the GPU ratio (3.9, 30 Nov test) is used.
 - Projection constants (in `js/demo-config.js`): 1,000,000 questions/day, PUE 1.5, 0.81 lb CO2/kWh (U.S. grid, EIA 2023).
+
+## End goal for the fine-tuned model (2 Dec 2026)
+At least as accurate as base Qwen3-8B, and less energy in **both** modes:
+- Direct mode: Thinking-quality answers, so more questions can skip Thinking.
+- Thinking mode: the same answer with shorter, focused reasoning, so even Thinking uses less than base Thinking.
+To be shown only after testing on unseen questions (eval gate + "Goal A/B" lines in the report).
