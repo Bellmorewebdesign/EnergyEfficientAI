@@ -56,6 +56,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from petition import PetitionStore, RateLimiter  # noqa: E402
 from admin_portal import Portal  # noqa: E402
+from research_db import ResearchDB, utc_now  # noqa: E402
+import uuid  # noqa: E402
 
 
 def duration(text: str) -> float:
@@ -484,6 +486,17 @@ class Gateway(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
         rec = {"event": "question", "id": next(self.ids), "received_at": now_iso()}
+        conv = ""
+        try:
+            conv = str(json.loads(body or b"{}").get("conversation_id") or "")
+        except Exception:
+            pass
+        with st.lock:
+            main_active = st.main_active
+        research = {"request_id": str(uuid.uuid4()), "received_at": utc_now(),
+                    "conversation_id": conv[:64] if re.fullmatch(r"[A-Za-z0-9_-]{8,64}", conv) else None,
+                    "ip": self._client(), "country": self.headers.get("CF-IPCountry"),
+                    "main_active_start": main_active, **self._meter_snapshot("start")}
         t0 = time.monotonic()
         try:
             self._chat(body, rec, t0)
@@ -496,6 +509,16 @@ class Gateway(BaseHTTPRequestHandler):
                     st.last_answer_end = time.monotonic()   # inactivity counts from here
             rec["total_s"] = round(time.monotonic() - t0, 3)
             self.log.write(**rec)
+            if self.research:
+                try:
+                    research.update({k: rec.get(k) for k in (
+                        "served_by", "start_state", "model", "mode", "first_token_s", "total_s", "outcome",
+                        "output_tokens", "gen_s", "gpu_energy_wh", "gpu_avg_w", "energy_method")},
+                        model_loaded=None if rec.get("model_loaded") is None else int(bool(rec.get("model_loaded"))),
+                        woke_main=rec.get("woke_main", 0), ended_at=utc_now(), **self._meter_snapshot("end"))
+                    self.research.log_prompt(research)
+                except Exception as ex:      # research logging must never break answering
+                    self.log.write(event="research_log_failed", at=now_iso(), error=str(ex))
 
     def _send(self, obj):
         self.wfile.write((json.dumps(obj) + "\n").encode())
@@ -509,6 +532,19 @@ class Gateway(BaseHTTPRequestHandler):
                 if st.phase == "suspending":
                     return True
         return False
+
+    research: ResearchDB | None = None
+
+    def _meter_snapshot(self, when: str) -> dict:
+        """Newest Capo-Bot plug readings (value + the sensor's own last_updated) from the meter logger."""
+        if not self.research:
+            return {}
+        out = {}
+        for key, entity in (("kwh", self.opts.meter_kwh), ("w", self.opts.meter_power)):
+            r = self.research.latest_reading(entity) if entity else None
+            out[f"{key}_{when}"] = r["value"] if r else None
+            out[f"{key}_{when}_updated"] = r["updated"] if r else None
+        return out
 
     # ---- backup model on Atlas ----
     def _pick_backup(self):
@@ -567,6 +603,9 @@ class Gateway(BaseHTTPRequestHandler):
                         rec["first_token_s"] = round(time.monotonic() - t0, 3)
                     elif t == "done":
                         rec["outcome"] = "answered"
+                        rec.update(output_tokens=ev.get("tokens"), gen_s=ev.get("gen_s"),
+                                   gpu_energy_wh=ev.get("energy_wh"), gpu_avg_w=ev.get("power_avg_w"),
+                                   energy_method=ev.get("energy_method"))
                     elif t == "error":
                         rec["outcome"] = "error"
             return "ok"
@@ -593,6 +632,7 @@ class Gateway(BaseHTTPRequestHandler):
             reason, wake = pick
             if wake:
                 self.wake("question answered by backup")
+                rec["woke_main"] = 1
             rec.update(served_by="backup", backup_reason=reason, start_state=self.current()[0])
             self._send({"type": "status", "state": "ready", "server": "backup", "detail": reason})
             rec["forwarded_s"] = round(time.monotonic() - t0, 3)
@@ -631,6 +671,7 @@ class Gateway(BaseHTTPRequestHandler):
             if state == "asleep":
                 self._send({"type": "status", "state": "asleep"})
             self.wake()
+            rec["woke_main"] = 1
             last = 0.0
             while True:
                 with st.lock:
@@ -677,6 +718,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bridge", required=True, help="bridge URL on Capo-Bot, e.g. http://192.168.1.50:8787")
     ap.add_argument("--gateway-key", default=os.environ.get("MEDIPREDICT_GATEWAY_KEY"))
+    ap.add_argument("--research-db", default=os.environ.get("MEDIPREDICT_RESEARCH_DB", "research.sqlite"),
+                    help="SQLite file for the prompt log, smart-plug readings and demo usage ('' to turn off)")
+    ap.add_argument("--meter-kwh", default=os.environ.get("MEDIPREDICT_METER_KWH", "sensor.server_pc_summation_delivered"))
+    ap.add_argument("--meter-power", default=os.environ.get("MEDIPREDICT_METER_POWER", "sensor.server_pc_power"))
     ap.add_argument("--backup-bridge", default=os.environ.get("MEDIPREDICT_BACKUP_BRIDGE"),
                     help="a second bridge on Atlas with its own model, e.g. http://127.0.0.1:8790: it answers while "
                          "Capo-Bot is asleep, waking or unreachable, and takes overflow when Capo-Bot is busy")
@@ -720,7 +765,8 @@ def main():
     Gateway.state = State(opts.state_file)
     Gateway.log = Log(opts.log_file)
     Gateway.petition = PetitionStore(opts.petition_db)
-    Gateway.portal = Portal(opts, Gateway.petition, Gateway.log)
+    Gateway.research = ResearchDB(opts.research_db) if opts.research_db else None
+    Gateway.portal = Portal(opts, Gateway.petition, Gateway.log, Gateway.research)
     if opts.admin_password:
         print(f"Signature portal: {Gateway.portal.base}/login (user {Gateway.portal.user})")
     threading.Thread(target=Gateway.idle_loop, daemon=True).start()

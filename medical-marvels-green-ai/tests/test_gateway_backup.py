@@ -58,7 +58,8 @@ def start_gateway(tmp, main_url, backup_url, sleeping=False):
     p = subprocess.Popen([sys.executable, str(SERVER / "gateway.py"), "--bridge", main_url, "--wake-cmd", "true",
                           "--wake-timeout", "3", "--idle-suspend", "0", "--port", str(port),
                           "--petition-db", str(tmp / f"p-{port}.sqlite"), "--state-file", str(state),
-                          "--log-file", str(tmp / f"log-{port}.jsonl"), "--origin", "https://energyefficientai.org"]
+                          "--log-file", str(tmp / f"log-{port}.jsonl"), "--origin", "https://energyefficientai.org",
+                          "--research-db", str(tmp / f"research-{port}.sqlite")]
                          + (["--backup-bridge", backup_url] if backup_url else []),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(50):

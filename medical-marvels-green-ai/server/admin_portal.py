@@ -137,6 +137,11 @@ input[type=search],input[type=text],input[type=password]{font:inherit;padding:9p
 .ua{max-width:320px;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 .bars div{display:flex;gap:10px;align-items:center;font-size:13px;margin:4px 0}.bars span.b{background:var(--green);height:10px;display:inline-block}
 .bars .rl{width:14em}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--green)}.tabs a:hover{color:var(--ink)}
+form.inline{display:inline-flex;gap:6px;align-items:center;margin:0}.chip{border:1px solid var(--line);background:#fff;padding:4px 10px}
+.linkish{background:none;border:0;color:var(--green);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline;padding:0}
+.bar input[type=text]{max-width:220px}button[disabled]{opacity:.6;cursor:default}
 .goal{margin-top:20px;background:#fff;border:1px solid var(--line);padding:16px}
 .goal-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}.goal-row b{font-size:26px}
 .goal-track{height:12px;background:#E6E7DF;margin-top:10px;overflow:hidden}.goal-fill{display:block;height:100%;width:0;background:var(--green)}.stats b.latest{font-size:15px;padding-top:9px}.mt{margin-top:16px}
@@ -144,8 +149,8 @@ input[type=search],input[type=text],input[type=password]{font:inherit;padding:9p
 
 
 class Portal:
-    def __init__(self, opts, store, log):
-        self.opts, self.store, self.log = opts, store, log
+    def __init__(self, opts, store, log, research=None):
+        self.opts, self.store, self.log, self.research = opts, store, log, research
         p = "/" + (opts.admin_path or "admin").strip("/")
         self.base = p
         self.user = opts.admin_user or "admin"
@@ -184,6 +189,8 @@ class Portal:
                 return self._dashboard(h, sess, notice)
             if sub == "/export.csv":
                 return self._export(h, sess) if sess else self._redirect(h, self.base + "/login")
+            if sub == "/usage":
+                return self._usage(h, sess) if sess else self._redirect(h, self.base + "/login")
             return h.send_error(404)
         if method == "POST":
             if not self._same_origin(h):
@@ -199,6 +206,10 @@ class Portal:
                 return self._redirect(h, self.base + "/login", clear=True)
             if sub == "/delete":
                 return self._delete(h, sess, form)
+            if sub in ("/usage/hide", "/usage/show") and self.research:
+                ip = form.get("ip") or (self._ip(h) if form.get("mine") else "")
+                self.research.set_excluded(ip, sub == "/usage/hide")
+                return self._redirect(h, self.base + "/usage")
         return h.send_error(404)
 
     # ---------------------------------------------------------------- helpers
@@ -354,6 +365,7 @@ class Portal:
                 "</tr>")
         note = f'<div class="msg ok">{esc(notice)}</div>' if notice else ""
         body = f"""<main>
+{self._tabs("petition")}
 <div class="top"><div><h1>Petition signatures</h1>
 <p class="muted">Signed in as {esc(sess["user"])}. Times shown in {esc(self.opts.admin_tz or "UTC")}. Sessions end after 30 idle minutes.</p></div>
 <div class="bar"><a class="btn" href="{self.base}/export.csv">Download CSV</a>
@@ -386,6 +398,85 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
 [...tb.rows].sort((a,b)=>{const x=key(a),y=key(b);const nx=+x,ny=+y;const c=(!isNaN(nx)&&!isNaN(ny)&&x!==''&&y!=='')?nx-ny:x.localeCompare(y);return dir==='asc'?c:-c}).forEach(r=>tb.appendChild(r))}));
 """
         return self._page(h, 200, "Petition signatures", body, script)
+
+    def _tabs(self, current: str) -> str:
+        tabs = [("petition", "Petition", self.base + "/"), ("usage", "AI demo usage", self.base + "/usage")]
+        return ('<nav class="tabs" aria-label="Portal sections">' + "".join(
+            f'<a href="{u}"{" aria-current=page" if k == current else ""}>{html.escape(t)}</a>' for k, t, u in tabs)
+            + "</nav>")
+
+    def _usage(self, h, sess):
+        esc = html.escape
+        if not self.research:
+            return self._page(h, 200, "AI demo usage", f"<main>{self._tabs('usage')}<p>Usage logging is off.</p></main>")
+        hidden = self.research.excluded_ips()
+        convs = self.research.conversations(exclude=hidden)
+        today = dt.datetime.now(self.tz or dt.timezone.utc).strftime("%Y-%m-%d")
+        n_q = sum(c["questions"] for c in convs)
+        ips = {c["ip"] for c in convs}
+        today_n = sum(1 for c in convs if self._fmt_time(c["started"])[:10] == today)
+        backup_q = sum(c["backup"] for c in convs)
+        my_ip = self._ip(h)
+        rows = []
+        for c in convs:
+            served = []
+            if c["questions"] - c["backup"]:
+                served.append(f"Capo-Bot {c['questions'] - c['backup']}")
+            if c["backup"]:
+                served.append(f"Atlas {c['backup']}")
+            rows.append(
+                "<tr>"
+                f'<td class="mono" data-sort="{esc(c["started"])}">{esc(self._fmt_time(c["started"]))}</td>'
+                f'<td class="mono">{esc(c["ip"] or "")}{" <span class=muted>(you)</span>" if c["ip"] == my_ip else ""}</td>'
+                f'<td class="mono">{esc(c["country"] or "")}</td>'
+                f'<td class="mono">{c["questions"]}</td>'
+                f'<td class="mono">{c["direct"]} / {c["thinking"]}</td>'
+                f'<td>{esc(", ".join(served))}</td>'
+                f'<td class="mono">{c["gpu_wh"]:.3f}</td>'
+                f'<td class="mono" data-sort="{esc(c["last"])}">{esc(self._fmt_time(c["last"]))}</td>'
+                f'<td><form method="post" action="{self.base}/usage/hide" class="inline"><input type="hidden" name="csrf" '
+                f'value="{sess["csrf"]}"><input type="hidden" name="ip" value="{esc(c["ip"] or "")}">'
+                f'<button class="btn danger" type="submit">Hide IP</button></form></td>'
+                "</tr>")
+        chips = "".join(
+            f'<form method="post" action="{self.base}/usage/show" class="inline chip"><input type="hidden" name="csrf" '
+            f'value="{sess["csrf"]}"><input type="hidden" name="ip" value="{esc(ip)}"><span class="mono">{esc(ip)}</span>'
+            f'<button type="submit" class="linkish" aria-label="Show {esc(ip)} again">show again</button></form>'
+            for ip in hidden) or '<span class="muted">None</span>'
+        mine_hidden = my_ip in hidden
+        body = f"""<main>
+{self._tabs("usage")}
+<div class="top"><div><h1>AI demo usage</h1>
+<p class="muted">Conversations with the MediPredict demo. Questions and answers are never stored, only when a conversation
+happened, where it came from and how it was answered. Follow-up questions count toward the same conversation.</p></div></div>
+<div class="goal"><div class="goal-row"><span><b>{len(convs):,}</b> conversations</span>
+<span class="muted">{today_n} today · {n_q:,} questions · {len(ips)} different IPs · {backup_q} answered by Atlas</span></div></div>
+<h2>Hidden IPs</h2>
+<p class="muted">Hide your own or the team's IPs so testing doesn't count. Hidden conversations are still kept, just not shown or counted.</p>
+<div class="bar">{chips}</div>
+<div class="bar">
+<form method="post" action="{self.base}/usage/hide" class="inline"><input type="hidden" name="csrf" value="{sess["csrf"]}">
+<input type="hidden" name="mine" value="1"><button class="btn quiet" type="submit"{" disabled" if mine_hidden else ""}>
+{"Your IP is hidden" if mine_hidden else "Hide my IP (" + esc(my_ip) + ")"}</button></form>
+<form method="post" action="{self.base}/usage/hide" class="inline"><input type="hidden" name="csrf" value="{sess["csrf"]}">
+<input type="text" name="ip" placeholder="Another IP to hide" aria-label="IP to hide"> <button class="btn quiet" type="submit">Hide</button></form>
+</div>
+<h2>Conversations</h2>
+<div class="bar"><input type="search" id="q" placeholder="Search IP, country, date" aria-label="Search conversations">
+<span class="muted" id="shown">{len(convs)} shown</span></div>
+<div class="scroll"><table id="t"><thead><tr><th>Started</th><th>IP address</th><th>Country</th><th>Questions</th>
+<th>Direct / Thinking</th><th>Answered by</th><th>GPU Wh</th><th>Last question</th><th></th></tr></thead>
+<tbody>{"".join(rows) or '<tr><td colspan="9" class="muted">No conversations yet.</td></tr>'}</tbody></table></div>
+<p class="muted mt">Times in {esc(self.opts.admin_tz or "UTC")}. Country comes from Cloudflare.</p>
+</main>"""
+        script = """
+const q=document.getElementById('q'),rows=[...document.querySelectorAll('#t tbody tr')],shown=document.getElementById('shown');
+q.addEventListener('input',()=>{const s=q.value.toLowerCase();let n=0;rows.forEach(r=>{const m=r.textContent.toLowerCase().includes(s);r.hidden=!m;if(m)n++});shown.textContent=n+' shown'});
+document.querySelectorAll('#t th').forEach((th,i)=>th.addEventListener('click',()=>{const tb=document.querySelector('#t tbody');const dir=th.dataset.dir=th.dataset.dir==='asc'?'desc':'asc';
+const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''};
+[...tb.rows].sort((a,b)=>{const x=key(a),y=key(b);const nx=parseFloat(x),ny=parseFloat(y);const c=(!isNaN(nx)&&!isNaN(ny)&&/^[0-9.]+$/.test(x)&&/^[0-9.]+$/.test(y))?nx-ny:x.localeCompare(y);return dir==='asc'?c:-c}).forEach(r=>tb.appendChild(r))}));
+"""
+        return self._page(h, 200, "AI demo usage", body, script)
 
     def _export(self, h, sess):
         data = self.store.csv_full(self._fmt_time).encode("utf-8-sig")

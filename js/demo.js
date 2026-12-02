@@ -59,6 +59,14 @@
   document.querySelectorAll("[data-if-finetuned]").forEach(function (n) { n.hidden = !cfg.fineTuned; });
 
   var history = [];
+  // A random id per conversation (new one on "New conversation"), so follow-ups count as one
+  // conversation in the team's usage stats. It carries nothing about the visitor or the questions.
+  function newConversationId() {
+    var a = new Uint8Array(12);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+  var conversationId = newConversationId();
   var busy = false;
   var latestRun = null;
 
@@ -134,6 +142,7 @@
   clearBtn.addEventListener("click", function () {
     if (latestRun) latestRun.cancel();
     history = [];
+    conversationId = newConversationId();
     session = { used: 0, allThinking: 0, idle: 0, n: 0, source: null };
     renderSavings();
     thread.innerHTML = "";
@@ -313,7 +322,7 @@
     var msgs = history.slice(-(cfg.historyLimit || 12)).concat([{ role: "user", content: this.text }]);
     var body = cfg.protocol === "ollama"
       ? { model: cfg.model, stream: true, messages: (cfg.system ? [{ role: "system", content: cfg.system }] : []).concat(msgs) }
-      : { messages: msgs };
+      : { messages: msgs, conversation_id: conversationId };
     this.ctrl = new AbortController();
     var timer = setTimeout(function () { self.ctrl.abort(); }, cfg.connectTimeoutMs || 20000);
     fetch(cfg.endpoint, {

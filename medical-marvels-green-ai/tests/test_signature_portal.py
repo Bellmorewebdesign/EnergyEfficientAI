@@ -24,7 +24,7 @@ def gw(tmp_path_factory):
     p = subprocess.Popen([sys.executable, str(SERVER / "gateway.py"), "--bridge", "http://127.0.0.1:1",
                           "--wake-cmd", "true", "--idle-suspend", "0", "--port", str(port),
                           "--petition-db", str(d / "p.sqlite"), "--state-file", str(d / "s.json"),
-                          "--log-file", str(d / "log.jsonl"), "--admin-password", "pw-for-tests",
+                          "--log-file", str(d / "log.jsonl"), "--research-db", str(d / "research.sqlite"), "--admin-password", "pw-for-tests",
                           "--admin-path", "secret-portal", "--insecure-cookies",
                           "--origin", "https://energyefficientai.org"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
