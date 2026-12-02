@@ -77,7 +77,7 @@
 
   // Energy panel: totals for this conversation, updated after every answer.
   var SV = cfg.savings || {};
-  var session = { used: 0, allThinking: 0, n: 0, source: null };
+  var session = { used: 0, allThinking: 0, idle: 0, n: 0, source: null };
   function svText(id, t) { var n = document.getElementById(id); if (n) n.textContent = t; }
   function fmtLb(v) {
     return v >= 2000 ? (v / 2000).toFixed(v >= 20000 ? 0 : 1) + " tons" : v >= 10 ? Math.round(v).toLocaleString("en-US") + " lb" : v.toFixed(1) + " lb";
@@ -86,13 +86,19 @@
     if (!document.getElementById("savings")) return;
     if (!session.n) {
       svText("sv-used", "0 Wh"); svText("sv-pct", "\u2013"); svText("sv-co2", "\u2013");
+      svText("sv-b-route", "\u2013"); svText("sv-b-idle", SV.idleWhPerAnswer ? "\u2013" : "being measured");
       svText("sv-src", "Ask a question to start the meter.");
       return;
     }
     svText("sv-used", fmtWh(session.used));
     svText("sv-used-l", "used for " + session.n + (session.n === 1 ? " answer" : " answers") + " so far");
-    var saved = Math.max(0, session.allThinking - session.used);
-    var pct = session.allThinking > 0 ? Math.round(100 * saved / session.allThinking) : 0;
+    // One combined figure; the breakdown below splits it into routing/optimization and powering down.
+    var baseline = session.allThinking + session.idle;
+    var saved = Math.max(0, baseline - session.used);
+    var pct = baseline > 0 ? Math.round(100 * saved / baseline) : 0;
+    var routePct = baseline > 0 ? Math.round(100 * Math.max(0, session.allThinking - session.used) / baseline) : 0;
+    svText("sv-b-route", routePct + "%");
+    svText("sv-b-idle", SV.idleWhPerAnswer ? Math.max(0, pct - routePct) + "%" : "being measured");
     svText("sv-pct", pct + "%");
     svText("sv-pct-l", pct > 0 ? "less than an unoptimized model"
       : "saved so far: every question needed full reasoning");
@@ -111,8 +117,8 @@
     var ratio = (session.source === "pc" && SV.thinkingRatioPc) || SV.thinkingRatio || 1;
     session.used += e;
     // Unoptimized baseline: base model, always Thinking, no routing, never powering down.
-    session.allThinking += (mode === "think" ? e * (SV.thinkingAnswerRatio || 1) : e * ratio)
-      + (SV.idleWhPerAnswer || 0);
+    session.allThinking += mode === "think" ? e * (SV.thinkingAnswerRatio || 1) : e * ratio;
+    session.idle += SV.idleWhPerAnswer || 0;        // powering down between questions, once measured
     session.n += 1;
     renderSavings();
   }
@@ -128,7 +134,7 @@
   clearBtn.addEventListener("click", function () {
     if (latestRun) latestRun.cancel();
     history = [];
-    session = { used: 0, allThinking: 0, n: 0, source: null };
+    session = { used: 0, allThinking: 0, idle: 0, n: 0, source: null };
     renderSavings();
     thread.innerHTML = "";
     empty.hidden = false;
@@ -195,6 +201,51 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Answers often use markdown (**bold**, headings, numbered and bulleted lists). Render it as real
+  // formatting. Everything the model writes is HTML-escaped FIRST; only our own tags are added after.
+  function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function inlineMd(t) {
+    return esc(t)
+      .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_\n]+?)__/g, "<strong>$1</strong>")
+      .replace(/(^|[^*\w])\*([^*\n]+?)\*(?!\w)/g, "$1<em>$2</em>")
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\*\*/g, "");                                  // a bold marker still open mid-stream
+  }
+  function renderMd(text) {
+    var out = [], para = [], list = null, sub = null;
+    function closeSub() { if (sub) { out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, "<ul>" + sub.join("") + "</ul></li>"); sub = null; } }
+    function closeList() { closeSub(); if (list) { out.push("</" + list + ">"); list = null; } }
+    function flushPara() { if (para.length) { out.push("<p>" + para.join("<br>") + "</p>"); para = []; } }
+    text.replace(/\r/g, "").split("\n").forEach(function (line) {
+      var m;
+      if (!line.trim()) { flushPara(); closeList(); return; }
+      if ((m = line.match(/^\s*#{1,6}\s+(.*)$/)) || (m = line.match(/^\s*\*\*([^*]+)\*\*\s*:?\s*$/))) {
+        flushPara(); closeList(); out.push("<h4>" + inlineMd(m[1].replace(/\*\*/g, "")) + "</h4>"); return;
+      }
+      var indent = (line.match(/^\s*/) || [""])[0].length;
+      if ((m = line.match(/^\s*[-*•]\s+(.*)$/)) && list && indent >= 2) {
+        (sub = sub || []).push("<li>" + inlineMd(m[1]) + "</li>"); return;
+      }
+      var num = line.match(/^\s*(\d+)[.)]\s+(.*)$/), bul = line.match(/^\s*[-*•]\s+(.*)$/);
+      if (num || bul) {
+        flushPara(); closeSub();
+        var kind = num ? "ol" : "ul";
+        if (list !== kind) { closeList(); out.push(num && num[1] !== "1" ? '<ol start="' + num[1] + '">' : "<" + kind + ">"); list = kind; }
+        out.push("<li>" + inlineMd(num ? num[2] : bul[1]) + "</li>");
+        return;
+      }
+      if (list) {
+        if (indent >= 2) { out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, "<br>" + inlineMd(line.trim()) + "</li>"); return; }
+        closeList();
+      }
+      para.push(inlineMd(line.trim()));
+    });
+    flushPara(); closeList();
+    return out.join("");
+  }
+  function showAnswer(node, text) { node.classList.add("md"); node.innerHTML = renderMd(text); }
+
   function Run(text, userLi, botLi, botText) {
     this.text = text;
     this.userLi = userLi;
@@ -343,7 +394,7 @@
         this.ev.start = true;
         this.answer += e.text || "";
         var stick = nearBottom();
-        this.botText.textContent = this.answer;   // answer shows as soon as it arrives
+        showAnswer(this.botText, this.answer);   // answer shows as soon as it arrives, formatted
         if (stick) window.scrollTo(0, document.body.scrollHeight);
         break;
       case "idle":

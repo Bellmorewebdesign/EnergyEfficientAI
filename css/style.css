@@ -891,3 +891,25 @@ details.usage[open] > summary::after { content: "–"; }
 .explain-body .plain { margin: 0 0 10px; padding-left: 1.1em; }
 .explain-body .plain li { margin: 8px 0; }
 .explain-body .mtable { margin: 14px 0; }
+
+/* Formatted answers (markdown rendered safely in js/demo.js) */
+.msg-bot .bubble-bot.md { white-space: normal; }
+.bubble-bot.md p { margin: 0 0 .8em; }
+.bubble-bot.md h4 { font-size: 1.05rem; font-weight: 600; margin: 1em 0 .35em; letter-spacing: 0; }
+.bubble-bot.md h4:first-child { margin-top: 0; }
+.bubble-bot.md ul, .bubble-bot.md ol { margin: .2em 0 .9em; padding-left: 1.4em; }
+.bubble-bot.md li { margin: .3em 0; }
+.bubble-bot.md li ul { margin: .3em 0 .2em; }
+.bubble-bot.md code { font-family: var(--mono); font-size: .9em; background: rgba(0,0,0,.05); padding: 0 .25em; }
+.bubble-bot.md > :last-child { margin-bottom: 0; }
+
+/* Energy panel breakdown */
+.sv-breakdown { margin-top: 10px; }
+.sv-breakdown > summary { cursor: pointer; font-size: .9rem; color: var(--green); font-weight: 600; list-style: none; }
+.sv-breakdown > summary::-webkit-details-marker { display: none; }
+.sv-breakdown > summary::after { content: " +"; font-family: var(--mono); font-weight: 400; }
+.sv-breakdown[open] > summary::after { content: " \2013"; }
+.sv-breakdown dl { margin: 8px 0 0; border-top: 1px solid var(--line); }
+.sv-breakdown dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sv-breakdown dt { color: var(--ink-2); }
+.sv-breakdown dd { margin: 0; font-family: var(--mono); font-weight: 500; }
