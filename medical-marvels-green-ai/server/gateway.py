@@ -275,16 +275,29 @@ class Gateway(BaseHTTPRequestHandler):
                 st.lock.notify_all()
 
     @classmethod
+    def idle_limit(cls) -> float:
+        """Idle seconds before suspending Capo-Bot. --idle-suspend-file (if it exists) overrides --idle-suspend,
+        so a test schedule can switch sleep on and off without restarting the gateway."""
+        f = cls.opts.idle_suspend_file
+        if f and os.path.exists(f):
+            try:
+                return duration(open(f).read().strip() or "0")
+            except Exception:
+                pass
+        return cls.opts.idle_suspend
+
+    @classmethod
     def idle_loop(cls):
         st, o = cls.state, cls.opts
         while True:
             time.sleep(o.idle_check)
-            if o.idle_suspend <= 0:
+            limit = cls.idle_limit()
+            if limit <= 0:
                 continue
             with st.lock:
                 idle_for = time.monotonic() - st.last_answer_end
                 eligible = not (st.sleeping or st.waking or st.phase or st.in_flight)
-            if eligible and idle_for >= o.idle_suspend:
+            if eligible and idle_for >= limit:
                 code, res = cls.guarded_sleep("idle")
                 if code != 200:
                     cls.log.write(event="idle_suspend_skipped", at=now_iso(), idle_s=round(idle_for, 1), result=res)
@@ -581,7 +594,10 @@ class Gateway(BaseHTTPRequestHandler):
             setattr(st, counter, getattr(st, counter) + 1)
         sent = False
         try:
-            with self.bridge_req("/api/chat", json.loads(body or b"{}"), timeout=self.opts.answer_timeout,
+            payload = json.loads(body or b"{}")
+            if isinstance(payload, dict):
+                payload.pop("force_mode", None)          # test-only field: visitors can never force a mode
+            with self.bridge_req("/api/chat", payload, timeout=self.opts.answer_timeout,
                                  backup=backup) as res:
                 for raw in res:
                     if not raw.strip():
@@ -735,6 +751,8 @@ def main():
     ap.add_argument("--wake-timeout", type=duration, default=duration("120s"))
     ap.add_argument("--idle-suspend", type=duration, default=duration(os.environ.get("MEDIPREDICT_IDLE_SUSPEND", "30m")),
                     help="suspend Capo-Bot after this long with no answers (0 = never)")
+    ap.add_argument("--idle-suspend-file", default=os.environ.get("MEDIPREDICT_IDLE_SUSPEND_FILE"),
+                    help="file holding the idle time (e.g. 30m, or 0 for never); read on every check, overrides --idle-suspend")
     ap.add_argument("--idle-check", type=duration, default=duration("15s"), help="how often to check the idle timer")
     ap.add_argument("--suspend-timeout", type=duration, default=duration("60s"), help="wait this long for Capo-Bot to go down")
     ap.add_argument("--answer-timeout", type=duration, default=duration("10m"))

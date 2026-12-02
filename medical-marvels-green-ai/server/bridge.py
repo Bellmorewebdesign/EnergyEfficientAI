@@ -244,6 +244,7 @@ class Bridge(BaseHTTPRequestHandler):
     waiting = 0
     active = 0
     suspend_until = 0.0      # wall clock; while in the future, a suspend is under way
+    batch_until = 0.0        # wall clock; while in the future, an energy test batch is running (see force_mode)
     waiting_lock = threading.Lock()
     opts: argparse.Namespace
 
@@ -269,7 +270,7 @@ class Bridge(BaseHTTPRequestHandler):
         with Bridge.waiting_lock:
             active, queued = Bridge.active, Bridge.waiting
         suspending = self.suspending()
-        job = gpu_job_running(self.opts)
+        job = gpu_job_running(self.opts) or ("energy test batch" if time.time() < Bridge.batch_until else None)
         return {"service": "up", "ready": (not suspending) and not job and ollama_ready(self.opts),
                 "model": self.opts.model, "active": active, "queued": queued, "training": bool(job),
                 "gpu_job": job, "suspending": suspending}
@@ -331,6 +332,9 @@ class Bridge(BaseHTTPRequestHandler):
             length = min(int(self.headers.get("Content-Length", 0)), 200_000)
             body = json.loads(self.rfile.read(length) or b"{}")
             messages = clean_messages(body.get("messages"))
+            # Energy test batches (scripts/plug_batch.py) force a mode. The gateway strips this field from
+            # visitors' requests, so only the test, which talks to this bridge directly with the key, sets it.
+            force = body.get("force_mode") if body.get("force_mode") in ("direct", "thinking", "route") else None
         except Exception:
             return self.send_error(400, "bad request")
 
@@ -364,7 +368,7 @@ class Bridge(BaseHTTPRequestHandler):
                 with Bridge.waiting_lock:
                     Bridge.waiting -= 1
             try:
-                self._answer(messages, t_received)
+                self._answer(messages, t_received, force)
             finally:
                 self.gpu_lock.release()
         except (BrokenPipeError, ConnectionResetError):
@@ -373,8 +377,12 @@ class Bridge(BaseHTTPRequestHandler):
             with Bridge.waiting_lock:
                 Bridge.active -= 1
 
-    def _answer(self, messages, t_received):
+    def _answer(self, messages, t_received, force=None):
         route = choose_route(messages, self.opts)
+        if force:
+            Bridge.batch_until = time.time() + 120      # keep visitors on the backup while the batch runs
+            if force != "route":                         # "route": normal routing, but still a test request
+                route.update(mode=force, reason=f"Forced to {force} by the energy test batch")
         if self.opts.server_name:
             route["server"] = self.opts.server_name
         self._send({"type": "route", **{k: v for k, v in route.items() if not k.startswith("_")}})
