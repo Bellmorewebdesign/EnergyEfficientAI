@@ -60,16 +60,16 @@
 window.DEMO_CONFIG = {
   endpoint: "https://api.energyefficientai.org/api/chat",
   protocol: "medipredict",
-  model: "qwen3:8b",
+  model: "medipredict-qwen3-8b-v3",
   system: "You are MediPredict, a medical education assistant. Answer clearly and briefly. You do not give medical advice; for emergencies, tell people to contact emergency services.",
   historyLimit: 12,
   connectTimeoutMs: 20000,
   renders: { pc: null },
-  fineTuned: false,
+  fineTuned: true,
   savings: {
-    thinkingRatio: 3.9,          // GPU, 30 Nov 2026: Thinking 0.191 vs Direct 0.049 Wh median, same 20 questions
+    thinkingRatio: 2.25,         // GPU, 3 Dec 2026 eval (58 q x 2): base always-Thinking 0.297 Wh / v3 direct-first 0.132 Wh
     thinkingRatioPc: null,       // whole-PC ratio from the smart-plug test, once measured
-    thinkingAnswerRatio: 1,      // unoptimized Thinking / our Thinking (1 until a fine-tuned model is live)
+    thinkingAnswerRatio: 1.035,  // GPU, 3 Dec eval: base Thinking 0.297 Wh / v3 Thinking 0.287 Wh
     idleWhPerAnswer: null,       // average idle energy saved per answer by powering down (smart plug), once measured
     questionsPerDay: 1000000,    // projection scale
     pue: 1.5,                    // data center overhead (cooling, power delivery); typical facilities ~1.5

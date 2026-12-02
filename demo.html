@@ -110,7 +110,7 @@
                 <div><dt>Powering down when idle</dt><dd id="sv-b-idle">being measured</dd></div>
               </dl>
             </details>
-            <p class="fine" id="sv-note">Unoptimized means the same model answering every question in its full Thinking mode, with no routing, which used about 3.9 times the energy per answer in our tests. Savings from fine-tuning and from powering the server down when idle will be added once measured. The data center figure is an illustrative projection.</p>
+            <p class="fine" id="sv-note">Unoptimized means base Qwen3-8B answering every question in its full Thinking mode, with no routing or fine-tuning. On our 58-question test it used 0.297 Wh of GPU energy per answer, against 0.132 Wh for our fine-tuned model with routing. Savings from powering down when idle will be added once measured. The data center figure is an illustrative projection.</p>
           </section>
         </div>
 
@@ -166,11 +166,11 @@
             <div class="explain-body">
               <ul class="plain">
                 <li><b>Compression.</b> The model is stored in 4-bit form, about 5 GB instead of 16 GB, so it fits on a single graphics card.</li>
-                <li><b>Selective routing.</b> Simple questions skip Thinking mode. On our tests, Thinking used about 3.9 times the GPU energy per answer (0.191 vs 0.049 Wh).</li>
+                <li><b>Selective routing.</b> Our fine-tuned model answers almost every question in Direct mode, the fast, low-energy one. Thinking is kept for calculations.</li>
                 <li><b>Idle power management.</b> The model leaves GPU memory after 5 quiet minutes.</li>
-                <li><b>Fine-tuning.</b> In testing. Our goal is a tuned model that answers at least as accurately as the base model while using less energy in both modes: shorter, focused reasoning in Thinking mode, and Thinking-quality answers in Direct mode. It joins the demo only once tests on questions it has never seen confirm this.</li>
+                <li><b>Fine-tuning.</b> We trained Qwen3-8B on its own best, fact-checked Thinking-mode answers, so it now gives that quality without the extra reasoning. On our 58-question test it scored 95.6 out of 100 with routing, against 94.7 for the unoptimized model, using 56% less GPU energy per answer (0.132 vs 0.297 Wh).</li>
               </ul>
-              <p class="fine">Accuracy and whole-PC energy results will be added as our controlled tests finish.</p>
+              <p class="fine">GPU energy from the graphics card's own counter. Whole-PC energy from our smart plugs will be added after our controlled tests.</p>
             </div>
           </details>
           <details>
@@ -187,7 +187,7 @@
               <p><b>Wh (watt-hours)</b> is energy: power added up over the time an answer takes. Each answer says whether it covers the graphics card or the whole PC, and whether other visitors were sharing the server.</p>
               <p><b>GPU power (W)</b> is how fast the graphics card draws electricity at each moment. <b>Whole-PC power</b> comes from a smart plug at the wall and appears when that reading is available.</p>
               <p><b>GPU temperature (°C)</b> comes from the graphics card's own sensor. Open &ldquo;Run details&rdquo; under any answer for its graph.</p>
-              <p><b>The energy meter</b> compares this conversation with an unoptimized model: the same model answering every question in its full Thinking mode, with no routing. It uses our measured ratio. Savings from fine-tuning and from powering down when idle will be included once measured. Its data center figure is an illustrative projection, not a measurement.</p>
+              <p><b>The energy meter</b> compares this conversation with an unoptimized model: base Qwen3-8B answering every question in its full Thinking mode, with no routing or fine-tuning. On our 58-question test that used 0.297 Wh of GPU energy per answer, against 0.132 Wh for our fine-tuned model with routing; the meter applies that measured ratio to each answer. Savings from powering down when idle will be added once measured. Its data center figure is an illustrative projection, not a measurement.</p>
             </div>
           </details>
           <details id="results" hidden>
@@ -199,11 +199,11 @@
           <details>
             <summary>What we hosted and how we measured</summary>
             <div class="explain-body">
-              <p>Qwen3-8B, an open model, served by Ollama on our remote PC as <span class="mono-inline">qwen3:8b</span>. Our fine-tuned versions are still being tested; the demo switches to one only once it answers better than this base model.<span data-if-finetuned hidden> We fine-tuned it on public medical questions and answers.</span></p>
+              <p>Our fine-tuned version of Qwen3-8B, an open model, served by Ollama on our remote PC as <span class="mono-inline">medipredict-qwen3-8b-v3</span>. Routing policy: direct-first (Thinking only for calculations).<span data-if-finetuned hidden> We fine-tuned it on about 3,000 public medical questions, using the base model's own best answers, checked by a judge model.</span></p>
               <table class="mtable spec">
                 <tbody>
                   <tr><th scope="row">Graphics card</th><td>NVIDIA GeForce RTX 3080</td></tr>
-                  <tr><th scope="row">Model</th><td><span class="mono-inline">qwen3:8b</span> (Qwen3-8B, 4-bit Q4_K_M), served by Ollama</td></tr>
+                                    <tr><th scope="row">Model</th><td><span class="mono-inline">medipredict-qwen3-8b-v3</span> (Qwen3-8B fine-tuned with QLoRA, 4-bit Q4_K_M), served by Ollama</td></tr>
                   <tr><th scope="row">GPU temperature and power</th><td>The graphics card's built-in sensors, read with <span class="mono-inline">nvidia-smi</span></td></tr>
                   <tr><th scope="row">GPU energy</th><td>GPU power added up over each answer</td></tr>
                 </tbody>

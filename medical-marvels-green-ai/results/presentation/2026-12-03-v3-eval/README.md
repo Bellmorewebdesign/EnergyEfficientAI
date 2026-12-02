@@ -40,3 +40,17 @@ Energy caveat: on these exam-style questions v3 writes ~20% more tokens and uses
 (it was trained to give full explanations). On the demo-style eval its Thinking mode used 3% less. So the
 "cheaper Thinking" end goal holds on demo-style questions only; we do not claim fine-tuning saves inference power
 in general. The demo-relevant saving is Direct mode reaching base-Thinking quality (95.4 vs 94.7) at 0.107 vs 0.297 Wh.
+
+## Routing policies with v3 (same 58 questions x 2, judge as above)
+| Setup | Score | Any error | GPU Wh/answer | Thinking share |
+|---|---|---|---|---|
+| base, always Thinking (unoptimized) | 94.7 | 0.000 | 0.297 | 100% |
+| base + router v0.5 | 93.6 | 0.009 | 0.218 | 38% |
+| v3 + router v0.5 | 95.6 | 0.009 | 0.215 | 38% |
+| v3 + direct-detail | 95.0 | 0.017 | 0.166 | 10% |
+| **v3 + direct-first (deployed)** | **95.6** | 0.017 | **0.132** | 0% |
+| v3, Direct only | 95.4 | 0.000 | 0.107 | 0% |
+
+direct-first: Thinking only for calculations (none in this set); "in detail" requests answered in Direct with the
+longer-answer prompt. Result: 56% less GPU energy per answer than the unoptimized model, at a higher score.
+Policy chosen on this same set, so confirm on new questions before calling it final.

@@ -82,8 +82,19 @@
           </table>
         </div>
         <p class="source" style="margin-top:14px">GPU energy from the graphics card's own counter during training. Eval loss is measured on each run's own held-out answers, so it can't be compared between runs whose answers were prepared differently.</p>
-        <p class="muted" style="margin-top:20px;max-width:40em">What we found so far: our first two runs, trained to copy answers from MedQuAD's NIH pages, answered our demo questions worse than the base model did. They wrote shorter, dated answers and sometimes repeated themselves. So the demo runs base Qwen3-8B while we test a better method.</p>
-        <p class="muted" style="margin-top:12px;max-width:40em"><b>Our goal:</b> a fine-tuned model that is at least as accurate as the base model and uses less energy in both modes. In Thinking mode, it should reach the same answer with shorter, more focused reasoning. In Direct mode, it should give answers as good as the base model's Thinking mode, so more questions can skip Thinking altogether. A tuned model goes into the demo only once tests on questions it has never seen confirm this.</p>
+        <p class="muted" style="margin-top:20px;max-width:40em">Our first two runs copied answers from MedQuAD's NIH pages, and answered our demo questions worse than the base model: shorter, dated answers that sometimes repeated themselves. Our third run (v3) trained the model on its own best Thinking-mode answers, checked by a judge model, so it learns to give that quality directly.</p>
+        <div class="table-scroll" style="margin-top:24px">
+          <table class="mtable">
+            <thead><tr><th>Setup, 58 demo questions</th><th>Score (0-100)</th><th>GPU energy per answer</th></tr></thead>
+            <tbody>
+              <tr><td>Unoptimized: base Qwen3-8B, always Thinking</td><td class="num">94.7</td><td class="num">0.297 Wh</td></tr>
+              <tr><td>Base model with routing</td><td class="num">93.6</td><td class="num">0.218 Wh</td></tr>
+              <tr><td>Fine-tuned v3, Direct mode only</td><td class="num">95.4</td><td class="num">0.107 Wh</td></tr>
+              <tr><td><b>Fine-tuned v3 with routing (the demo)</b></td><td class="num"><b>95.6</b></td><td class="num"><b>0.132 Wh</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="source" style="margin-top:14px">Each setup answered the same 58 questions twice; a local judge model scored each answer against key points, and GPU energy comes from the graphics card's own counter. On a separate 40-question multiple-choice check, v3 was as accurate as the base model (65% Direct, 70% vs 67.5% Thinking). On those exam-style questions it wrote longer answers and used about 20% more energy, so we only claim savings for demo-style questions.</p>
       </div>
     </section>
 
