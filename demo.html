@@ -72,23 +72,23 @@
             <summary>Example questions</summary>
             <div class="ex-groups">
               <div>
-                <span class="label">Facts and comparisons · Direct mode</span>
+                <span class="label">Questions and explanations · Direct mode</span>
                 <ul>
                   <li><button type="button" data-example>What is anemia?</button></li>
-                  <li><button type="button" data-example>List the common symptoms of the flu.</button></li>
-                  <li><button type="button" data-example>What does hemoglobin do?</button></li>
                   <li><button type="button" data-example>Compare the warning signs of a stroke and a heart attack.</button></li>
-                  <li><button type="button" data-example>What is the difference between type 1 and type 2 diabetes?</button></li>
+                  <li><button type="button" data-example>Why does insulin lower blood sugar?</button></li>
+                  <li><button type="button" data-example>How does aspirin help prevent heart attacks?</button></li>
+                  <li><button type="button" data-example>Explain in detail how the heart pumps blood.</button></li>
                 </ul>
               </div>
               <div>
-                <span class="label">Why, how and in detail · Thinking mode</span>
+                <span class="label">Calculations · Thinking mode</span>
                 <ul>
-                  <li><button type="button" data-example>Why does insulin lower blood sugar?</button></li>
-                  <li><button type="button" data-example>How does aspirin help prevent heart attacks?</button></li>
-                  <li><button type="button" data-example>Explain how vaccines train the immune system.</button></li>
-                  <li><button type="button" data-example>Why does high blood pressure damage the kidneys?</button></li>
-                  <li><button type="button" data-example>Explain in detail how the heart pumps blood.</button></li>
+                  <li><button type="button" data-example>If a resting heart rate is 72 beats per minute, how many beats is that in 24 hours?</button></li>
+                  <li><button type="button" data-example>What is the BMI of someone who is 1.75 m tall and weighs 70 kg?</button></li>
+                  <li><button type="button" data-example>If someone drinks 250 mL of water 8 times a day, how many liters is that?</button></li>
+                  <li><button type="button" data-example>Blood pressure dropped from 150/95 to 130/85. How much did the systolic number fall?</button></li>
+                  <li><button type="button" data-example>An IV runs at 125 mL per hour for 8 hours. How much fluid is that in total?</button></li>
                 </ul>
               </div>
             </div>
@@ -176,8 +176,8 @@
           <details>
             <summary>Direct and Thinking modes</summary>
             <div class="explain-body">
-              <p><b>Direct mode</b> answers straight away. It handles definitions, lists and comparisons, like &ldquo;What is hypertension?&rdquo; or &ldquo;Compare the flu and a cold.&rdquo;</p>
-              <p><b>Thinking mode</b> works through the steps first. We keep it for &ldquo;why&rdquo; and &ldquo;how&rdquo; questions and requests for detail, where our tests showed it makes the biggest difference. It takes longer and uses more energy.</p>
+              <p><b>Direct mode</b> answers straight away. Our fine-tuned model gives full, careful answers this way, so it handles definitions, comparisons, &ldquo;why&rdquo; and &ldquo;how&rdquo; questions and detailed explanations.</p>
+              <p><b>Thinking mode</b> works through the steps first. We keep it for calculations, like a BMI or a fluid total, where working it out step by step matters. It takes longer and uses more energy.</p>
               <p>A small router reads each question and picks the mode before the GPU starts. Each answer shows which mode ran, and the animation follows the path the server actually chose.</p>
             </div>
           </details>
