@@ -143,6 +143,15 @@ def ollama_judge(base_url: str, model: str, messages: list[dict], think: bool = 
         return json.loads(r.read()).get("message", {}).get("content", "")
 
 
+def _safe(fn, msgs, log):
+    """One judge call; a network error or timeout counts as an unusable reply, never a crash."""
+    try:
+        return fn(msgs)
+    except Exception as ex:
+        log(f"  judge request failed: {type(ex).__name__}: {ex}")
+        return ""
+
+
 def run_judge(items, out_dir: Path, judge_fn, judge_name: str, retries: int = 2, log=print, confirm_fn=None):
     """judge_fn grades every answer. confirm_fn (optional, e.g. the same judge with thinking on) re-grades
     only answers the first pass says contain errors; its verdict replaces the first one. That keeps
@@ -162,13 +171,13 @@ def run_judge(items, out_dir: Path, judge_fn, judge_name: str, retries: int = 2,
             j = {"ok": False, "why": "not tried"}
             n_kp, n_ce = len(it["key_points"]), len(it.get("critical_errors") or [])
             for _ in range(retries + 1):
-                j = parse_judgment(judge_fn(judge_messages(it, a["answer"])), n_kp, n_ce)
+                j = parse_judgment(_safe(judge_fn, judge_messages(it, a["answer"]), log), n_kp, n_ce)
                 if j["ok"]:
                     break
             if j["ok"] and confirm_fn and (j["critical_errors"] or j["other_errors"]):
                 first = {k: j[k] for k in ("kp_score", "critical_errors", "other_errors")}
                 for _ in range(retries + 1):
-                    c = parse_judgment(confirm_fn(judge_messages(it, a["answer"])), n_kp, n_ce)
+                    c = parse_judgment(_safe(confirm_fn, judge_messages(it, a["answer"]), log), n_kp, n_ce)
                     if c["ok"]:
                         j = {**c, "confirmed": True, "first_pass": first}
                         break

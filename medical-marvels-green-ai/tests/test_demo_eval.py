@@ -187,3 +187,19 @@ def test_stops_after_repeated_load_failures(tmp_path):
     with pytest.raises(E.TooManyErrors):
         E.run_answers([ITEM] * 1, ["m"], ["direct", "thinking", "routed"], 3, tmp_path, Broken(), None, log=lambda *_: None)
     assert Broken.n == 3
+
+
+def test_judge_survives_request_errors(tmp_path):
+    E.run_answers([ITEM], ["base-model"], ["direct", "thinking"], 1, tmp_path, FakeClient(), None, log=lambda *_: None)
+    calls = {"n": 0}
+
+    def flaky(m):
+        calls["n"] += 1
+        if calls["n"] <= 3:
+            raise TimeoutError("timed out")
+        return fake_judge(m)
+    E.run_judge([ITEM], tmp_path, flaky, "fake", log=lambda *_: None)
+    js = E.read_jsonl(tmp_path / "judgments.jsonl")
+    assert len(js) == 2 and [j["ok"] for j in js] == [False, True]     # first left ungraded, run continued
+    E.run_judge([ITEM], tmp_path, fake_judge, "fake", log=lambda *_: None)  # a rerun grades the one left over
+    assert all(j["ok"] for j in {j["key"]: j for j in E.read_jsonl(tmp_path / "judgments.jsonl")}.values())
