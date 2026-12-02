@@ -40,7 +40,9 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=None, help="first N questions only (smoke test)")
     ap.add_argument("--no-energy", action="store_true", help="skip GPU energy (no NVIDIA GPU)")
     ap.add_argument("--judge-model", default="qwen3:14b")
-    ap.add_argument("--judge-think", action="store_true", help="let the judge reason first (slower)")
+    ap.add_argument("--judge-think", action="store_true", help="let the judge reason on every answer (slow)")
+    ap.add_argument("--no-confirm", action="store_true",
+                    help="skip re-checking flagged answers with the judge's reasoning mode")
     ap.add_argument("--base", default="qwen3:8b")
     ap.add_argument("--candidates", nargs="*", default=[])
     ap.add_argument("--n", type=int, default=40)
@@ -68,10 +70,13 @@ def main(argv=None) -> int:
         meta_path.write_text(json.dumps(meta, indent=2))
         E.run_answers(items, a.models, modes, a.repeats, out, OllamaClient(a.ollama), meter)
     elif a.phase == "judge":
-        meta.update(judge=a.judge_model + (" (thinking)" if a.judge_think else ""))
+        meta.update(judge=a.judge_model + (" (thinking)" if a.judge_think else
+                                           "" if a.no_confirm else ", flagged answers re-checked with thinking"))
         meta_path.write_text(json.dumps(meta, indent=2))
+        confirm = None if (a.no_confirm or a.judge_think) else (
+            lambda msgs: E.ollama_judge(a.ollama, a.judge_model, msgs, True))
         E.run_judge(items, out, lambda msgs: E.ollama_judge(a.ollama, a.judge_model, msgs, a.judge_think),
-                    meta["judge"])
+                    meta["judge"], confirm_fn=confirm)
     elif a.phase == "report":
         res = E.write_report(items, out, a.base, a.candidates, meta)
         print((out / "report.md").read_text())

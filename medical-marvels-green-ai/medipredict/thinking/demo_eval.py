@@ -124,14 +124,17 @@ def run_answers(items, models, modes, repeats, out_dir: Path, client, meter=None
 # ---------------------------------------------------------------- phase 2: judge
 def ollama_judge(base_url: str, model: str, messages: list[dict], think: bool = False, timeout: float = 600) -> str:
     body = {"model": model, "messages": messages, "stream": False, "format": JUDGE_SCHEMA, "think": think,
-            "keep_alive": "10m", "options": {"temperature": 0, "seed": 1, "num_ctx": 8192, "num_predict": 1200}}
+            "keep_alive": "10m", "options": {"temperature": 0, "seed": 1, "num_ctx": 8192, "num_predict": 5000 if think else 1200}}
     req = urllib.request.Request(base_url.rstrip("/") + "/api/chat", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read()).get("message", {}).get("content", "")
 
 
-def run_judge(items, out_dir: Path, judge_fn, judge_name: str, retries: int = 2, log=print):
+def run_judge(items, out_dir: Path, judge_fn, judge_name: str, retries: int = 2, log=print, confirm_fn=None):
+    """judge_fn grades every answer. confirm_fn (optional, e.g. the same judge with thinking on) re-grades
+    only answers the first pass says contain errors; its verdict replaces the first one. That keeps
+    false alarms out of the gate without paying for slow reasoning on every answer."""
     by_id = {it["id"]: it for it in items}
     jpath = out_dir / "judgments.jsonl"
     done = {r["key"] for r in read_jsonl(jpath) if r.get("ok")}
@@ -145,11 +148,18 @@ def run_judge(items, out_dir: Path, judge_fn, judge_name: str, retries: int = 2,
                  "other_errors": [], "judge_repetition": False, "note": "empty answer"}
         else:
             j = {"ok": False, "why": "not tried"}
+            n_kp, n_ce = len(it["key_points"]), len(it.get("critical_errors") or [])
             for _ in range(retries + 1):
-                j = parse_judgment(judge_fn(judge_messages(it, a["answer"])), len(it["key_points"]),
-                                   len(it.get("critical_errors") or []))
+                j = parse_judgment(judge_fn(judge_messages(it, a["answer"])), n_kp, n_ce)
                 if j["ok"]:
                     break
+            if j["ok"] and confirm_fn and (j["critical_errors"] or j["other_errors"]):
+                first = {k: j[k] for k in ("kp_score", "critical_errors", "other_errors")}
+                for _ in range(retries + 1):
+                    c = parse_judgment(confirm_fn(judge_messages(it, a["answer"])), n_kp, n_ce)
+                    if c["ok"]:
+                        j = {**c, "confirmed": True, "first_pass": first}
+                        break
         append_jsonl(jpath, {"key": a["key"], "judge": judge_name, **j})
         log(f"  judged {a['key']}: " + (f"{j['kp_score']:5.1f}" if j["ok"] else f"UNGRADED ({j['why']})"))
     return jpath

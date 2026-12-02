@@ -145,3 +145,22 @@ def test_blind_sheet_hides_model(tmp_path):
     E.run_answers([ITEM], ["base-model"], ["direct"], 1, tmp_path, FakeClient(), None, log=lambda *_: None)
     sheet, key = E.export_sheet(tmp_path, 10)
     assert "base-model" not in sheet.read_text() and "base-model" in key.read_text()
+
+
+def test_flagged_answers_are_rechecked(tmp_path):
+    E.run_answers([ITEM], ["base-model"], ["direct"], 1, tmp_path, FakeClient(), None, log=lambda *_: None)
+    first = lambda m: json.dumps({"key_points": [2, 2, 2], "critical_errors": [1], "other_errors": ["Normal is 120/80"],
+                                  "repetition": False})
+    calls = []
+
+    def confirm(m):
+        calls.append(1)
+        return json.dumps({"key_points": [2, 2, 2], "critical_errors": [], "other_errors": [], "repetition": False})
+    E.run_judge([ITEM], tmp_path, first, "fake", log=lambda *_: None, confirm_fn=confirm)
+    j = E.read_jsonl(tmp_path / "judgments.jsonl")[0]
+    assert calls and j["confirmed"] and j["critical_errors"] == [] and j["first_pass"]["critical_errors"] == [1]
+
+
+def test_judge_prompt_forbids_flagging_correct_facts():
+    text = judge_messages(ITEM, "x")[1]["content"]
+    assert "never a critical error" in text and "Do NOT list correct" in text

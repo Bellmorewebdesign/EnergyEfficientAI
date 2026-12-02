@@ -51,8 +51,13 @@ def judge_messages(item: dict, answer: str) -> list[dict]:
         f"CRITICAL ERRORS (list the numbers of any the answer makes):\n{ce}\n\n"
         f"ANSWER TO GRADE:\n<<<\n{answer}\n>>>\n\n"
         f"Return JSON with exactly {len(item['key_points'])} key_points scores, the critical_errors numbers, "
-        "other_errors (short quotes of any other clearly false medical statements; [] if none; do not list "
-        "omissions), and repetition (true if the answer repeats the same sentences or list items)."
+        "other_errors, and repetition (true if the answer repeats the same sentences or list items).\n"
+        "Rules for errors:\n"
+        "- List a critical error only if the answer itself clearly states that false claim. Stating the correct "
+        "fact (for example a key point) is never a critical error.\n"
+        "- other_errors: short quotes of statements that are definitely medically false. Do NOT list correct "
+        "statements, simplifications, extra correct detail, or missing information. If unsure, leave it out. "
+        "Use [] when there are none."
     )
     return [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": user}]
 
