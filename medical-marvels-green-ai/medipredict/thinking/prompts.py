@@ -54,7 +54,9 @@ def user_message(item: dict) -> str:
 def messages_for(item: dict) -> list[dict]:
     """A fresh chat: system + one user turn. No history is ever carried over.
 
-    item["system"], when present (v2 training examples), replaces the v0.3 system prompt.
+    item["system"], when present (v2/v3 training examples), replaces the v0.3 system prompt.
+    item["context"], when present (v3 follow-up examples), is the earlier conversation.
     """
-    return [{"role": "system", "content": item.get("system") or SYSTEM_PROMPT},
-            {"role": "user", "content": user_message(item)}]
+    return ([{"role": "system", "content": item.get("system") or SYSTEM_PROMPT}]
+            + list(item.get("context") or [])
+            + [{"role": "user", "content": user_message(item)}])

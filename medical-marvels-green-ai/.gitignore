@@ -11,3 +11,4 @@ runs/
 models/
 data/prepared/
 petition.sqlite*
+data/distill/

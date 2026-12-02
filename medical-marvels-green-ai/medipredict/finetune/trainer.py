@@ -44,7 +44,8 @@ def _ids(x) -> list[int]:
     return list(x)
 
 
-def qwen3_prompt_text(tokenizer, question: str, system: str | None = None) -> str:
+def qwen3_prompt_text(tokenizer, question: str, system: str | None = None, context: list | None = None,
+                      thinking: bool = False) -> str:
     """Qwen3 chat template, rendered EXPLICITLY in non-thinking mode.
 
     With enable_thinking=False the official template ends the generation prompt
@@ -53,8 +54,13 @@ def qwen3_prompt_text(tokenizer, question: str, system: str | None = None) -> st
     """
     from ..thinking.prompts import messages_for
 
-    return tokenizer.apply_chat_template(messages_for({"question": question, "system": system}), tokenize=False,
-                                         add_generation_prompt=True, enable_thinking=False)
+    return tokenizer.apply_chat_template(messages_for({"question": question, "system": system, "context": context}),
+                                         tokenize=False, add_generation_prompt=True, enable_thinking=thinking)
+
+
+def qwen3_think_target(reasoning: str, answer: str) -> str:
+    """What Qwen3 writes in Thinking mode: its reasoning in a think block, then the visible answer."""
+    return f"<think>\n{reasoning.strip()}\n</think>\n\n{answer.strip()}"
 
 
 def check_qwen3_template(tokenizer) -> dict:
@@ -84,17 +90,24 @@ def check_qwen3_template(tokenizer) -> dict:
 def encode_example(tokenizer, ex: dict, max_len: int) -> dict | None:
     """input_ids = prompt + target + end token; labels mask the prompt.
 
-    Two formats:
+    Formats:
       * style "qwen3_nothink": Qwen3 chat template with enable_thinking=False,
         MediPredict system prompt, target = final answer, terminated by <|im_end|>.
+      * style "qwen3_think" (v3): enable_thinking=True; target = <think>reasoning</think> + answer,
+        teaching concise reasoning for the same answer.
+      Both accept ex["context"] (earlier turns of a follow-up); only the final answer is trained.
       * default ("budget_hint", v0.2): budget-hinted prompt for small models.
     Returns None (example skipped) if the full target does not fit in max_len:
     cutting it would teach the model to stop mid-sentence.
     """
-    if ex.get("style") == "qwen3_nothink":
-        prompt_ids = _ids(tokenizer(qwen3_prompt_text(tokenizer, ex["question"], ex.get("system")),
-                                    add_special_tokens=False))
+    target_text = ex["target"]
+    if ex.get("style") in ("qwen3_nothink", "qwen3_think"):
+        think = ex["style"] == "qwen3_think"
+        prompt_ids = _ids(tokenizer(qwen3_prompt_text(tokenizer, ex["question"], ex.get("system"), ex.get("context"),
+                                                      thinking=think), add_special_tokens=False))
         end = [tokenizer.convert_tokens_to_ids(IM_END)]
+        if think:
+            target_text = qwen3_think_target(ex.get("reasoning", ""), ex["target"])
     else:
         if getattr(tokenizer, "chat_template", None):
             prompt_ids = _ids(tokenizer.apply_chat_template(
@@ -102,7 +115,7 @@ def encode_example(tokenizer, ex: dict, max_len: int) -> dict | None:
         else:
             prompt_ids = _ids(tokenizer(plain_prompt(ex["question"], ex["budget"]), add_special_tokens=False))
         end = [tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else []
-    target_ids = _ids(tokenizer(ex["target"], add_special_tokens=False)) + end
+    target_ids = _ids(tokenizer(target_text, add_special_tokens=False)) + end
     if len(prompt_ids) + len(target_ids) > max_len:
         return None
     return {
@@ -217,7 +230,7 @@ def train(ft: dict, measurement_cfg: dict) -> dict:
     tokenizer = AutoTokenizer.from_pretrained(base_ref, local_files_only=local_only_files)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    template_check = check_qwen3_template(tokenizer) if str(d.get("format", "")).startswith("qwen3_nothink") else None
+    template_check = check_qwen3_template(tokenizer) if str(d.get("format", "")).startswith("qwen3_") else None
 
     vram_before = None
     if cuda:

@@ -1,0 +1,99 @@
+{
+  "_comment": "v3: distilled fine-tune. Training answers are base qwen3:8b's own best Thinking-mode answers (filtered by a judge), taught (a) in Direct mode, so Direct gives Thinking-quality answers, and (b) in Thinking mode after the shortest good reasoning, so Thinking gets cheaper. Same model and LoRA as v1/v2; lower learning rate (5e-5) to stay close to the base model. Data: scripts/distill.py. Check memory first with scripts/gpu_memory_probe.py at max_seq_len 1024; if it doesn't fit, use 768 (longer examples are skipped).",
+  "output_dir": "runs/qwen3-8b-distill-v3",
+  "merged_model_dir": "models/medipredict-qwen3-8b-v3-merged",
+  "model": {
+    "base_model": "Qwen/Qwen3-8B",
+    "allow_download": true,
+    "device": "auto",
+    "qlora_4bit": true
+  },
+  "data": {
+    "format": "qwen3_distill",
+    "_format_note": "qwen3_distill: mixed qwen3_nothink (answer only) and qwen3_think (reasoning + answer) examples from scripts/distill.py.",
+    "source": {
+      "kind": "xml",
+      "path": "external/MedQuAD"
+    },
+    "prepared_dir": "data/prepared/distill_v3",
+    "exclude_holdouts": [
+      "data/holdout/qwen25_7b_baseline/manifest.json"
+    ],
+    "require_holdouts": true,
+    "exclude_question_files": [
+      "data/router_dev/router_dev.json",
+      "data/router_dev/reasoning_check.json"
+    ],
+    "min_question_words": 3,
+    "min_answer_words": 8,
+    "eval_overlap_jaccard": 0.6,
+    "val_frac": 0.05,
+    "test_frac": 0.05,
+    "budget_mix_prob": 0.0,
+    "n_eval_prompts": 60,
+    "max_train_examples": null,
+    "max_val_examples": 300,
+    "seed": 42
+  },
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "training": {
+    "max_seq_len": 1024,
+    "per_device_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "learning_rate": 5e-05,
+    "num_train_epochs": 1,
+    "max_steps": -1,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "weight_decay": 0.0,
+    "logging_steps": 10,
+    "eval_steps": 200,
+    "gradient_checkpointing": true,
+    "optim": "paged_adamw_8bit",
+    "bf16": true,
+    "min_free_vram_mib": 8000,
+    "seed": 42
+  },
+  "ollama": {
+    "base_model": "qwen3:8b",
+    "new_model": "medipredict-qwen3-8b-v3",
+    "quantization": "Q4_K_M",
+    "gguf_dir": "models/gguf"
+  },
+  "distill": {
+    "work_dir": "data/distill/v3",
+    "teacher_model": "qwen3:8b",
+    "judge_model": "qwen3:14b",
+    "n_medquad": 2000,
+    "n_topics": 400,
+    "n_followups": 300,
+    "samples_per_question": 2,
+    "num_predict": 3500,
+    "n_think_examples": 1500,
+    "min_quality": 4,
+    "val_frac": 0.05,
+    "seed": 42,
+    "exclusion_jaccard": 0.6,
+    "exclude_holdouts": [
+      "data/holdout/qwen25_7b_baseline/manifest.json"
+    ],
+    "exclude_question_files": [
+      "data/eval/demo_eval_v1.json",
+      "data/router_dev/router_dev.json",
+      "data/router_dev/reasoning_check.json"
+    ]
+  }
+}
