@@ -117,3 +117,19 @@ def test_detail_prompt_kept_when_policy_sends_detail_to_direct():
 def test_more_follow_up_under_direct_first():
     r = route_chat([U("What is gout?"), A("..."), U("tell me more")], "direct-first")
     assert r["mode"] == "direct" and r["detail"] and r["messages"][-1]["content"].endswith("What is gout?")
+
+
+def test_bridge_sees_gpu_jobs(monkeypatch):
+    import sys, types
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
+    import bridge
+    seen = []
+
+    def fake_run(cmd, capture_output=True):
+        seen.append(cmd[-1])
+        return types.SimpleNamespace(returncode=0 if cmd[-1] == "scripts/distill.py" else 1)
+    monkeypatch.setattr(bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(bridge.shutil, "which", lambda x: "/usr/bin/pgrep")
+    assert bridge.gpu_job_running(types.SimpleNamespace(training_lock=None)) == "distill.py"
+    assert "scripts/train.py" in seen

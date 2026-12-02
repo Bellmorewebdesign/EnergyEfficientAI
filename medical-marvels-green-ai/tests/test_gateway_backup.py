@@ -203,3 +203,48 @@ def test_follow_up_goes_to_main_once_it_has_woken(servers, tmp_path):
         p.terminate()
         if main:
             main.shutdown()
+
+
+def busy_bridge():
+    """Awake, but a GPU job (e.g. training) has the GPU: health says not ready with gpu_job set."""
+    class H(BaseHTTPRequestHandler):
+        calls = 0
+
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            b = json.dumps({"service": "up", "ready": False, "gpu_job": "distill.py", "training": True,
+                            "active": 0, "queued": 0, "suspending": False}).encode()
+            self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+        def do_POST(self):
+            H.calls += 1
+            self.send_response(503); self.end_headers()
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, H
+
+
+def test_gpu_job_on_main_goes_to_backup_without_waking(servers, tmp_path):
+    _, (bu, BH) = servers
+    busy, MH = busy_bridge()
+    p, port = start_gateway(tmp_path, f"http://127.0.0.1:{busy.server_port}", bu)
+    try:
+        assert status(port)["state"] == "busy"
+        text, route, st, _ = ask(port)
+        assert text == "answer from backup" and "busy" in st[0]["detail"] and MH.calls == 0
+        log = [json.loads(l) for l in (tmp_path / f"log-{port}.jsonl").read_text().splitlines()]
+        assert not any(r.get("event") == "wake_packet" for r in log)
+    finally:
+        p.terminate(); busy.shutdown()
+
+
+def test_gpu_job_without_backup_says_busy(tmp_path):
+    busy, MH = busy_bridge()
+    p, port = start_gateway(tmp_path, f"http://127.0.0.1:{busy.server_port}", None)
+    try:
+        text, route, st, evs = ask(port)
+        assert any(e.get("code") == "busy" for e in evs if e["type"] == "error") and MH.calls == 0
+    finally:
+        p.terminate(); busy.shutdown()

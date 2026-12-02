@@ -173,6 +173,8 @@ class Gateway(BaseHTTPRequestHandler):
             if st.sleeping:
                 st.set_sleeping(False)
             return "ready", ""
+        if h and h.get("gpu_job"):
+            return "busy", f"Running {h['gpu_job']}"   # awake, but a training/eval job has the GPU
         if st.waking:
             return "waking", "Starting the AI service" if h else "Powering on"
         if h is None and st.sleeping:
@@ -530,7 +532,7 @@ class Gateway(BaseHTTPRequestHandler):
             return "Answered by Atlas (backup) while the main server wakes", False
         if state == "unavailable":
             return "Answered by Atlas (backup): the main server is unreachable", False
-        if main_busy:
+        if state == "busy" or main_busy:
             return "Answered by Atlas (backup): the main server is busy", False
         return None
 
@@ -619,6 +621,11 @@ class Gateway(BaseHTTPRequestHandler):
             self._send({"type": "status", "state": "unavailable"})
             self._send({"type": "error", "code": "unavailable"})
             rec["outcome"] = "unavailable"
+            return
+        if state == "busy":          # awake but running a GPU job, and no backup to answer instead
+            self._send({"type": "status", "state": "busy"})
+            self._send({"type": "error", "code": "busy"})
+            rec["outcome"] = "busy"
             return
         if state != "ready":
             if state == "asleep":

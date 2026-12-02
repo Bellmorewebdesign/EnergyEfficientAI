@@ -185,14 +185,26 @@ def telemetry_snapshot(opts) -> dict:
 
 
 # --------------------------------------------------------------------------- server
-def training_running(opts) -> bool:
-    """True while a training run is going: a lock file exists or train.py is running."""
+# Scripts that use the GPU for a long time. While one runs, this PC answers no visitors (Atlas's backup
+# does), reports itself busy, and refuses to go to sleep, so the bridge can stay running as a service.
+GPU_JOBS = ("scripts/train.py", "scripts/distill.py", "scripts/eval_demo.py", "scripts/qwen3_benchmark.py",
+            "scripts/export_to_ollama.py", "scripts/gpu_memory_probe.py", "scripts/demo_quality_check.py",
+            "scripts/hf_mode_compare.py", "scripts/retrain_")
+
+
+def gpu_job_running(opts) -> str | None:
+    """Name of a running GPU job (or the training lock file), else None."""
     if opts.training_lock and os.path.exists(opts.training_lock):
-        return True
+        return "training lock"
     if shutil.which("pgrep"):
-        r = subprocess.run(["pgrep", "-f", "scripts/train.py"], capture_output=True)
-        return r.returncode == 0
-    return False
+        for job in GPU_JOBS:
+            if subprocess.run(["pgrep", "-f", job], capture_output=True).returncode == 0:
+                return job.rsplit("/", 1)[-1]
+    return None
+
+
+def training_running(opts) -> bool:
+    return gpu_job_running(opts) is not None
 
 
 def ollama_ready(opts) -> bool:
@@ -257,9 +269,10 @@ class Bridge(BaseHTTPRequestHandler):
         with Bridge.waiting_lock:
             active, queued = Bridge.active, Bridge.waiting
         suspending = self.suspending()
-        return {"service": "up", "ready": (not suspending) and ollama_ready(self.opts), "model": self.opts.model,
-                "active": active, "queued": queued, "training": training_running(self.opts),
-                "suspending": suspending}
+        job = gpu_job_running(self.opts)
+        return {"service": "up", "ready": (not suspending) and not job and ollama_ready(self.opts),
+                "model": self.opts.model, "active": active, "queued": queued, "training": bool(job),
+                "gpu_job": job, "suspending": suspending}
 
     def _cors(self):
         origin = self.headers.get("Origin", "")
@@ -321,14 +334,15 @@ class Bridge(BaseHTTPRequestHandler):
         except Exception:
             return self.send_error(400, "bad request")
 
+        job = gpu_job_running(self.opts)
         with Bridge.waiting_lock:
-            if self.suspending():
+            if self.suspending() or job:
                 refuse = True
             else:
                 refuse = False
                 Bridge.active += 1
         if refuse:
-            return self._json(503, {"error": "suspending"})
+            return self._json(503, {"error": "busy" if job else "suspending", "gpu_job": job})
 
         t_received = time.monotonic()
         self.send_response(200)

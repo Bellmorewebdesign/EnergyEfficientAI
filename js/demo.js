@@ -25,6 +25,7 @@
     waking: "Waking server…",
     suspending: "Server going to sleep · Send a question to wake it.",
     unavailable: "Server unavailable",
+    busy: "Server busy · Try again in a few minutes",
     offline: OFFLINE,
     idle: "Remote PC"
   };
@@ -372,6 +373,7 @@
           this.root.classList.add("asleep");
         }
         else if (e.code === "unavailable") { setConn("unavailable"); this.fail("Server unavailable.", !this.ev.ack); }
+        else if (e.code === "busy") { setConn("busy"); this.fail("The server is busy with a test run. Please try again in a few minutes.", true); }
         else this.fail("The remote PC reported a problem.", false);
         break;
     }
