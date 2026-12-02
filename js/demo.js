@@ -93,8 +93,8 @@
     var saved = Math.max(0, session.allThinking - session.used);
     var pct = session.allThinking > 0 ? Math.round(100 * saved / session.allThinking) : 0;
     svText("sv-pct", pct + "%");
-    svText("sv-pct-l", pct > 0 ? "less than sending every question to Thinking mode"
-      : "saved so far: every question needed Thinking mode");
+    svText("sv-pct-l", pct > 0 ? "less than an unoptimized model"
+      : "saved so far: every question needed full reasoning");
     var kwhDay = (saved / session.n) * (SV.questionsPerDay || 1e6) / 1000 * (SV.pue || 1);
     svText("sv-co2", fmtLb(kwhDay * (SV.lbCo2PerKwh || 0.81)));
     svText("sv-co2-l", "of CO\u2082 a data center answering " + (SV.questionsPerDay || 1e6).toLocaleString("en-US")
@@ -109,7 +109,9 @@
     if (session.n === 0) session.source = useWall ? "pc" : "gpu";
     var ratio = (session.source === "pc" && SV.thinkingRatioPc) || SV.thinkingRatio || 1;
     session.used += e;
-    session.allThinking += mode === "think" ? e : e * ratio;
+    // Unoptimized baseline: base model, always Thinking, no routing, never powering down.
+    session.allThinking += (mode === "think" ? e * (SV.thinkingAnswerRatio || 1) : e * ratio)
+      + (SV.idleWhPerAnswer || 0);
     session.n += 1;
     renderSavings();
   }

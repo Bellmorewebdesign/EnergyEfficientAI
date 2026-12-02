@@ -47,6 +47,12 @@
  *                 pc_energy_wh (smart plug, whole PC) when the server sends it, otherwise
  *                 energy_wh (graphics card). "Every question in Thinking mode" is estimated by
  *                 multiplying each Direct answer by thinkingRatio (Thinking answers count as is).
+ *                 The page calls that baseline "an unoptimized model": the base model, always in
+ *                 Thinking mode, no routing. When a fine-tuned model goes live, set thinkingRatio to
+ *                 base-Thinking energy / tuned-Direct energy, and thinkingAnswerRatio to
+ *                 base-Thinking / tuned-Thinking, both from the eval report, so the meter also counts
+ *                 what fine-tuning saves. idleWhPerAnswer (from the smart-plug test) can then add the
+ *                 savings from powering down between questions.
  *                 Update thinkingRatio from new controlled tests; the smart-plug test can set
  *                 thinkingRatioPc. The data center line is an illustrative projection:
  *                 questionsPerDay x saved Wh per question x pue x lbCo2PerKwh.
@@ -63,6 +69,8 @@ window.DEMO_CONFIG = {
   savings: {
     thinkingRatio: 3.9,          // GPU, 30 Nov 2026: Thinking 0.191 vs Direct 0.049 Wh median, same 20 questions
     thinkingRatioPc: null,       // whole-PC ratio from the smart-plug test, once measured
+    thinkingAnswerRatio: 1,      // unoptimized Thinking / our Thinking (1 until a fine-tuned model is live)
+    idleWhPerAnswer: null,       // average idle energy saved per answer by powering down (smart plug), once measured
     questionsPerDay: 1000000,    // projection scale
     pue: 1.5,                    // data center overhead (cooling, power delivery); typical facilities ~1.5
     lbCo2PerKwh: 0.81            // U.S. average grid, EIA, 2023
