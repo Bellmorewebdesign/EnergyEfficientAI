@@ -91,6 +91,8 @@ class State:
         self.phase = None                # None | "checking" | "suspending"
         self.cancel_suspend = False
         self.in_flight = 0               # questions Atlas is holding or streaming
+        self.main_active = 0             # answers streaming from Capo-Bot right now
+        self.backup_active = 0           # answers streaming from Atlas's own backup model right now
         self.last_answer_end = time.monotonic()   # inactivity counts from here
         if os.path.exists(path):
             try:
@@ -136,11 +138,13 @@ class Gateway(BaseHTTPRequestHandler):
 
     # ---- bridge ----
     @classmethod
-    def bridge_req(cls, path, data=None, timeout=2.0):
+    def bridge_req(cls, path, data=None, timeout=2.0, backup=False):
+        base = cls.opts.backup_bridge if backup else cls.opts.bridge
+        key = (cls.opts.backup_key or cls.opts.gateway_key) if backup else cls.opts.gateway_key
         req = urllib.request.Request(
-            cls.opts.bridge.rstrip("/") + path,
+            base.rstrip("/") + path,
             data=None if data is None else json.dumps(data).encode(),
-            headers={"Content-Type": "application/json", "X-Gateway-Key": cls.opts.gateway_key or ""},
+            headers={"Content-Type": "application/json", "X-Gateway-Key": key or ""},
             method="GET" if data is None else "POST")
         return urllib.request.urlopen(req, timeout=timeout)
 
@@ -408,6 +412,8 @@ class Gateway(BaseHTTPRequestHandler):
                 return self.send_error(403)
             state, detail = self.current()        # read-only: no timer is touched
             out = {"state": state}
+            if self.opts.backup_bridge:
+                out["backup"] = True                  # Atlas answers while Capo-Bot is asleep or busy
             if detail:
                 out["detail"] = detail
             if state == "waking" and self.state.wake_started:
@@ -502,8 +508,96 @@ class Gateway(BaseHTTPRequestHandler):
                     return True
         return False
 
+    # ---- backup model on Atlas ----
+    def _pick_backup(self):
+        """(reason shown to the visitor, wake Capo-Bot?) when Atlas's backup should answer, else None.
+
+        Capo-Bot stays the main server: Atlas only answers while Capo-Bot is asleep, waking, going to
+        sleep or unreachable, or when Capo-Bot is already answering someone and Atlas is free."""
+        if not self.opts.backup_bridge:
+            return None
+        st = self.state
+        with st.lock:
+            if st.backup_active:
+                return None                      # backup busy: the main server takes it (or queues it)
+            phase, main_busy = st.phase, st.main_active > 0
+        if phase:
+            return "Answered by Atlas (backup) while the main server goes to sleep", False
+        state, _ = self.current(fresh=True)
+        if state == "asleep":
+            return "Answered by Atlas (backup) while the main server wakes", True
+        if state == "waking":
+            return "Answered by Atlas (backup) while the main server wakes", False
+        if state == "unavailable":
+            return "Answered by Atlas (backup): the main server is unreachable", False
+        if main_busy:
+            return "Answered by Atlas (backup): the main server is busy", False
+        return None
+
+    def _forward(self, body, rec, t0, backup=False):
+        """Stream one answer from a bridge to the visitor. Returns "ok", "error", or "connect_failed"
+        (nothing was sent yet, so the caller can still try the other server)."""
+        st = self.state
+        counter = "backup_active" if backup else "main_active"
+        with st.lock:
+            setattr(st, counter, getattr(st, counter) + 1)
+        sent = False
+        try:
+            with self.bridge_req("/api/chat", json.loads(body or b"{}"), timeout=self.opts.answer_timeout,
+                                 backup=backup) as res:
+                for raw in res:
+                    if not raw.strip():
+                        continue
+                    self.wfile.write(raw if raw.endswith(b"\n") else raw + b"\n")
+                    self.wfile.flush()
+                    sent = True
+                    try:
+                        ev = json.loads(raw)
+                    except Exception:
+                        continue
+                    t = ev.get("type")
+                    if t == "route":
+                        rec["model"], rec["mode"] = ev.get("model"), ev.get("mode")
+                        rec.setdefault("model_loaded", True)
+                    elif t == "loading":
+                        rec["model_loaded"] = False
+                    elif t in ("start", "token") and "first_token_s" not in rec:
+                        rec["first_token_s"] = round(time.monotonic() - t0, 3)
+                    elif t == "done":
+                        rec["outcome"] = "answered"
+                    elif t == "error":
+                        rec["outcome"] = "error"
+            return "ok"
+        except urllib.error.HTTPError as e:
+            if not sent and backup:
+                return "connect_failed"
+            self._send({"type": "error", "code": "bad_request" if e.code == 400 else "unavailable"})
+            rec["outcome"] = f"bridge_http_{e.code}"
+            return "error"
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if not sent and backup:
+                return "connect_failed"
+            self._send({"type": "error", "code": "unavailable"})
+            rec["outcome"] = "bridge_unreachable"
+            return "error"
+        finally:
+            with st.lock:
+                setattr(st, counter, getattr(st, counter) - 1)
+
     def _chat(self, body, rec, t0):
         st = self.state
+        pick = self._pick_backup()
+        if pick:
+            reason, wake = pick
+            if wake:
+                self.wake("question answered by backup")
+            rec.update(served_by="backup", backup_reason=reason, start_state=self.current()[0])
+            self._send({"type": "status", "state": "ready", "server": "backup", "detail": reason})
+            rec["forwarded_s"] = round(time.monotonic() - t0, 3)
+            if self._forward(body, rec, t0, backup=True) != "connect_failed":
+                return
+            rec.update(served_by="main", backup_failed=True)   # backup down: fall back to the main path
+            rec.pop("forwarded_s", None)
         # A suspend that was already committed: wait until Capo-Bot is down, then wake it.
         with st.lock:
             phase = st.phase
@@ -552,35 +646,8 @@ class Gateway(BaseHTTPRequestHandler):
             rec["wake_packet_at"] = st.wake_packet_at
         self._send({"type": "status", "state": "ready"})
         rec["forwarded_s"] = round(time.monotonic() - t0, 3)
-        try:
-            with self.bridge_req("/api/chat", json.loads(body or b"{}"), timeout=self.opts.answer_timeout) as res:
-                for raw in res:
-                    if not raw.strip():
-                        continue
-                    self.wfile.write(raw if raw.endswith(b"\n") else raw + b"\n")
-                    self.wfile.flush()
-                    try:
-                        ev = json.loads(raw)
-                    except Exception:
-                        continue
-                    t = ev.get("type")
-                    if t == "route":
-                        rec["model"], rec["mode"] = ev.get("model"), ev.get("mode")
-                        rec.setdefault("model_loaded", True)
-                    elif t == "loading":
-                        rec["model_loaded"] = False
-                    elif t in ("start", "token") and "first_token_s" not in rec:
-                        rec["first_token_s"] = round(time.monotonic() - t0, 3)
-                    elif t == "done":
-                        rec["outcome"] = "answered"
-                    elif t == "error":
-                        rec["outcome"] = "error"
-        except urllib.error.HTTPError as e:
-            self._send({"type": "error", "code": "bad_request" if e.code == 400 else "unavailable"})
-            rec["outcome"] = f"bridge_http_{e.code}"
-        except (urllib.error.URLError, TimeoutError, OSError):
-            self._send({"type": "error", "code": "unavailable"})
-            rec["outcome"] = "bridge_unreachable"
+        rec.setdefault("served_by", "main")
+        self._forward(body, rec, t0)
 
     def _presenter(self, action):
         token = self.opts.presenter_token
@@ -603,6 +670,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bridge", required=True, help="bridge URL on Capo-Bot, e.g. http://192.168.1.50:8787")
     ap.add_argument("--gateway-key", default=os.environ.get("MEDIPREDICT_GATEWAY_KEY"))
+    ap.add_argument("--backup-bridge", default=os.environ.get("MEDIPREDICT_BACKUP_BRIDGE"),
+                    help="a second bridge on Atlas with its own model, e.g. http://127.0.0.1:8790: it answers while "
+                         "Capo-Bot is asleep, waking or unreachable, and takes overflow when Capo-Bot is busy")
+    ap.add_argument("--backup-key", default=os.environ.get("MEDIPREDICT_BACKUP_KEY"),
+                    help="key for the backup bridge (default: --gateway-key)")
     ap.add_argument("--presenter-token", default=os.environ.get("MEDIPREDICT_PRESENTER_TOKEN"))
     ap.add_argument("--origin", action="append", default=[], help="website origin allowed (repeatable)")
     ap.add_argument("--mac", help="Capo-Bot's network card MAC address, for Wake-on-LAN")

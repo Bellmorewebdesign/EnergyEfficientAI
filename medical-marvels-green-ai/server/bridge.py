@@ -361,6 +361,8 @@ class Bridge(BaseHTTPRequestHandler):
 
     def _answer(self, messages, t_received):
         route = choose_route(messages, self.opts)
+        if self.opts.server_name:
+            route["server"] = self.opts.server_name
         self._send({"type": "route", **{k: v for k, v in route.items() if not k.startswith("_")}})
         t_route = time.monotonic()
 
@@ -510,6 +512,8 @@ def main():
     ap.add_argument("--training-lock", default=None,
                     help="file that exists while training runs (sleep is refused while it does)")
     ap.add_argument("--sleep-cmd", default=None, help="command that suspends this PC (default per OS)")
+    ap.add_argument("--server-name", default=os.environ.get("MEDIPREDICT_SERVER_NAME", ""),
+                    help='label sent with each answer when this is not the main server, e.g. "Atlas (backup)"')
     ap.add_argument("--verbose", action="store_true")
     opts = ap.parse_args()
     if not opts.origin:

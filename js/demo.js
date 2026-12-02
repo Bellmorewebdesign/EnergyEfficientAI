@@ -21,6 +21,7 @@
   var CONN = {
     ready: "Ready",
     asleep: "Server asleep · Send a question to wake it.",
+    asleepBackup: "Main server asleep · The backup answers right away.",
     waking: "Waking server…",
     suspending: "Server going to sleep · Send a question to wake it.",
     unavailable: "Server unavailable",
@@ -145,7 +146,10 @@
     if (!statusUrl || cfg.protocol === "ollama" || busy || document.hidden) return;
     fetch(statusUrl, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) { if (!busy && CONN[d.state]) setConn(d.state); })
+      .then(function (d) {
+        var s = d.state === "asleep" && d.backup ? "asleepBackup" : d.state;
+        if (!busy && CONN[s]) setConn(s);
+      })
       .catch(function () { if (!busy) setConn("offline"); });
   }
   checkStatus();
@@ -514,6 +518,7 @@
     // Compact result: mode · time · energy (or power), with what it covers.
     var bits = [];
     var mn = modeName(route.mode);
+    if (route.server) bits.push(route.server);   // e.g. "Atlas (backup)" when the main server was asleep or busy
     if (mn) bits.push(mn);
     bits.push(elapsed.toFixed(1) + " s");
     var shared = this.shared ? ", shared server" : "";
