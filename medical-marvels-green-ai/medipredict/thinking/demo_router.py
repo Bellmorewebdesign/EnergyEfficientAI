@@ -6,13 +6,14 @@ stroke and a heart attack." to Direct, because "compare" is only one cue. This r
 chat questions and is still cheap and explainable: plain text rules, no model call.
 
 Thinking when the latest question:
-  * asks for a comparison (compare, versus, difference between, ...)
   * asks why, or how something works or happens
   * asks to explain, interpret, diagnose or work something out
   * asks for a detailed or long answer
   * has two or more numbers to work with
   * is long (25+ words)
-Otherwise Direct (definitions, single facts, short lists).
+Otherwise Direct (definitions, single facts, short lists, and since v0.5 plain comparisons: on the
+2 Dec baseline, base Direct scored 94.8 on comparisons vs 99.2 for Thinking at about a third of the energy,
+while it lagged most on why/how, "in detail" and follow-up questions, which still go to Thinking).
 
 A short follow-up that only asks for more ("make it longer", "detail your response", "tell me
 more") is answered as a detailed re-ask of the previous question, so the model expands instead of
@@ -54,7 +55,7 @@ MORE_ONLY = re.compile(
     r"(?:\s+please)?[\s.!?]*$", re.I)
 
 REASONS = {
-    "compare": "Thinking: the question asks for a comparison.",
+    "compare": "Direct: a straightforward comparison, which Direct mode answers well.",
     "why_how": "Thinking: the question asks why or how something works.",
     "reason": "Thinking: the question asks the model to explain or work something out.",
     "detail": "Thinking: you asked for a detailed answer.",
@@ -69,14 +70,17 @@ def classify(question: str) -> tuple[str, str, bool]:
     """(mode, reason key, wants_detail) for one question's text."""
     q = question.strip()
     detail = bool(DETAIL.search(q))
-    if COMPARE.search(q):
-        return "thinking", "compare", detail
     if WHY_HOW.search(q):
         return "thinking", "why_how", detail
     if REASON.search(q):
         return "thinking", "reason", detail
     if detail:
         return "thinking", "detail", True
+    if COMPARE.search(q) and len(q.split()) < 25:
+        # v0.5: plain comparisons go to Direct (checked before the numbers rule, so "type 1 and type 2"
+        # isn't mistaken for a calculation). Baseline (2 Dec): base Direct 94.8 vs Thinking 99.2 on
+        # comparisons, at about a third of the energy. Thinking is kept for why/how, detail and the like.
+        return "direct", "compare", False
     if len(NUM.findall(q)) >= 2:
         return "thinking", "numbers", detail
     if len(q.split()) >= 25:

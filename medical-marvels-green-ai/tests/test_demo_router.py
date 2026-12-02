@@ -16,11 +16,12 @@ def A(t):
 
 @pytest.mark.parametrize("q,mode", [
     # reported on 1 Dec: these comparisons went to Direct under the v0.3 rule
-    ("Compare the warning signs of a stroke and a heart attack.", "thinking"),
+    ("Compare the warning signs of a stroke and a heart attack.", "direct"),
     ("Compare the warning signs of a stroke and a heart attack. detail your responce", "thinking"),
     ("Compare the warning signs of a stroke and a heart attack. make your response long", "thinking"),
-    ("What is the difference between type 1 and type 2 diabetes?", "thinking"),
-    ("Stroke vs heart attack", "thinking"),
+    ("What is the difference between type 1 and type 2 diabetes?", "direct"),
+    ("Stroke vs heart attack", "direct"),
+    ("Compare asthma and COPD, and explain why they are treated differently.", "thinking"),
     ("Why does insulin lower blood sugar?", "thinking"),
     ("How does aspirin work?", "thinking"),
     ("Explain how vaccines work", "thinking"),
@@ -39,7 +40,8 @@ def test_routes(q, mode):
 
 
 def test_detail_flag():
-    assert route_chat([U("Compare X and Y. make your response long")])["detail"] is True
+    r = route_chat([U("Compare X and Y. make your response long")])
+    assert r["detail"] is True and r["mode"] == "thinking"
     assert route_chat([U("Compare X and Y.")])["detail"] is False
 
 

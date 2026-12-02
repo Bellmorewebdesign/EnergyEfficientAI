@@ -90,8 +90,8 @@
           <h2>A router that decides before the GPU starts</h2>
         </div>
         <div>
-          <p class="lede">The router reads only the question text, which takes microseconds. Single-step questions go to Direct. Questions that ask the model to explain, compare or calculate go to Thinking.</p>
-          <p class="muted">Today's rule sends a question to Thinking if it has two or more reasoning cues, such as "why" or "compare", or two or more numbers. Each answer in the demo shows which mode ran and why. How much routing saves overall depends on the mix of questions, and we'll measure it on a fixed question set.</p>
+          <p class="lede">The router reads only the question text, which takes microseconds. Definitions, lists and comparisons go to Direct. &ldquo;Why&rdquo; and &ldquo;how&rdquo; questions, requests to explain or for detail, and calculations go to Thinking.</p>
+          <p class="muted">We set the rule from our own test of 58 questions: Direct mode already scored about 95 out of 100 on definitions, lists and comparisons, but fell behind on &ldquo;why&rdquo;, &ldquo;how&rdquo;, detailed and follow-up questions. Each answer in the demo shows which mode ran and why. We're confirming the savings on new questions the router hasn't seen.</p>
           <a class="text-link" href="demo.html">Try it in the MediPredict Demo &rarr;</a>
         </div>
       </div>

@@ -96,7 +96,7 @@ def test_run_judge_report_and_gate(tmp_path):
     seeds = {(c["model"], c["options"]["seed"]) for c in client.calls}
     assert {s for _, s in seeds if True} and len({s for _, s in seeds}) == 2
     thinks = [c["think"] for c in client.calls if c["model"] == "base-model"]
-    assert thinks == [False, False, True, True, True, True]
+    assert thinks == [False, False, True, True, False, False]      # routed: a plain comparison goes to Direct (v0.5)
     assert "Do not start by repeating the question" in client.calls[0]["messages"][0]["content"]
     # resumable: a second run asks nothing new
     E.run_answers([ITEM], ["base-model", "bad-model"], ["direct", "thinking", "routed"], 2, tmp_path, client,
@@ -112,7 +112,7 @@ def test_run_judge_report_and_gate(tmp_path):
     s = {(x["model"], x["mode"]): x for x in res["summary"]}
     assert s[("base-model", "direct")]["kp_score"] == 100.0
     assert s[("bad-model", "direct")]["critical_error_rate"] == 1.0
-    assert s[("base-model", "routed")]["thinking_share"] == 1.0
+    assert s[("base-model", "routed")]["thinking_share"] == 0.0
     g = res["gates"][0]
     assert g["passes"] is False
     assert any(c["check"].startswith("2. Critical errors") and c["pass"] is False for c in g["checks"])

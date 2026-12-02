@@ -296,7 +296,7 @@
   {
    "id": "C01",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "Compare the warning signs of a stroke and a heart attack.",
    "key_points": [
     "Heart attack: chest pain, pressure or discomfort",
@@ -315,7 +315,7 @@
   {
    "id": "C02",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between type 1 and type 2 diabetes?",
    "key_points": [
     "Type 1: autoimmune destruction of beta cells, little or no insulin",
@@ -333,7 +333,7 @@
   {
    "id": "C03",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "Compare viral and bacterial infections.",
    "key_points": [
     "Bacteria are living single cells that can reproduce on their own",
@@ -348,7 +348,7 @@
   {
    "id": "C04",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between a heart attack and cardiac arrest?",
    "key_points": [
     "Heart attack: blood flow to heart muscle is blocked (a circulation problem)",
@@ -365,7 +365,7 @@
   {
    "id": "C05",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "Compare arteries and veins.",
    "key_points": [
     "Arteries carry blood away from the heart; veins carry it back",
@@ -381,7 +381,7 @@
   {
    "id": "C06",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between Alzheimer's disease and dementia?",
    "key_points": [
     "Dementia is a general term for a decline in memory and thinking that affects daily life",
@@ -396,7 +396,7 @@
   {
    "id": "C07",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "Compare ibuprofen and acetaminophen.",
    "key_points": [
     "Both relieve pain and reduce fever",
@@ -412,7 +412,7 @@
   {
    "id": "C08",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between Crohn's disease and ulcerative colitis?",
    "key_points": [
     "Both are inflammatory bowel diseases",
@@ -428,7 +428,7 @@
   {
    "id": "C09",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "Compare MRI and CT scans.",
    "key_points": [
     "CT uses X-rays, which are ionizing radiation",
@@ -444,7 +444,7 @@
   {
    "id": "C10",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between hypothyroidism and hyperthyroidism?",
    "key_points": [
     "Hypothyroidism: too little thyroid hormone",
@@ -461,7 +461,7 @@
   {
    "id": "C11",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "Compare the flu and the common cold.",
    "key_points": [
     "Both are viral infections of the airways",
@@ -478,7 +478,7 @@
   {
    "id": "C12",
    "category": "comparison",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between a food allergy and a food intolerance?",
    "key_points": [
     "A food allergy is an immune system reaction",
@@ -959,7 +959,7 @@
   {
    "id": "F08",
    "category": "follow_up",
-   "expected_mode": "thinking",
+   "expected_mode": "direct",
    "question": "What is the difference between LDL and HDL?",
    "key_points": [
     "LDL ('bad' cholesterol) carries cholesterol to the arteries, where it can build up as plaque",
