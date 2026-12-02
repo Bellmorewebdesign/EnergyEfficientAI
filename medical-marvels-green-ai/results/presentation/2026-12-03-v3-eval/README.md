@@ -28,3 +28,15 @@ v3 in Direct mode scores 95.4 vs base Thinking 94.7 while using 64% less GPU ene
 - 58 questions, key points drafted by us and not yet reviewed by the team; one automatic judge from the same
   model family (qwen3:14b). A blind human grading pass (scripts/eval_demo.py sheet) should confirm the ranking.
 - GPU energy only (NVML); whole-PC energy comes with the smart-plug measurements.
+
+## Rule 4: MedMCQA reasoning check (40 multiple-choice questions, both modes, 1 repeat)
+| Mode | Accuracy base -> v3 | GPU Wh/answer base -> v3 | Output tokens base -> v3 |
+|---|---|---|---|
+| Direct (quick) | 0.650 -> 0.650 | 0.0442 -> 0.0533 | 57.9 -> 69.0 |
+| Thinking | 0.675 -> 0.700 | 0.4841 -> 0.5928 | 593.5 -> 739.3 |
+
+No accuracy drop (max allowed 0.03): rule 4 PASSES, so v3 passes all five gate rules.
+Energy caveat: on these exam-style questions v3 writes ~20% more tokens and uses ~20% more GPU energy in both modes
+(it was trained to give full explanations). On the demo-style eval its Thinking mode used 3% less. So the
+"cheaper Thinking" end goal holds on demo-style questions only; we do not claim fine-tuning saves inference power
+in general. The demo-relevant saving is Direct mode reaching base-Thinking quality (95.4 vs 94.7) at 0.107 vs 0.297 Wh.
