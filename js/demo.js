@@ -21,7 +21,7 @@
   var CONN = {
     ready: "Ready",
     asleep: "Server asleep · Send a question to wake it.",
-    asleepBackup: "Main server asleep · The backup answers right away.",
+    operational: "Operational",
     waking: "Waking server…",
     suspending: "Server going to sleep · Send a question to wake it.",
     unavailable: "Server unavailable",
@@ -137,7 +137,7 @@
   function setConn(state) {
     if (state === "online") state = "ready";
     conn.dataset.state = state;
-    conn.classList.toggle("on", state === "ready");
+    conn.classList.toggle("on", state === "ready" || state === "operational");
     conn.textContent = CONN[state] || CONN.idle;
   }
 
@@ -147,7 +147,8 @@
     fetch(statusUrl, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
-        var s = d.state === "asleep" && d.backup ? "asleepBackup" : d.state;
+        // With Atlas's backup model, the demo answers whatever the main server is doing.
+        var s = d.backup && d.state !== "ready" ? "operational" : d.state;
         if (!busy && CONN[s]) setConn(s);
       })
       .catch(function () { if (!busy) setConn("offline"); });

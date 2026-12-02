@@ -15,7 +15,7 @@ import pytest
 SERVER = Path(__file__).resolve().parent.parent / "server"
 
 
-def fake_bridge(name, delay=0.0, up=True):
+def fake_bridge(name, delay=0.0, up=True, port=0):
     """A stand-in bridge: /api/health, and /api/chat streaming a short answer tagged with its name."""
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -27,7 +27,7 @@ def fake_bridge(name, delay=0.0, up=True):
             self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
         def do_POST(self):
-            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            H.last_body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             H.calls += 1
             self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.end_headers()
             route = {"type": "route", "model": "qwen3:8b", "mode": "direct"}
@@ -39,7 +39,7 @@ def fake_bridge(name, delay=0.0, up=True):
             for ev in ({"type": "token", "text": f"answer from {name}"}, {"type": "done", "elapsed_s": 0.1}):
                 self.wfile.write((json.dumps(ev) + "\n").encode()); self.wfile.flush()
     H.calls, H.delay, H.up = 0, delay, up
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv = ThreadingHTTPServer(("127.0.0.1", port), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, H
 
@@ -70,9 +70,10 @@ def start_gateway(tmp, main_url, backup_url, sleeping=False):
     return p, port
 
 
-def ask(port):
+def ask(port, messages=None):
+    messages = messages or [{"role": "user", "content": "What is anemia?"}]
     req = urllib.request.Request(f"http://127.0.0.1:{port}/api/chat", method="POST",
-                                 data=json.dumps({"messages": [{"role": "user", "content": "What is anemia?"}]}).encode(),
+                                 data=json.dumps({"messages": messages}).encode(),
                                  headers={"Content-Type": "application/json", "Origin": "https://energyefficientai.org"})
     with urllib.request.urlopen(req, timeout=30) as r:
         evs = [json.loads(l) for l in r if l.strip()]
@@ -175,3 +176,30 @@ def test_without_backup_nothing_changes(servers, tmp_path):
         assert ask(port)[0] == "answer from main"
     finally:
         p.terminate()
+
+
+def test_follow_up_goes_to_main_once_it_has_woken(servers, tmp_path):
+    """Asleep: Atlas answers the first question and wakes Capo-Bot. Once Capo-Bot is up, the follow-up in the
+    same conversation goes to Capo-Bot, with the whole conversation so far."""
+    _, (bu, BH) = servers
+    main_port = free_port()
+    p, port = start_gateway(tmp_path, f"http://127.0.0.1:{main_port}", bu, sleeping=True)
+    main = None
+    try:
+        first = ask(port)
+        assert first[0] == "answer from backup"
+        main, MH = fake_bridge("main", port=main_port)          # Capo-Bot finishes waking
+        for _ in range(40):
+            if status(port)["state"] == "ready":
+                break
+            time.sleep(0.25)
+        assert status(port)["state"] == "ready"
+        convo = [{"role": "user", "content": "What is anemia?"}, {"role": "assistant", "content": first[0]},
+                 {"role": "user", "content": "What causes it?"}]
+        follow = ask(port, convo)
+        assert follow[0] == "answer from main" and "server" not in follow[1]
+        assert MH.last_body["messages"] == convo                 # Capo-Bot sees the earlier turns
+    finally:
+        p.terminate()
+        if main:
+            main.shutdown()
