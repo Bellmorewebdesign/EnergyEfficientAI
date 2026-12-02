@@ -70,11 +70,7 @@
           <ol class="thread" id="thread" aria-live="polite"></ol>
 
           <div class="chat-empty" id="chat-empty">
-            <span class="label">Try one</span>
-            <div class="examples">
-              <button type="button" data-example>What is hypertension?</button>
-              <button type="button" data-example>Compare the warning signs of a stroke and a heart attack.</button>
-            </div>
+            <p class="muted">Ask a medical education question, or open <b>Example questions</b> below.</p>
           </div>
 
           <form class="composer" id="ask-form" autocomplete="off">
@@ -82,6 +78,43 @@
             <input id="question" name="question" type="text" placeholder="Ask a medical education question" maxlength="600" required>
             <button class="btn" type="submit" id="send">Send <span class="arrow" aria-hidden="true">&rarr;</span></button>
           </form>
+          <details class="example-drawer" id="example-drawer">
+            <summary>Example questions</summary>
+            <div class="ex-groups">
+              <div>
+                <span class="label">Quick answers · Direct mode</span>
+                <ul>
+                  <li><button type="button" data-example>What is anemia?</button></li>
+                  <li><button type="button" data-example>List the common symptoms of the flu.</button></li>
+                  <li><button type="button" data-example>What does hemoglobin do?</button></li>
+                  <li><button type="button" data-example>What is a normal resting heart rate?</button></li>
+                  <li><button type="button" data-example>What are the symptoms of dehydration?</button></li>
+                </ul>
+              </div>
+              <div>
+                <span class="label">Needs reasoning · Thinking mode</span>
+                <ul>
+                  <li><button type="button" data-example>Compare the warning signs of a stroke and a heart attack.</button></li>
+                  <li><button type="button" data-example>Why does insulin lower blood sugar?</button></li>
+                  <li><button type="button" data-example>How does aspirin help prevent heart attacks?</button></li>
+                  <li><button type="button" data-example>What is the difference between type 1 and type 2 diabetes?</button></li>
+                  <li><button type="button" data-example>Explain how vaccines train the immune system.</button></li>
+                </ul>
+              </div>
+            </div>
+          </details>
+          <section class="savings" id="savings" aria-labelledby="savings-h" aria-live="polite">
+            <div class="savings-head">
+              <h2 id="savings-h">Energy in this conversation</h2>
+              <span class="savings-src" id="sv-src">Ask a question to start the meter.</span>
+            </div>
+            <div class="savings-grid">
+              <div><b class="sv-big" id="sv-used">0 Wh</b><span id="sv-used-l">used so far</span></div>
+              <div><b class="sv-big sv-green" id="sv-pct">&ndash;</b><span id="sv-pct-l">less than sending every question to Thinking mode</span></div>
+              <div><b class="sv-big" id="sv-co2">&ndash;</b><span id="sv-co2-l">of CO&#8322; a data center would save per day at this rate</span></div>
+            </div>
+            <p class="fine" id="sv-note">The comparison uses our measured ratio: Thinking mode used about 3.9 times the GPU energy of Direct mode on the same questions. The data center figure is an illustrative projection, not a measurement.</p>
+          </section>
         </div>
 
         <template id="run-template">

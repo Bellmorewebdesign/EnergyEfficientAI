@@ -850,3 +850,30 @@ details.usage[open] > summary::after { content: "–"; }
 .demo-note ul { margin: 0; padding-left: 1.1em; }
 .demo-note li { margin: 6px 0; line-height: 1.5; }
 .demo-note .fine { margin-top: 10px; }
+
+/* Example questions: folded away under the message box until opened */
+.example-drawer { margin-top: 10px; }
+.example-drawer > summary { cursor: pointer; font-size: 0.9rem; color: var(--muted, #5F665F); list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; }
+.example-drawer > summary::-webkit-details-marker { display: none; }
+.example-drawer > summary::before { content: "+"; font-family: "IBM Plex Mono", ui-monospace, monospace; width: 1em; }
+.example-drawer[open] > summary::before { content: "\2212"; }
+.example-drawer > summary:hover { color: var(--ink, #171C19); }
+.ex-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px; padding: 14px 16px; background: #fff; border: 1px solid var(--line, #D9DAD1); }
+.ex-groups ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.ex-groups li { margin: 4px 0; }
+.ex-groups button { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 0.95rem; text-align: left; color: var(--green, #165B46); cursor: pointer; border-bottom: 1px solid transparent; }
+.ex-groups button:hover { border-bottom-color: currentColor; }
+@media (max-width: 640px) { .ex-groups { grid-template-columns: 1fr; } }
+
+/* Energy panel under the chat */
+.savings { margin-top: 28px; border-top: 1px solid var(--ink, #171C19); padding-top: 18px; }
+.savings-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.savings-head h2 { font-size: 1.05rem; margin: 0; letter-spacing: 0; }
+.savings-src { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #5F665F); }
+.savings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line, #D9DAD1); border: 1px solid var(--line, #D9DAD1); margin-top: 14px; }
+.savings-grid > div { background: var(--paper, #F7F7F2); padding: 18px 16px; display: flex; flex-direction: column; gap: 6px; }
+.sv-big { font-size: clamp(2rem, 5vw, 2.9rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+.sv-green { color: var(--green, #165B46); }
+.savings-grid span { font-size: 0.9rem; color: var(--muted, #5F665F); line-height: 1.35; }
+.savings .fine { margin-top: 10px; }
+@media (max-width: 720px) { .savings-grid { grid-template-columns: 1fr; } }

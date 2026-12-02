@@ -43,6 +43,13 @@
  * historyLimit    Earlier messages sent with each question, so follow-ups make sense.
  * renders.pc      Optional image of the GPU to replace its line drawing (110x40 box).
  * fineTuned       Set true only after a fine-tuning run is verified; the demo then says so.
+ * savings         The energy panel under the chat. Each answer's energy comes from the server:
+ *                 pc_energy_wh (smart plug, whole PC) when the server sends it, otherwise
+ *                 energy_wh (graphics card). "Every question in Thinking mode" is estimated by
+ *                 multiplying each Direct answer by thinkingRatio (Thinking answers count as is).
+ *                 Update thinkingRatio from new controlled tests; the smart-plug test can set
+ *                 thinkingRatioPc. The data center line is an illustrative projection:
+ *                 questionsPerDay x saved Wh per question x pue x lbCo2PerKwh.
  */
 window.DEMO_CONFIG = {
   endpoint: "https://api.energyefficientai.org/api/chat",
@@ -52,5 +59,12 @@ window.DEMO_CONFIG = {
   historyLimit: 12,
   connectTimeoutMs: 20000,
   renders: { pc: null },
-  fineTuned: false
+  fineTuned: false,
+  savings: {
+    thinkingRatio: 3.9,          // GPU, 30 Nov 2026: Thinking 0.191 vs Direct 0.049 Wh median, same 20 questions
+    thinkingRatioPc: null,       // whole-PC ratio from the smart-plug test, once measured
+    questionsPerDay: 1000000,    // projection scale
+    pue: 1.5,                    // data center overhead (cooling, power delivery); typical facilities ~1.5
+    lbCo2PerKwh: 0.81            // U.S. average grid, EIA, 2023
+  }
 };

@@ -62,9 +62,56 @@
 
   setConn(cfg.endpoint ? "idle" : "offline");
 
+  // Example questions: clicking one asks it and folds the list away again.
+  var drawer = document.getElementById("example-drawer");
   document.querySelectorAll("[data-example]").forEach(function (b) {
-    b.addEventListener("click", function () { input.value = b.textContent; input.focus(); });
+    b.addEventListener("click", function () {
+      if (busy) { input.value = b.textContent; input.focus(); return; }
+      input.value = b.textContent;
+      if (drawer) drawer.open = false;
+      if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true }));
+    });
   });
+
+  // Energy panel: totals for this conversation, updated after every answer.
+  var SV = cfg.savings || {};
+  var session = { used: 0, allThinking: 0, n: 0, source: null };
+  function svText(id, t) { var n = document.getElementById(id); if (n) n.textContent = t; }
+  function fmtLb(v) {
+    return v >= 2000 ? (v / 2000).toFixed(v >= 20000 ? 0 : 1) + " tons" : v >= 10 ? Math.round(v).toLocaleString("en-US") + " lb" : v.toFixed(1) + " lb";
+  }
+  function renderSavings() {
+    if (!document.getElementById("savings")) return;
+    if (!session.n) {
+      svText("sv-used", "0 Wh"); svText("sv-pct", "\u2013"); svText("sv-co2", "\u2013");
+      svText("sv-src", "Ask a question to start the meter.");
+      return;
+    }
+    svText("sv-used", fmtWh(session.used));
+    svText("sv-used-l", "used for " + session.n + (session.n === 1 ? " answer" : " answers") + " so far");
+    var saved = Math.max(0, session.allThinking - session.used);
+    var pct = session.allThinking > 0 ? Math.round(100 * saved / session.allThinking) : 0;
+    svText("sv-pct", pct + "%");
+    svText("sv-pct-l", pct > 0 ? "less than sending every question to Thinking mode"
+      : "saved so far: every question needed Thinking mode");
+    var kwhDay = (saved / session.n) * (SV.questionsPerDay || 1e6) / 1000 * (SV.pue || 1);
+    svText("sv-co2", fmtLb(kwhDay * (SV.lbCo2PerKwh || 0.81)));
+    svText("sv-co2-l", "of CO\u2082 a data center answering " + (SV.questionsPerDay || 1e6).toLocaleString("en-US")
+      + " questions a day like these would save daily");
+    svText("sv-src", session.source === "pc" ? "Measured at the wall (smart plug, whole PC)" : "From the graphics card's power readings");
+  }
+  function addToSavings(done, mode) {
+    var pc = done.pc_energy_wh, gpu = done.energy_wh;
+    var useWall = pc != null && (session.source === "pc" || session.n === 0);
+    var e = useWall ? pc : gpu;
+    if (e == null || !(mode === "direct" || mode === "think")) return;
+    if (session.n === 0) session.source = useWall ? "pc" : "gpu";
+    var ratio = (session.source === "pc" && SV.thinkingRatioPc) || SV.thinkingRatio || 1;
+    session.used += e;
+    session.allThinking += mode === "think" ? e : e * ratio;
+    session.n += 1;
+    renderSavings();
+  }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -77,6 +124,8 @@
   clearBtn.addEventListener("click", function () {
     if (latestRun) latestRun.cancel();
     history = [];
+    session = { used: 0, allThinking: 0, n: 0, source: null };
+    renderSavings();
     thread.innerHTML = "";
     empty.hidden = false;
     clearBtn.hidden = true;
@@ -478,6 +527,7 @@
     if (d.pc_energy_wh == null && pcW != null) bits.push(pcW + " W average whole-PC power" + shared);
     if (d.score && d.score.reference) bits.push("Benchmark score: " + d.score.label);
     after.appendChild(el("p", "run-result", bits.join(" · ")));
+    if (!this.shared) addToSavings(d, modeKey(route.mode));   // a shared GPU would mix in other visitors' energy
 
     // Details: graph and full readings.
     var det = el("details", "run-details");
