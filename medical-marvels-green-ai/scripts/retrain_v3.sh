@@ -64,8 +64,10 @@ python scripts/eval_demo.py report --name "$NAME" --base qwen3:8b --candidates "
 tail -n 40 runs/report-$NAME.txt
 
 echo "[6/6] MCQ reasoning check (base vs $MODEL, both modes)"
+for m in $(ollama ps | awk 'NR>1 {print $1}'); do ollama stop "$m" || true; done   # the judge may still hold the GPU
+sleep 3
 if [ -f data/router_dev/reasoning_check.json ]; then
-  [ -d results/qwen3/base_reasoning_check ] || python scripts/qwen3_benchmark.py --questions data/router_dev/reasoning_check.json \
+  [ -f results/qwen3/base_reasoning_check/summary.csv ] || python scripts/qwen3_benchmark.py --questions data/router_dev/reasoning_check.json \
     --conditions quick,thinking --repeats 1 --out results/qwen3/base_reasoning_check
   python scripts/qwen3_benchmark.py --questions data/router_dev/reasoning_check.json --conditions quick,thinking \
     --repeats 1 --model "$MODEL" --out results/qwen3/${NAME}_reasoning_check
