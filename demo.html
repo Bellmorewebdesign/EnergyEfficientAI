@@ -43,17 +43,7 @@
     <section class="page-head chat-head">
       <div class="wrap">
         <h1>MediPredict Demo</h1>
-        <p class="lede">Ask a medical education question and watch how our remote PC answers it, in Direct or Thinking mode.</p>
-        <aside class="demo-note" aria-labelledby="demo-note-h">
-          <h2 id="demo-note-h">How this model uses less energy</h2>
-          <ul>
-            <li><b>Compression.</b> The model is stored in 4-bit form, about 5 GB instead of 16 GB, so it fits on a single graphics card.</li>
-            <li><b>Selective routing.</b> Simple questions skip Thinking mode. On our tests, Thinking used about 3.9 times the GPU energy per answer (0.191 vs 0.049 Wh).</li>
-            <li><b>Idle power management.</b> The model leaves GPU memory after 5 quiet minutes.</li>
-            <li><b>Fine-tuning.</b> In testing. Our goal is a tuned model that answers at least as accurately as the base model while using less energy in both modes: shorter, focused reasoning in Thinking mode, and Thinking-quality answers in Direct mode. It joins the demo only once tests on questions it has never seen confirm this.</li>
-          </ul>
-          <p class="fine">Accuracy and whole-PC energy results will be added here as our controlled tests finish.</p>
-        </aside>
+        <p class="lede">Ask a medical question and see the answer arrive live, along with the energy it used and saved.</p>
       </div>
     </section>
 
@@ -70,7 +60,7 @@
           <ol class="thread" id="thread" aria-live="polite"></ol>
 
           <div class="chat-empty" id="chat-empty">
-            <p class="muted">Ask a medical education question, or open <b>Example questions</b> below.</p>
+
           </div>
 
           <form class="composer" id="ask-form" autocomplete="off">
@@ -113,7 +103,7 @@
               <div><b class="sv-big sv-green" id="sv-pct">&ndash;</b><span id="sv-pct-l">less than sending every question to Thinking mode</span></div>
               <div><b class="sv-big" id="sv-co2">&ndash;</b><span id="sv-co2-l">of CO&#8322; a data center would save per day at this rate</span></div>
             </div>
-            <p class="fine" id="sv-note">The comparison uses our measured ratio: Thinking mode used about 3.9 times the GPU energy of Direct mode on the same questions. The data center figure is an illustrative projection, not a measurement.</p>
+            <p class="fine" id="sv-note">Compared with sending every question to Thinking mode, which used about 3.9 times the energy in our tests. The data center figure is an illustrative projection.</p>
           </section>
         </div>
 
@@ -156,81 +146,72 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section explain-section" aria-labelledby="how-h">
       <div class="wrap two-col">
         <div>
-          <span class="label kicker">About the demo</span>
-          <h2>What we hosted, changed and measured</h2>
+          <span class="label kicker">How it works</span>
+          <h2 id="how-h">What's happening behind each answer</h2>
+          <p class="muted" style="margin-top:16px">Open any part to learn more.</p>
         </div>
-        <dl class="hcm">
-          <div><dt>Hosted</dt><dd>Qwen3-8B, an open model, served by Ollama on our remote PC as <span class="mono-inline">qwen3:8b</span>. Our fine-tuned versions are still being tested; the demo switches to one only once it answers better than this base model.</dd></div>
-          <div><dt>Changed</dt><dd>Each question is answered in Direct or Thinking mode, and the server reports which one it used.<span data-if-finetuned hidden> We fine-tuned it on 4,000 public medical questions and answers from MedQuAD.</span></dd></div>
-          <div><dt>Measured</dt><dd>Response time, GPU temperature and GPU power for each answer, and GPU energy per question in benchmark runs.</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Two modes</span>
-          <h2>Direct answers for simple questions. Thinking for hard ones.</h2>
+        <div class="explain">
+          <details>
+            <summary>How this model uses less energy</summary>
+            <div class="explain-body">
+              <ul class="plain">
+                <li><b>Compression.</b> The model is stored in 4-bit form, about 5 GB instead of 16 GB, so it fits on a single graphics card.</li>
+                <li><b>Selective routing.</b> Simple questions skip Thinking mode. On our tests, Thinking used about 3.9 times the GPU energy per answer (0.191 vs 0.049 Wh).</li>
+                <li><b>Idle power management.</b> The model leaves GPU memory after 5 quiet minutes.</li>
+                <li><b>Fine-tuning.</b> In testing. Our goal is a tuned model that answers at least as accurately as the base model while using less energy in both modes: shorter, focused reasoning in Thinking mode, and Thinking-quality answers in Direct mode. It joins the demo only once tests on questions it has never seen confirm this.</li>
+              </ul>
+              <p class="fine">Accuracy and whole-PC energy results will be added as our controlled tests finish.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Direct and Thinking modes</summary>
+            <div class="explain-body">
+              <p><b>Direct mode</b> answers straight away. It suits definitions and single facts, like &ldquo;What is hypertension?&rdquo;</p>
+              <p><b>Thinking mode</b> works through the steps first. It suits comparisons and &ldquo;why&rdquo; or &ldquo;how&rdquo; questions, takes longer and uses more energy.</p>
+              <p>A small router reads each question and picks the mode before the GPU starts. Each answer shows which mode ran, and the animation follows the path the server actually chose.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Reading the numbers</summary>
+            <div class="explain-body">
+              <p><b>Wh (watt-hours)</b> is energy: power added up over the time an answer takes. Each answer says whether it covers the graphics card or the whole PC, and whether other visitors were sharing the server.</p>
+              <p><b>GPU power (W)</b> is how fast the graphics card draws electricity at each moment. <b>Whole-PC power</b> comes from a smart plug at the wall and appears when that reading is available.</p>
+              <p><b>GPU temperature (°C)</b> comes from the graphics card's own sensor. Open &ldquo;Run details&rdquo; under any answer for its graph.</p>
+              <p><b>The energy meter</b> compares this conversation with sending every question to Thinking mode, using our measured ratio. Its data center figure is an illustrative projection, not a measurement.</p>
+            </div>
+          </details>
+          <details id="results" hidden>
+            <summary>Results from our tests</summary>
+            <div class="explain-body">
+              <ol class="results" id="results-list"></ol>
+            </div>
+          </details>
+          <details>
+            <summary>What we hosted and how we measured</summary>
+            <div class="explain-body">
+              <p>Qwen3-8B, an open model, served by Ollama on our remote PC as <span class="mono-inline">qwen3:8b</span>. Our fine-tuned versions are still being tested; the demo switches to one only once it answers better than this base model.<span data-if-finetuned hidden> We fine-tuned it on public medical questions and answers.</span></p>
+              <table class="mtable spec">
+                <tbody>
+                  <tr><th scope="row">Graphics card</th><td>NVIDIA GeForce RTX 3080</td></tr>
+                  <tr><th scope="row">Model</th><td><span class="mono-inline">qwen3:8b</span> (Qwen3-8B, 4-bit Q4_K_M), served by Ollama</td></tr>
+                  <tr><th scope="row">GPU temperature and power</th><td>The graphics card's built-in sensors, read with <span class="mono-inline">nvidia-smi</span></td></tr>
+                  <tr><th scope="row">GPU energy</th><td>GPU power added up over each answer</td></tr>
+                </tbody>
+              </table>
+              <p class="fine">Every benchmark and live answer runs on the same single-GPU server, so results can be reproduced on matching hardware.</p>
+            </div>
+          </details>
         </div>
-        <ol class="steps">
-          <li><span class="n">Direct</span><div><h3>Direct mode</h3><p>A definition or single fact, like &ldquo;What is hypertension?&rdquo;, can be answered straight away.</p></div></li>
-          <li><span class="n">Think</span><div><h3>Thinking mode</h3><p>A question that asks the model to compare several pieces of information works through the steps first. It takes longer and uses more GPU energy.</p></div></li>
-          <li><span class="n">Shown</span><div><h3>One server, two modes</h3><p>Both paths in the animation lead to the same GPU. The bubble follows the mode the server actually chose for your question.</p></div></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Measurements</span>
-          <h2>Reading the numbers</h2>
-        </div>
-        <ul class="findings legend">
-          <li><div class="num">°C</div><div><p><strong>GPU temperature (°C)</strong> comes from the graphics card's own sensor while it answers.</p></div></li>
-          <li><div class="num">W</div><div><p><strong>GPU power (W)</strong> is how fast the graphics card draws electricity at each moment. <strong>Whole-PC power (W)</strong> covers the entire remote PC and appears when that reading is available.</p></div></li>
-          <li><div class="num">Wh</div><div><p><strong>Energy (Wh)</strong> is power added up over time. Each result says whether it covers the GPU or the whole PC, and whether other visitors were sharing the server.</p></div></li>
-          <li><div class="num">%</div><div><p><strong>Accuracy</strong> is only shown for scored benchmark questions, where each answer is checked against a reference answer.</p></div></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section" id="results" hidden>
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Results</span>
-          <h2>What we measured</h2>
-        </div>
-        <ol class="results" id="results-list"></ol>
-      </div>
-    </section>
-
-    <section class="section" id="hardware">
-      <div class="wrap two-col">
-        <div>
-          <span class="label kicker">Experiment setup</span>
-          <h2>Hardware and software</h2>
-          <p class="muted" style="margin-top:20px">Every benchmark and live answer runs on the same single-GPU server, so results can be reproduced on matching hardware.</p>
-        </div>
-        <table class="mtable spec">
-          <tbody>
-            <tr><th scope="row">Graphics card</th><td>NVIDIA GeForce RTX 3080</td></tr>
-            <tr><th scope="row">Model</th><td><span class="mono-inline">qwen3:8b</span> (Qwen3-8B, 4-bit Q4_K_M), served by Ollama</td></tr>
-            <tr><th scope="row">GPU temperature and GPU power</th><td>The graphics card's built-in sensors, read with <span class="mono-inline">nvidia-smi</span></td></tr>
-            <tr><th scope="row">GPU energy</th><td>GPU power added up over each isolated benchmark question</td></tr>
-          </tbody>
-        </table>
       </div>
     </section>
 
     <section class="section-tight">
       <div class="wrap next">
         <p class="lede" style="margin:0">The research behind the demo</p>
-        <p style="margin:0;display:flex;gap:24px;flex-wrap:wrap"><a class="text-link" href="finetuning.html">Fine-tuning &rarr;</a><a class="text-link" href="routing.html">Selective routing &rarr;</a><a class="text-link" href="servers.html">Idle power management &rarr;</a></p>
+        <p style="margin:0;display:flex;gap:24px;flex-wrap:wrap"><a class="text-link" href="finetuning.html">Fine-tuning &rarr;</a><a class="text-link" href="routing.html">Selective routing &rarr;</a><a class="text-link" href="servers.html">Idle power management &rarr;</a><a class="text-link" href="cooling.html">Cooling design &rarr;</a></p>
       </div>
     </section>
   </main>

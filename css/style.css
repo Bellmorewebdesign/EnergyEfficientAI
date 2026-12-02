@@ -877,3 +877,17 @@ details.usage[open] > summary::after { content: "–"; }
 .savings-grid span { font-size: 0.9rem; color: var(--muted, #5F665F); line-height: 1.35; }
 .savings .fine { margin-top: 10px; }
 @media (max-width: 720px) { .savings-grid { grid-template-columns: 1fr; } }
+
+/* Demo page: "How it works" accordion */
+.explain details { border-bottom: 1px solid var(--line); }
+.explain details:first-of-type { border-top: 1px solid var(--ink); }
+.explain summary { cursor: pointer; list-style: none; padding: 18px 0; display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 1.05rem; }
+.explain summary::-webkit-details-marker { display: none; }
+.explain summary::after { content: "+"; font-family: var(--mono); font-weight: 400; }
+.explain details[open] summary::after { content: "\2013"; }
+.explain summary:hover { color: var(--green); }
+.explain-body { padding: 0 0 20px; color: var(--ink-2); }
+.explain-body p { margin: 0 0 10px; }
+.explain-body .plain { margin: 0 0 10px; padding-left: 1.1em; }
+.explain-body .plain li { margin: 8px 0; }
+.explain-body .mtable { margin: 14px 0; }
