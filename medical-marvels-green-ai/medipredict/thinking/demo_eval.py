@@ -78,8 +78,16 @@ def append_jsonl(path: Path, rec: dict) -> None:
 
 
 # ---------------------------------------------------------------- phase 1: answers
-def run_answers(items, models, modes, repeats, out_dir: Path, client, meter=None, keep_alive="10m", log=print):
+class TooManyErrors(RuntimeError):
+    pass
+
+
+def run_answers(items, models, modes, repeats, out_dir: Path, client, meter=None, keep_alive="10m", log=print,
+                max_consecutive_errors: int = 3):
+    """Stops after max_consecutive_errors failed requests in a row (for example the model can't load),
+    instead of running through the whole list. Failed answers are not kept, so a rerun redoes them."""
     bridge = _bridge()
+    streak = 0
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "answers.jsonl"
     done = {r["key"] for r in read_jsonl(path) if not r.get("error")}
@@ -115,6 +123,10 @@ def run_answers(items, models, modes, repeats, out_dir: Path, client, meter=None
                         **{f"chk_{k}": v for k, v in cheap_checks(answer, res.done_reason).items()},
                     }
                     append_jsonl(path, rec)
+                    streak = streak + 1 if res.error else 0
+                    if streak >= max_consecutive_errors:
+                        raise TooManyErrors(f"{streak} requests in a row failed ({res.error}). Check `ollama ps` and "
+                                            "`nvidia-smi`: another model may be holding GPU memory. Rerun to resume.")
                     log(f"  {model} {mode:8} {it['id']} r{rep}  {res.total_s or 0:5.1f}s "
                         f"{res.output_tokens or 0:5} tok {rec['energy_wh'] or 0:.3f} Wh"
                         + (f"  ERROR {res.error}" if res.error else ""))

@@ -174,3 +174,16 @@ def test_goal_checks_report_thinking_energy():
                                    ("tuned", "thinking", 76.0, 0.14), ("tuned", "routed", 75.0, 0.10)]]
     g = E.gate(summ, "base", "tuned")
     assert [c["pass"] for c in g["goal_checks"]] == [True, True] and "+30% saved" in g["goal_checks"][0]["detail"]
+
+
+def test_stops_after_repeated_load_failures(tmp_path):
+    class Broken:
+        n = 0
+
+        def chat(self, *a, **k):
+            Broken.n += 1
+            return ChatResult(error="model failed to load")
+    import pytest
+    with pytest.raises(E.TooManyErrors):
+        E.run_answers([ITEM] * 1, ["m"], ["direct", "thinking", "routed"], 3, tmp_path, Broken(), None, log=lambda *_: None)
+    assert Broken.n == 3

@@ -28,6 +28,21 @@ from medipredict.thinking import demo_eval as E  # noqa: E402
 from medipredict.thinking.ollama import OllamaClient  # noqa: E402
 
 
+def unload_all(base_url: str) -> None:
+    """Unload every model Ollama has in memory, so the next one has the whole GPU."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(base_url.rstrip("/") + "/api/ps", timeout=10) as r:
+            loaded = [m.get("name") or m.get("model") for m in json.loads(r.read()).get("models", [])]
+        for name in loaded:
+            body = json.dumps({"model": name, "keep_alive": 0}).encode()
+            urllib.request.urlopen(urllib.request.Request(base_url.rstrip("/") + "/api/generate", data=body,
+                                                          headers={"Content-Type": "application/json"}), timeout=60).read()
+            print(f"unloaded {name}")
+    except Exception as ex:
+        print(f"(could not unload models: {ex})")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("phase", choices=["run", "judge", "report", "sheet"])
@@ -68,8 +83,14 @@ def main(argv=None) -> int:
         modes = [m for m in a.modes.split(",") if m]
         meta.update(models=sorted(set(meta.get("models", [])) | set(a.models)), modes=modes, repeats=a.repeats)
         meta_path.write_text(json.dumps(meta, indent=2))
-        E.run_answers(items, a.models, modes, a.repeats, out, OllamaClient(a.ollama), meter)
+        unload_all(a.ollama)
+        try:
+            E.run_answers(items, a.models, modes, a.repeats, out, OllamaClient(a.ollama), meter)
+        except E.TooManyErrors as ex:
+            print(f"STOPPED: {ex}")
+            return 1
     elif a.phase == "judge":
+        unload_all(a.ollama)   # free the GPU for the judge model
         meta.update(judge=a.judge_model + (" (thinking)" if a.judge_think else
                                            "" if a.no_confirm else ", flagged answers re-checked with thinking"))
         meta_path.write_text(json.dumps(meta, indent=2))
