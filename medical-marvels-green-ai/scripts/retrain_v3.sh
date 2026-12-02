@@ -50,10 +50,13 @@ python scripts/export_to_ollama.py --config "$CFG" --adapter "$RUN/adapter" --ll
 
 echo "[5/6] demo eval: $MODEL vs qwen3:8b (base answers reused from the baseline run)"
 mkdir -p results/eval/$NAME
+# Reuse base Direct/Thinking answers from the baseline (same questions, seeds and prompts). Routed is redone,
+# because the baseline's routed answers came from the older router.
 if [ -f results/eval/baseline/answers.jsonl ] && [ ! -f results/eval/$NAME/answers.jsonl ]; then
-  grep '"model": "qwen3:8b"' results/eval/baseline/answers.jsonl > results/eval/$NAME/answers.jsonl || true
-  [ -f results/eval/baseline/judgments.jsonl ] && grep '"key": "qwen3:8b|' results/eval/baseline/judgments.jsonl \
-    > results/eval/$NAME/judgments.jsonl || true
+  grep -e '"key": "qwen3:8b|direct|' -e '"key": "qwen3:8b|thinking|' results/eval/baseline/answers.jsonl \
+    > results/eval/$NAME/answers.jsonl || true
+  [ -f results/eval/baseline/judgments.jsonl ] && grep -e '"key": "qwen3:8b|direct|' -e '"key": "qwen3:8b|thinking|' \
+    results/eval/baseline/judgments.jsonl > results/eval/$NAME/judgments.jsonl || true
 fi
 python scripts/eval_demo.py run --name "$NAME" --models qwen3:8b "$MODEL" --repeats 2
 python scripts/eval_demo.py judge --name "$NAME"
