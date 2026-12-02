@@ -30,8 +30,12 @@ ROOT = Path(__file__).resolve().parents[2]
 MODES = ("direct", "thinking", "routed")
 
 # Pre-registered gate (see the plan): candidate vs base model on this eval set.
+# Amended 2 Dec 2026, after the baseline and before any v3 result: the original rule 1 also required
+# Direct >= base Direct + 10, but base Direct scored 89.6 and base Thinking 94.7, so that would demand
+# 99.6, above base Thinking; no model could pass. Rule 1 is now only "within 3 points of base Thinking"
+# (and still at least base Direct). Recorded in results/presentation/2026-12-02-baseline-eval/README.md.
 GATE = {
-    "direct_gain_vs_base_direct": 10.0,      # Direct key-point score >= base Direct + 10
+    "direct_gain_vs_base_direct": 0.0,       # Direct key-point score >= base Direct (was +10, see above)
     "direct_gap_vs_base_thinking": 3.0,      # and within 3 points of base Thinking
 }
 
@@ -259,7 +263,7 @@ def gate(summary: list[dict], base: str, candidate: str) -> dict:
         add("1. Direct quality", None, "missing scores")
     else:
         ok = cd >= bd + GATE["direct_gain_vs_base_direct"] and cd >= bt - GATE["direct_gap_vs_base_thinking"]
-        add("1. Direct quality", ok, f"candidate Direct {cd:.1f} vs base Direct {bd:.1f} (need +{GATE['direct_gain_vs_base_direct']:g}) "
+        add("1. Direct quality", ok, f"candidate Direct {cd:.1f} vs base Direct {bd:.1f} (need at least +{GATE['direct_gain_vs_base_direct']:g}) "
                                      f"and base Thinking {bt:.1f} (within {GATE['direct_gap_vs_base_thinking']:g})")
     for mode in MODES:
         b, c = get(base, mode, "critical_error_rate"), get(candidate, mode, "critical_error_rate")

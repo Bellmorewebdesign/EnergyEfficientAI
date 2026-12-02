@@ -137,8 +137,10 @@ def test_gate_passes_for_a_clearly_better_direct_model():
     ]
     g = E.gate(summ, "base", "tuned")
     assert g["passes"] is True
-    summ[3]["kp_score"] = 69.0          # only +9 over base Direct
+    summ[3]["kp_score"] = 71.0          # 4 points below base Thinking (75): fails rule 1
     assert E.gate(summ, "base", "tuned")["passes"] is False
+    summ[3]["kp_score"] = 72.5          # within 3 points of base Thinking: passes (amended rule 1)
+    assert E.gate(summ, "base", "tuned")["passes"] is True
 
 
 def test_blind_sheet_hides_model(tmp_path):
