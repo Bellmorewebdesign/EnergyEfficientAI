@@ -97,8 +97,10 @@ def run_answers(items, models, modes, repeats, out_dir: Path, client, meter=None
     done = {r["key"] for r in read_jsonl(path) if not r.get("error")}
     for model in models:
         for mode in modes:
-            opts = types.SimpleNamespace(model=model, modes="route" if mode == "routed" else mode,
-                                         router="demo", keep_alive=keep_alive)
+            # "routed" uses the default policy; "routed@<policy>" tests another one side by side.
+            policy = mode.split("@", 1)[1] if mode.startswith("routed@") else "v0.5"
+            opts = types.SimpleNamespace(model=model, modes="route" if mode.startswith("routed") else mode,
+                                         router="demo", keep_alive=keep_alive, policy=policy)
             for rep in range(repeats):
                 for it in items:
                     key = answer_key(model, mode, it["id"], rep)

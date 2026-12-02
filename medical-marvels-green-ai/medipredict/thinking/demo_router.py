@@ -88,12 +88,46 @@ def classify(question: str) -> tuple[str, str, bool]:
     return "direct", "direct", False
 
 
-def route_chat(messages: list[dict]) -> dict:
-    """Decide the mode for the latest user turn.
+# Which kinds of question get Thinking mode. The question classifier is the same for every policy;
+# only this choice differs, so policies can be measured side by side (scripts/eval_demo.py, mode
+# "routed@<policy>") and switched in the bridge (--policy).
+#   v0.5           base qwen3:8b (2 Dec): Thinking for why/how, explain, detail, numbers, long, "more"
+#   direct-detail  fine-tuned v3 (3 Dec): Direct matched or beat Thinking everywhere except "in detail",
+#                  so Thinking only for detail requests, "make it longer" and calculations
+#   direct-first   Thinking only for calculations; detail requests still get the longer-answer prompt
+POLICIES = {
+    "v0.5": {"why_how", "reason", "detail", "numbers", "long", "more"},
+    "direct-detail": {"detail", "more", "numbers"},
+    "direct-first": {"numbers"},
+}
+DEFAULT_POLICY = "v0.5"
+
+DIRECT_REASONS = {
+    "why_how": "Direct: our fine-tuned model explains how and why without extra reasoning.",
+    "reason": "Direct: our fine-tuned model explains this well without extra reasoning.",
+    "detail": "Direct: a detailed answer, written straight away.",
+    "more": "Direct: a more detailed answer to your previous question, written straight away.",
+    "long": "Direct: answered straight away.",
+}
+
+
+def route_chat(messages: list[dict], policy: str = DEFAULT_POLICY) -> dict:
+    """Decide the mode for the latest user turn under a routing policy (see POLICIES).
 
     Returns {"mode", "reason", "detail", "messages"}; "messages" is what the model should see
     (the same list, or with a bare "make it longer" follow-up rewritten as a detailed re-ask).
     """
+    r = _route(messages)
+    think_for = POLICIES.get(policy, POLICIES[DEFAULT_POLICY])
+    if r["mode"] == "thinking" and r["detail"] and "detail" in think_for:
+        r["key"] = "detail"          # "Explain in detail ..." counts as a detail request in any policy
+    if r["mode"] == "thinking" and r["key"] not in think_for:
+        r.update(mode="direct", reason=DIRECT_REASONS.get(r["key"], REASONS["direct"]))
+    r.pop("key")
+    return r
+
+
+def _route(messages: list[dict]) -> dict:
     last = messages[-1]["content"]
     if MORE_ONLY.match(last):
         prev = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "user"
@@ -102,9 +136,9 @@ def route_chat(messages: list[dict]) -> dict:
             rewritten = messages[:-1] + [{"role": "user", "content":
                                           f"Give a detailed, complete answer to my earlier question, going "
                                           f"beyond your previous reply: {prev}"}]
-            return {"mode": "thinking", "reason": REASONS["more"], "detail": True, "messages": rewritten}
+            return {"mode": "thinking", "reason": REASONS["more"], "detail": True, "messages": rewritten, "key": "more"}
     mode, key, detail = classify(last)
-    return {"mode": mode, "reason": REASONS[key], "detail": detail, "messages": messages}
+    return {"mode": mode, "reason": REASONS[key], "detail": detail, "messages": messages, "key": key}
 
 
 QUESTION_START = re.compile(r"^(what|how|why|who|when|where|which|is|are|can|could|do|does|should|will)\b", re.I)

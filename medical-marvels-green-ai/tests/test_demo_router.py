@@ -91,3 +91,29 @@ def test_v2_format_cleans_and_keeps_whole_sentences():
 def test_v2_format_drops_too_short():
     r = {"doc_id": "d", "source": "s", "qtype": "q", "question": "What is X ?", "answer": "What is X? It is rare."}
     assert D.format_example_qwen3_v2(r) is None
+
+
+@pytest.mark.parametrize("q,v05,dd,df", [
+    ("Why does insulin lower blood sugar?", "thinking", "direct", "direct"),
+    ("Explain how vaccines work", "thinking", "direct", "direct"),
+    ("Explain in detail how the heart pumps blood.", "thinking", "thinking", "direct"),
+    ("A patient weighs 70 kg and the dose is 5 mg/kg. How much?", "thinking", "thinking", "thinking"),
+    ("What is anemia?", "direct", "direct", "direct"),
+    ("Compare the flu and a cold.", "direct", "direct", "direct"),
+])
+def test_policies(q, v05, dd, df):
+    for policy, want in (("v0.5", v05), ("direct-detail", dd), ("direct-first", df)):
+        r = route_chat([U(q)], policy)
+        assert r["mode"] == want, (policy, q)
+        assert r["reason"].startswith("Thinking:" if want == "thinking" else "Direct:")
+        assert "key" not in r
+
+
+def test_detail_prompt_kept_when_policy_sends_detail_to_direct():
+    r = route_chat([U("Explain in detail how the heart pumps blood.")], "direct-first")
+    assert r["mode"] == "direct" and r["detail"] is True        # still gets the longer-answer instruction
+
+
+def test_more_follow_up_under_direct_first():
+    r = route_chat([U("What is gout?"), A("..."), U("tell me more")], "direct-first")
+    assert r["mode"] == "direct" and r["detail"] and r["messages"][-1]["content"].endswith("What is gout?")

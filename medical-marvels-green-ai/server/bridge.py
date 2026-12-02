@@ -78,7 +78,7 @@ def choose_route(messages: list[dict], opts) -> dict:
         return {"model": model, "mode": opts.modes, "options": ["direct", "thinking"],
                 "reason": f"The server is set to {opts.modes} mode for every question."}
     if getattr(opts, "router", "demo") == "demo":
-        r = route_chat(messages)
+        r = route_chat(messages, getattr(opts, "policy", "v0.5"))
         return {"model": model, "mode": r["mode"], "options": ["direct", "thinking"], "reason": r["reason"],
                 "_detail": r["detail"], "_messages": r["messages"]}
     question = messages[-1]["content"]
@@ -498,6 +498,9 @@ def main():
                     help="Ollama model to answer with (e.g. the fine-tuned model once exported to Ollama)")
     ap.add_argument("--modes", choices=["route", "direct", "thinking", "none"], default="route",
                     help="route = the router picks Direct or Thinking per question; none = model has no thinking switch")
+    ap.add_argument("--policy", default=os.environ.get("MEDIPREDICT_ROUTER_POLICY", "v0.5"),
+                    help="which questions get Thinking (medipredict/thinking/demo_router.py POLICIES): "
+                         "v0.5 (base model), direct-detail or direct-first (fine-tuned v3)")
     ap.add_argument("--router", choices=["demo", "benchmark"], default="demo",
                     help="demo = v0.4 chat router + demo prompt; benchmark = v0.3 rule + benchmark prompt")
     ap.add_argument("--router-rule", default=str(ROOT / "configs" / "router_rule.json"))
@@ -524,7 +527,7 @@ def main():
     print(f"MediPredict bridge on http://{opts.host}:{opts.port}/api/chat -> {opts.ollama} ({opts.model}, keep_alive {opts.keep_alive})")
     print(f"Allowed origins: {', '.join(opts.origin)}")
     print("Modes:", opts.modes + (f" ({opts.rule.describe()})" if opts.rule else
-                                  " (v0.4 demo chat router)" if opts.modes == "route" else ""))
+                                  f" (demo chat router, policy {opts.policy})" if opts.modes == "route" else ""))
     print("GPU readings:", "nvidia-smi" if shutil.which("nvidia-smi") else "not available (no nvidia-smi)")
     ThreadingHTTPServer((opts.host, opts.port), Bridge).serve_forever()
 
