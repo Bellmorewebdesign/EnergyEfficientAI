@@ -192,6 +192,11 @@ def main(argv=None) -> int:
             print("no batch blocks recorded")
             return 1
         idle_w = None
+        missing = [b for b in blocks if not db.readings(PLUGS["capo-bot"][1], b[3], b[4])]
+        if missing:
+            print(f"WARNING: no smart-plug readings during {len(missing)} of {len(blocks)} blocks. Was the meter "
+                  "service running? (systemctl status medipredict-meter). Wall-power results for those blocks "
+                  "are missing; the GPU column is still valid.\n")
         print("| batch | block | label | minutes | answers | counter Wh (coverage) | Wh/answer (counter) | sample Wh | mean W | GPU Wh |")
         print("|---|---|---|---|---|---|---|---|---|---|")
         for bid, blk, label, s, e, n, err, gwh in blocks:

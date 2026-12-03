@@ -166,3 +166,58 @@ def test_portal_usage_tab(tmp_path):
         assert req("POST", "/portal-x/usage/hide", {"mine": "1"}, cookie)[1].get("Location", "").endswith("/login")  # no CSRF
     finally:
         gw.terminate()
+
+
+def test_meter_raises_when_stalled(tmp_path):
+    import pytest
+    tok_states = {"sensor.server_pc_power": ("100", "2026-12-02T02:25:46+00:00", "W"),
+                  "sensor.server_pc_summation_delivered": ("1.0", "2026-12-02T02:25:46+00:00", "kWh")}
+    FakeHA.states = tok_states
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeHA)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    db = ResearchDB(str(tmp_path / "r.sqlite"))
+    logs = []
+    try:
+        with pytest.raises(meter.Stalled):    # the same readings forever: nothing new -> stalled
+            meter.poll_forever(db, f"http://127.0.0.1:{srv.server_port}", "secret-token", meter.DEFAULT_ENTITIES,
+                               0.05, logs.append, heartbeat_s=0.1, stall_s=0.4, max_loops=200)
+        assert any(m.startswith("heartbeat") for m in logs)
+    finally:
+        srv.shutdown()
+
+
+class FakeHAHistory(BaseHTTPRequestHandler):
+    seen = []
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        FakeHAHistory.seen.append(self.path)
+        if self.headers.get("Authorization") != "Bearer secret-token":
+            self.send_response(401); self.end_headers(); return
+        series = [[{"entity_id": "sensor.server_pc_power", "state": "300.5", "attributes": {"unit_of_measurement": "W"},
+                    "last_updated": "2026-12-02T23:40:00+00:00"},
+                   {"entity_id": "sensor.server_pc_power", "state": "310.0", "last_updated": "2026-12-02T23:40:05+00:00"}],
+                  [{"entity_id": "sensor.server_pc_summation_delivered", "state": "8.5",
+                    "last_updated": "2026-12-02T23:45:00+00:00"}]]
+        b = json.dumps(series).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+
+def test_backfill_from_home_assistant_history(tmp_path):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeHAHistory)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    db = ResearchDB(str(tmp_path / "r.sqlite"))
+    try:
+        url = f"http://127.0.0.1:{srv.server_port}"
+        added = meter.backfill(db, url, "secret-token", meter.DEFAULT_ENTITIES, "2026-12-02T23:30:00+00:00",
+                               "2026-12-03T01:30:00+00:00", log=lambda *_: None)
+        assert added == {"sensor.server_pc_power": 2, "sensor.server_pc_summation_delivered": 1}
+        assert [r["value"] for r in db.readings("sensor.server_pc_power")] == [300.5, 310.0]
+        again = meter.backfill(db, url, "secret-token", meter.DEFAULT_ENTITIES, "2026-12-02T23:30:00+00:00",
+                               "2026-12-03T01:30:00+00:00", log=lambda *_: None)
+        assert again == {}                                            # running it twice adds nothing
+        assert "significant_changes_only=0" in FakeHAHistory.seen[0]
+    finally:
+        srv.shutdown()
