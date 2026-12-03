@@ -117,15 +117,16 @@ def backfill(db: ResearchDB, base: str, token: str, entities: list[str], start: 
                                  headers={"Authorization": f"Bearer {token}"})
     with urllib.request.urlopen(req, timeout=120) as r:
         series = json.loads(r.read())
-    added = {}
+    batch = []
     for rows in series:
         entity, unit = None, None
         for row in rows:
             entity = row.get("entity_id") or entity
             unit = (row.get("attributes") or {}).get("unit_of_measurement") or unit
             when = row.get("last_updated") or row.get("last_changed")
-            if entity and when and db.add_reading(entity, row.get("state"), unit, when):
-                added[entity] = added.get(entity, 0) + 1
+            if entity and when:
+                batch.append((entity, row.get("state"), unit, when))
+    added = db.add_readings(batch)          # one transaction, one connection
     for e in entities:
         log(f"{e}: {added.get(e, 0)} readings added from Home Assistant history")
     return added

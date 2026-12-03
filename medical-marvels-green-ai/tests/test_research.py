@@ -221,3 +221,16 @@ def test_backfill_from_home_assistant_history(tmp_path):
         assert "significant_changes_only=0" in FakeHAHistory.seen[0]
     finally:
         srv.shutdown()
+
+
+def test_bulk_import_of_many_readings(tmp_path):
+    import resource
+    db = ResearchDB(str(tmp_path / "r.sqlite"))
+    rows = [("sensor.p", str(300 + i % 50), "W", f"2026-12-02T{(i // 3600) % 24:02d}:{(i // 60) % 60:02d}:{i % 60:02d}+00:00")
+            for i in range(20000)]
+    soft, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
+    assert db.add_readings(rows) == {"sensor.p": 20000}
+    assert db.add_readings(rows) == {}                       # idempotent
+    for i in range(min(3000, soft * 3)):                     # many single inserts: connections must be closed
+        db.add_reading("sensor.q", "1", "W", f"2026-12-03T00:00:{i:05d}+00:00")
+    assert len(db.readings("sensor.q")) == min(3000, soft * 3)

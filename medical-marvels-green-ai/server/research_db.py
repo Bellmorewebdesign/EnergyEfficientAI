@@ -16,6 +16,7 @@ estimates it later from the surrounding power samples and labels it as an estima
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import sqlite3
 import threading
@@ -82,10 +83,19 @@ class ResearchDB:
         with self._conn() as c:
             c.executescript(SCHEMA)
 
+    @contextlib.contextmanager
     def _conn(self):
-        c = sqlite3.connect(self.path, timeout=15)
-        c.execute("PRAGMA journal_mode=WAL")
-        return c
+        """One connection per operation, committed and CLOSED afterwards (bulk imports open thousands)."""
+        c = sqlite3.connect(self.path, timeout=30)
+        try:
+            c.execute("PRAGMA journal_mode=WAL")
+            yield c
+            c.commit()
+        except BaseException:
+            c.rollback()
+            raise
+        finally:
+            c.close()
 
     # ---------------------------------------------------------------- prompts
     def log_prompt(self, rec: dict) -> None:
@@ -114,6 +124,22 @@ class ResearchDB:
             cur = c.execute("INSERT OR IGNORE INTO meter_readings (entity, value, state, unit, sensor_updated, observed_at) "
                             "VALUES (?, ?, ?, ?, ?, ?)", (entity, value, str(state), unit, sensor_updated, utc_now()))
             return cur.rowcount > 0
+
+    def add_readings(self, rows: list[tuple]) -> dict:
+        """Bulk insert [(entity, state, unit, sensor_updated)] in one transaction. Returns new rows per entity."""
+        added: dict[str, int] = {}
+        now = utc_now()
+        with self.lock, self._conn() as c:
+            for entity, state, unit, updated in rows:
+                try:
+                    value = float(state)
+                except (TypeError, ValueError):
+                    value = None
+                cur = c.execute("INSERT OR IGNORE INTO meter_readings (entity, value, state, unit, sensor_updated, "
+                                "observed_at) VALUES (?, ?, ?, ?, ?, ?)", (entity, value, str(state), unit, updated, now))
+                if cur.rowcount > 0:
+                    added[entity] = added.get(entity, 0) + 1
+        return added
 
     def latest_reading(self, entity: str) -> dict | None:
         """Newest numeric reading of an entity, with the sensor's own update time."""
