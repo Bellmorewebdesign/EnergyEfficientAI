@@ -68,7 +68,7 @@ window.DEMO_CONFIG = {
   fineTuned: true,
   savings: {
     thinkingRatio: 2.25,         // GPU, 3 Dec 2026 eval (58 q x 2): base always-Thinking 0.297 Wh / v3 direct-first 0.132 Wh
-    thinkingRatioPc: null,       // whole-PC ratio from the smart-plug test, once measured
+    thinkingRatioPc: 2.41,       // whole PC at the wall, 2 Dec ABBA batch: always-Thinking 0.432 / routed v3 0.179 Wh per answer
     thinkingAnswerRatio: 1.035,  // GPU, 3 Dec eval: base Thinking 0.297 Wh / v3 Thinking 0.287 Wh
     idleWhPerAnswer: null,       // average idle energy saved per answer by powering down (smart plug), once measured
     questionsPerDay: 1000000,    // projection scale
