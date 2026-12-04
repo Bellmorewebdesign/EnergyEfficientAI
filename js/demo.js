@@ -67,6 +67,16 @@
     return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
   }
   var conversationId = newConversationId();
+  // Team devices: open demo.html?team=on once (or ?team=off to undo) so the team's own testing is
+  // left out of the usage numbers. Stored only in this browser.
+  var teamDevice = false;
+  try {
+    var tp = new URLSearchParams(location.search).get("team");
+    if (tp === "on") localStorage.setItem("medipredict-team", "1");
+    if (tp === "off") localStorage.removeItem("medipredict-team");
+    teamDevice = localStorage.getItem("medipredict-team") === "1";
+    if (tp) history.replaceState(null, "", location.pathname + location.hash);
+  } catch (_) {}
   var busy = false;
   var latestRun = null;
 
@@ -322,7 +332,7 @@
     var msgs = history.slice(-(cfg.historyLimit || 12)).concat([{ role: "user", content: this.text }]);
     var body = cfg.protocol === "ollama"
       ? { model: cfg.model, stream: true, messages: (cfg.system ? [{ role: "system", content: cfg.system }] : []).concat(msgs) }
-      : { messages: msgs, conversation_id: conversationId };
+      : { messages: msgs, conversation_id: conversationId, team: teamDevice };
     this.ctrl = new AbortController();
     var timer = setTimeout(function () { self.ctrl.abort(); }, cfg.connectTimeoutMs || 20000);
     fetch(cfg.endpoint, {

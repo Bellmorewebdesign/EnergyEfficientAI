@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS prompts (
     kwh_start         REAL, kwh_start_updated TEXT,   -- Capo-Bot plug cumulative kWh + its last_updated
     kwh_end           REAL, kwh_end_updated   TEXT,
     w_start           REAL, w_start_updated   TEXT,   -- Capo-Bot plug power + its last_updated
-    w_end             REAL, w_end_updated     TEXT
+    w_end             REAL, w_end_updated     TEXT,
+    team              INTEGER DEFAULT 0   -- 1 = sent from a device the team marked with the team link
 );
 CREATE INDEX IF NOT EXISTS prompts_received ON prompts(received_at);
 CREATE INDEX IF NOT EXISTS prompts_conv ON prompts(conversation_id);
@@ -68,7 +69,7 @@ PROMPT_COLS = ["request_id", "conversation_id", "received_at", "ended_at", "ip",
                "start_state", "model", "mode", "model_loaded", "woke_main", "first_token_s", "total_s", "outcome",
                "output_tokens", "gen_s", "gpu_energy_wh", "gpu_avg_w", "energy_method", "main_active_start",
                "kwh_start", "kwh_start_updated", "kwh_end", "kwh_end_updated",
-               "w_start", "w_start_updated", "w_end", "w_end_updated"]
+               "w_start", "w_start_updated", "w_end", "w_end_updated", "team"]
 CONVERSATION_GAP_S = 30 * 60      # prompts without a conversation id: same IP within 30 min = one conversation
 
 
@@ -82,6 +83,8 @@ class ResearchDB:
         self.lock = threading.Lock()
         with self._conn() as c:
             c.executescript(SCHEMA)
+            if "team" not in {r[1] for r in c.execute("PRAGMA table_info(prompts)")}:
+                c.execute("ALTER TABLE prompts ADD COLUMN team INTEGER DEFAULT 0")
 
     @contextlib.contextmanager
     def _conn(self):
@@ -173,14 +176,14 @@ class ResearchDB:
             else:
                 c.execute("DELETE FROM usage_excluded_ips WHERE ip = ?", (ip,))
 
-    def conversations(self, exclude: list[str] | None = None) -> list[dict]:
+    def conversations(self, exclude: list[str] | None = None, include_team: bool = False) -> list[dict]:
         """Group prompts into conversations. With a conversation id from the page, prompts sharing it are one
         conversation. Without one (older cached page), the same IP within 30 minutes counts as one."""
         exclude = set(exclude or [])
         convs: dict[str, dict] = {}
         last_by_ip: dict[str, tuple[str, dt.datetime]] = {}
         for p in self.prompts():
-            if p["ip"] in exclude:
+            if (p["ip"] and p["ip"] in exclude) or (p.get("team") and not include_team):
                 continue
             t = dt.datetime.fromisoformat(p["received_at"])
             key = p["conversation_id"]
@@ -192,6 +195,7 @@ class ResearchDB:
                     key = f"ip:{p['ip']}:{p['received_at']}"
                 last_by_ip[p["ip"] or ""] = (key, t)
             c = convs.setdefault(key, {"started": p["received_at"], "last": p["received_at"], "ip": p["ip"],
+                                       "team": bool(p.get("team")),
                                        "country": p["country"], "questions": 0, "answered": 0, "backup": 0,
                                        "thinking": 0, "direct": 0, "gpu_wh": 0.0})
             c["last"] = p["received_at"]

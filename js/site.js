@@ -37,6 +37,27 @@
   });
 
   // Petition: sends the form to the petition API on Atlas and shows what happened.
+  // School-safe petition: a Google Form owned by the school's Workspace account replaces our own form.
+  var embedUrl = (window.SITE_CONFIG || {}).petitionFormUrl;
+  var embed = document.getElementById("petition-embed");
+  if (embedUrl && embed && /^https:\/\/docs\.google\.com\/forms\//.test(embedUrl)) {
+    var f0 = document.getElementById("petition-form");
+    if (f0) f0.remove();
+    var fr = document.createElement("iframe");
+    fr.src = embedUrl;
+    fr.title = "Petition signature form (Google Forms)";
+    fr.loading = "lazy";
+    fr.setAttribute("referrerpolicy", "no-referrer");
+    embed.appendChild(fr);
+    var manual = (window.SITE_CONFIG || {}).petitionCountManual;
+    var note = document.createElement("p");
+    note.className = "fine";
+    note.textContent = (typeof manual === "number" ? manual.toLocaleString("en-US") + " people have signed so far. " : "")
+      + "Signing uses a Google Form run by our school's Google account. Our own site doesn't collect your details.";
+    embed.appendChild(note);
+    embed.hidden = false;
+  }
+
   var form = document.getElementById("petition-form");
   if (form) {
     var url = (window.SITE_CONFIG || {}).petitionUrl;

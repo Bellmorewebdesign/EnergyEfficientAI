@@ -190,7 +190,9 @@ class Portal:
             if sub == "/export.csv":
                 return self._export(h, sess) if sess else self._redirect(h, self.base + "/login")
             if sub == "/usage":
-                return self._usage(h, sess) if sess else self._redirect(h, self.base + "/login")
+                if not sess:
+                    return self._redirect(h, self.base + "/login")
+                return self._usage(h, sess, "team=1" in (query or ""))
             return h.send_error(404)
         if method == "POST":
             if not self._same_origin(h):
@@ -405,12 +407,13 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
             f'<a href="{u}"{" aria-current=page" if k == current else ""}>{html.escape(t)}</a>' for k, t, u in tabs)
             + "</nav>")
 
-    def _usage(self, h, sess):
+    def _usage(self, h, sess, show_team: bool = False):
         esc = html.escape
         if not self.research:
             return self._page(h, 200, "AI demo usage", f"<main>{self._tabs('usage')}<p>Usage logging is off.</p></main>")
         hidden = self.research.excluded_ips()
-        convs = self.research.conversations(exclude=hidden)
+        convs = self.research.conversations(exclude=hidden, include_team=show_team)
+        storing_ip = getattr(self.opts, "store_visitor_ip", True)
         today = dt.datetime.now(self.tz or dt.timezone.utc).strftime("%Y-%m-%d")
         n_q = sum(c["questions"] for c in convs)
         ips = {c["ip"] for c in convs}
@@ -427,7 +430,9 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
             rows.append(
                 "<tr>"
                 f'<td class="mono" data-sort="{esc(c["started"])}">{esc(self._fmt_time(c["started"]))}</td>'
-                f'<td class="mono">{esc(c["ip"] or "")}{" <span class=muted>(you)</span>" if c["ip"] == my_ip else ""}</td>'
+                f'<td class="mono">{esc(c["ip"]) if c["ip"] else "<span class=muted>not stored</span>"}'
+                f'{" <span class=muted>(you)</span>" if c["ip"] and c["ip"] == my_ip else ""}'
+                f'{" <span class=muted>(team)</span>" if c.get("team") else ""}</td>'
                 f'<td class="mono">{esc(c["country"] or "")}</td>'
                 f'<td class="mono">{c["questions"]}</td>'
                 f'<td class="mono">{c["direct"]} / {c["thinking"]}</td>'
@@ -451,6 +456,10 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
 happened, where it came from and how it was answered. Follow-up questions count toward the same conversation.</p></div></div>
 <div class="goal"><div class="goal-row"><span><b>{len(convs):,}</b> conversations</span>
 <span class="muted">{today_n} today · {n_q:,} questions · {len(ips)} different IPs · {backup_q} answered by Atlas</span></div></div>
+<h2>Your own testing</h2>
+<p class="muted">Devices opened once with the demo's team link (demo.html?team=on) are marked as team and left out of
+these numbers. {'<a href="' + self.base + '/usage">Hide team devices</a>' if show_team else '<a href="' + self.base + '/usage?team=1">Show team devices too</a>'}.
+{"" if storing_ip else "Visitor IP addresses are not being stored (school-safe mode); older rows may still have them."}</p>
 <h2>Hidden IPs</h2>
 <p class="muted">Hide your own or the team's IPs so testing doesn't count. Hidden conversations are still kept, just not shown or counted.</p>
 <div class="bar">{chips}</div>

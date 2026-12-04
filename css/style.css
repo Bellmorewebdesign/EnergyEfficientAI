@@ -913,3 +913,7 @@ details.usage[open] > summary::after { content: "–"; }
 .sv-breakdown dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .sv-breakdown dt { color: var(--ink-2); }
 .sv-breakdown dd { margin: 0; font-family: var(--mono); font-weight: 500; }
+
+/* School-safe petition: embedded Google Form */
+.petition-embed iframe { width: 100%; min-height: 1100px; border: 1px solid var(--line); background: #fff; }
+.petition-embed .fine { margin-top: 10px; }

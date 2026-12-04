@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data and privacy | G.R.E.E.N. AI</title>
+  <meta name="description" content="What energyefficientai.org collects, why, where it is kept, and what it never collects.">
+  <meta name="theme-color" content="#F7F7F2">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link href="fonts/fonts.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FFFFFF"/><path d="M26 7 H7.5 V25 H24 V17.5 H16" fill="none" stroke="#165B46" stroke-width="5" stroke-linejoin="miter"/></svg><span>G.R.E.E.N. AI</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li class="has-sub">
+            <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="methods-menu">Methods</button>
+            <ul class="sub" id="methods-menu">
+            <li><a href="finetuning.html">Fine-tuning</a></li>
+            <li><a href="routing.html">Selective routing</a></li>
+            <li><a href="servers.html">Idle power management</a></li>
+            <li><a href="cooling.html">Cooling design</a></li>
+            </ul>
+          </li>
+          <li><a href="demo.html">MediPredict Demo</a></li>
+          <li><a href="policy.html">Policy</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-petition" href="petition.html#sign">Sign the petition</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <span class="label kicker">Data and privacy</span>
+        <h1>What this site collects</h1>
+        <p class="lede">As little as possible. The site never stores the questions you ask the demo, never uses cookies or trackers, and never sells or shares information. Signing the petition happens in a Google Form run by our school's Google account.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">In short</span>
+          <h2>Collected, and never collected</h2>
+        </div>
+        <div class="table-scroll">
+          <table class="mtable">
+            <thead><tr><th>Part of the site</th><th>What is recorded</th><th>Never recorded</th></tr></thead>
+            <tbody>
+              <tr><td>Reading pages</td><td>Nothing. Pages, fonts and scripts all load from this site, with no analytics or advertising.</td><td>Who visited, IP addresses, cookies</td></tr>
+              <tr><td>MediPredict demo</td><td>When a conversation happened, the country it came from (from our network provider, Cloudflare), how many questions it had, which mode and server answered, and the energy used.</td><td>Your questions, the answers, your IP address, your name or any account</td></tr>
+              <tr><td>Petition</td><td>Only what you type into the Google Form. It is collected by our school's Google Workspace account, not by this site.</td><td>Anything on this site's own servers</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <span class="label kicker">Details</span>
+          <h2>How it works</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="n">01</span><div><h3>The website</h3><p>The pages are static files hosted on GitHub Pages. They set no cookies and load nothing from other companies. The demo remembers your current conversation only inside your own browser tab, so follow-up questions make sense, and forgets it when you start a new conversation or close the tab.</p></div></li>
+          <li><span class="n">02</span><div><h3>The demo's answers</h3><p>Your question travels over an encrypted connection to our team's own computers at home, which answer it with an open AI model. Nothing is sent to an AI company. The question and answer are used only to produce that answer and are not saved.</p></div></li>
+          <li><span class="n">03</span><div><h3>Usage statistics</h3><p>To keep the demo running and measure its energy use, our server logs each question's time, country, mode, server and energy reading, grouped by a random conversation number that carries no information about you. Only our student team can see these statistics, behind a password.</p></div></li>
+          <li><span class="n">04</span><div><h3>The petition</h3><p>The signature form is a Google Form created with our school's Google Workspace account, so responses are handled under the school district's agreement with Google. We use the names only to count support for this petition and to share the total in our competition presentation.</p></div></li>
+          <li><span class="n">05</span><div><h3>Keeping and deleting</h3><p>Usage statistics are kept until the end of the competition, then deleted. Petition responses are deleted after the competition unless you agreed otherwise in the form. Nothing is sold, shared or used for advertising.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="wrap page-sources">
+        <span class="label">Questions</span>
+        <p class="muted" style="margin:0">This is a student project for the Medical Marvels competition. Questions about this page can go to our team through our school.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Project credits</strong></p>
+        <p>Guidelines for Required Energy Efficient and Equitable Networks (G.R.E.E.N.): AI Integrated Policy in Healthcare. A student team project for the Medical Marvels competition.</p>
+        <p>MediPredict answers medical education questions and does not give medical advice.</p>
+        <p class="ai-note">AI assisted the creation of this site, working from the team's research and direction.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="finetuning.html">Fine-tuning</a></li>
+        <li><a href="routing.html">Selective routing</a></li>
+        <li><a href="servers.html">Idle power management</a></li>
+        <li><a href="cooling.html">Cooling design</a></li>
+        <li><a href="demo.html">MediPredict Demo</a></li>
+        <li><a href="policy.html">Policy</a></li>
+        <li><a href="petition.html#sign">Sign the petition</a></li>
+        <li><a href="privacy.html">Data and privacy</a></li>
+        <li><a href="compression.html">Background: compression</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="js/site-config.js"></script>
+  <script src="js/site.js"></script>
+</body>
+</html>
