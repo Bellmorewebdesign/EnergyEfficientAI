@@ -94,6 +94,7 @@ class PetitionStore:
             for col, typ in EXTRA_COLUMNS.items():
                 if col not in have:
                     c.execute(f"ALTER TABLE signatures ADD COLUMN {col} {typ}")
+            c.execute("UPDATE signatures SET ip = NULL WHERE ip IS NOT NULL")   # IPs are no longer kept
             for sid, em in c.execute("SELECT id, email FROM signatures WHERE email_key IS NULL").fetchall():
                 c.execute("UPDATE signatures SET email_key = ? WHERE id = ?", (email_key(em), sid))
             try:   # enforced by the database too, once existing rows allow it
@@ -174,10 +175,10 @@ class PetitionStore:
         out = io.StringIO()
         w = csv.writer(out)
         w.writerow(["id", "signed_at_utc", "signed_at_local", "first_name", "last_name", "email", "role",
-                    "consent", "ip", "country", "user_agent"])
+                    "consent", "country", "user_agent"])
         for r in self.rows_full():
             w.writerow([self._cell(x) for x in (
                 r["id"], r["created_at"], fmt_time(r["created_at"]) if fmt_time else r["created_at"],
                 r["first_name"], r["last_name"], r["email"], r["role"], "yes" if r["consent"] else "no",
-                r["ip"], r["country"], r["user_agent"])])
+                r["country"], r["user_agent"])])
         return out.getvalue()

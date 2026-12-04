@@ -361,7 +361,7 @@ class Gateway(BaseHTTPRequestHandler):
             # Same browser signed less than a minute ago: answer exactly like a success, store nothing.
             self.log.write(event="petition_cooldown", at=now_iso())
             return self._json(201, {"ok": True, "count": self.petition.count(), "goal": self.opts.petition_goal})
-        result = self.petition.add(rec, {"ip": self._client(), "country": self.headers.get("CF-IPCountry"),
+        result = self.petition.add(rec, {"ip": None, "country": self.headers.get("CF-IPCountry"),
                                          "user_agent": self.headers.get("User-Agent")})
         if result == "duplicate":
             return self._json(409, {"ok": False, "error": "duplicate",
@@ -499,18 +499,18 @@ class Gateway(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
         rec = {"event": "question", "id": next(self.ids), "received_at": now_iso()}
-        conv, team = "", False
+        conv = ""
         try:
             j = json.loads(body or b"{}")
-            conv, team = str(j.get("conversation_id") or ""), j.get("team") is True
+            conv = str(j.get("conversation_id") or "")
         except Exception:
             pass
         with st.lock:
             main_active = st.main_active
         research = {"request_id": str(uuid.uuid4()), "received_at": utc_now(),
                     "conversation_id": conv[:64] if re.fullmatch(r"[A-Za-z0-9_-]{8,64}", conv) else None,
-                    "ip": self._client() if self.opts.store_visitor_ip else None,
-                    "country": self.headers.get("CF-IPCountry"), "team": int(team),
+                    "ip": None,                         # visitor IPs are never stored
+                    "country": self.headers.get("CF-IPCountry"),
                     "main_active_start": main_active, **self._meter_snapshot("start")}
         t0 = time.monotonic()
         try:
@@ -737,9 +737,6 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bridge", required=True, help="bridge URL on Capo-Bot, e.g. http://192.168.1.50:8787")
     ap.add_argument("--gateway-key", default=os.environ.get("MEDIPREDICT_GATEWAY_KEY"))
-    ap.add_argument("--no-visitor-ip", dest="store_visitor_ip", action="store_false",
-                    default=os.environ.get("MEDIPREDICT_STORE_VISITOR_IP", "1") != "0",
-                    help="don't store demo visitors' IP addresses (school-safe: no student PII). Country is still kept")
     ap.add_argument("--research-db", default=os.environ.get("MEDIPREDICT_RESEARCH_DB", "research.sqlite"),
                     help="SQLite file for the prompt log, smart-plug readings and demo usage ('' to turn off)")
     ap.add_argument("--meter-kwh", default=os.environ.get("MEDIPREDICT_METER_KWH", "sensor.server_pc_summation_delivered"))

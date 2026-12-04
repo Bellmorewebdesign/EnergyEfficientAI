@@ -23,22 +23,24 @@ def prompt(db, rid, conv, ip, at, **kw):
                    "gpu_energy_wh": kw.get("wh", 0.1)})
 
 
-def test_conversations_group_follow_ups_and_hide_ips(tmp_path):
+def test_conversations_group_follow_ups_without_ips(tmp_path):
     db = ResearchDB(str(tmp_path / "r.sqlite"))
-    prompt(db, "1", "convAAAAAAAA", "1.1.1.1", "2026-12-03T10:00:00+00:00")
-    prompt(db, "2", "convAAAAAAAA", "1.1.1.1", "2026-12-03T10:01:00+00:00", mode="thinking")   # follow-up
-    prompt(db, "3", "convBBBBBBBB", "1.1.1.1", "2026-12-03T10:02:00+00:00")                   # new conversation
-    prompt(db, "4", None, "2.2.2.2", "2026-12-03T11:00:00+00:00")       # old page without an id...
-    prompt(db, "5", None, "2.2.2.2", "2026-12-03T11:20:00+00:00")       # ...within 30 min: same conversation
-    prompt(db, "6", None, "2.2.2.2", "2026-12-03T13:00:00+00:00")       # 100 min later: a new one
+    prompt(db, "1", "convAAAAAAAA", None, "2026-12-03T10:00:00+00:00")
+    prompt(db, "2", "convAAAAAAAA", None, "2026-12-03T10:01:00+00:00", mode="thinking")   # follow-up
+    prompt(db, "3", "convBBBBBBBB", None, "2026-12-03T10:02:00+00:00")                   # new conversation
+    prompt(db, "4", None, None, "2026-12-03T11:00:00+00:00")       # old page without an id: its own conversation
     convs = db.conversations()
-    assert len(convs) == 4
+    assert len(convs) == 3
     a = next(c for c in convs if c["started"].startswith("2026-12-03T10:00"))
     assert a["questions"] == 2 and a["thinking"] == 1 and a["direct"] == 1
-    db.set_excluded("1.1.1.1", True)
-    assert len(db.conversations(db.excluded_ips())) == 2
-    db.set_excluded("1.1.1.1", False)
-    assert len(db.conversations(db.excluded_ips())) == 4
+    assert "ip" not in a
+
+
+def test_old_stored_ips_are_cleared(tmp_path):
+    db = ResearchDB(str(tmp_path / "r.sqlite"))
+    prompt(db, "1", "convAAAAAAAA", "1.1.1.1", "2026-12-03T10:00:00+00:00")
+    db = ResearchDB(str(tmp_path / "r.sqlite"))          # restart
+    assert db.prompts()[0]["ip"] is None
 
 
 def test_readings_store_only_new_updates(tmp_path):
@@ -109,7 +111,7 @@ def test_gateway_logs_each_prompt_without_text(tmp_path):
         rows = rdb.prompts()
         assert len(rows) == 1
         r = rows[0]
-        assert r["conversation_id"] == "abc123def456" and r["ip"] == "203.0.113.9" and r["country"] == "US"
+        assert r["conversation_id"] == "abc123def456" and r["ip"] is None and r["country"] == "US"
         assert r["served_by"] == "main" and r["outcome"] == "answered" and r["ended_at"]
         assert r["kwh_start"] == 2.5 and r["kwh_start_updated"].startswith("2026-12-03T10:00:00")
         assert r["w_end"] == 390.0
@@ -156,14 +158,9 @@ def test_portal_usage_tab(tmp_path):
         s, h, _ = req("POST", "/portal-x/login", {"username": "admin", "password": "pw"})
         cookie = re.search(r"(mp_portal=[^;]+)", h["Set-Cookie"]).group(1)
         s, h, b = req("GET", "/portal-x/usage", cookie=cookie)
-        assert s == 200 and "<b>2</b> conversations" in b and "198.51.100.1" in b and "(you)" in b
+        assert s == 200 and "<b>2</b> conversations" in b and "198.51.100.1" not in b and "<th>IP address" not in b
         assert "AI demo usage" in b and 'href="/portal-x/"' in b                   # tabs
         assert "anemia" not in b.lower()
-        csrf = re.search(r'name="csrf" value="([^"]+)"', b).group(1)
-        req("POST", "/portal-x/usage/hide", {"csrf": csrf, "mine": "1"}, cookie)   # hide my own IP (127.0.0.1)
-        s, h, b = req("GET", "/portal-x/usage", cookie=cookie)
-        assert "<b>1</b> conversations" in b and "Your IP is hidden" in b
-        assert req("POST", "/portal-x/usage/hide", {"mine": "1"}, cookie)[1].get("Location", "").endswith("/login")  # no CSRF
     finally:
         gw.terminate()
 

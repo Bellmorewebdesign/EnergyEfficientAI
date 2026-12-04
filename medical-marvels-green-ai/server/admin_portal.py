@@ -192,7 +192,7 @@ class Portal:
             if sub == "/usage":
                 if not sess:
                     return self._redirect(h, self.base + "/login")
-                return self._usage(h, sess, "team=1" in (query or ""))
+                return self._usage(h, sess)
             return h.send_error(404)
         if method == "POST":
             if not self._same_origin(h):
@@ -204,14 +204,10 @@ class Portal:
                 return self._redirect(h, self.base + "/login")
             if sub == "/logout":
                 self.sessions.end(sess["token"])
-                self.log.write(event="portal_logout", at=self._now(), ip=self._ip(h), user=sess["user"])
+                self.log.write(event="portal_logout", at=self._now(), user=sess["user"])
                 return self._redirect(h, self.base + "/login", clear=True)
             if sub == "/delete":
                 return self._delete(h, sess, form)
-            if sub in ("/usage/hide", "/usage/show") and self.research:
-                ip = form.get("ip") or (self._ip(h) if form.get("mine") else "")
-                self.research.set_excluded(ip, sub == "/usage/hide")
-                return self._redirect(h, self.base + "/usage")
         return h.send_error(404)
 
     # ---------------------------------------------------------------- helpers
@@ -315,18 +311,18 @@ class Portal:
         ip = self._ip(h)
         wait = self.guard.blocked(ip)
         if wait:
-            self.log.write(event="portal_login_blocked", at=self._now(), ip=ip, retry_s=wait)
+            self.log.write(event="portal_login_blocked", at=self._now(), retry_s=wait)
             return self._login_page(h, None, f"Too many failed attempts. Try again in {max(1, wait // 60)} minutes.", 429)
         user_ok = hmac.compare_digest(form.get("username", "").encode(), self.user.encode())
         pw_ok = hmac.compare_digest(form.get("password", "").encode(), self.password.encode())
         if not (user_ok and pw_ok):
             self.guard.fail(ip)
-            self.log.write(event="portal_login_failed", at=self._now(), ip=ip)
+            self.log.write(event="portal_login_failed", at=self._now())
             time.sleep(1.0)
             return self._login_page(h, None, "Wrong username or password.", 401)
         self.guard.success(ip)
         s = self.sessions.create(self.user, ip)
-        self.log.write(event="portal_login", at=self._now(), ip=ip, user=self.user)
+        self.log.write(event="portal_login", at=self._now(), user=self.user)
         return self._redirect(h, self.base + "/", cookie=self._set_cookie(s["token"], SESSION_MAX))
 
     def _dashboard(self, h, sess, notice: str = ""):
@@ -359,7 +355,7 @@ class Portal:
                 f'<td>{esc(r["first_name"])}</td><td>{esc(r["last_name"])}</td>'
                 f'<td><a href="mailto:{esc(r["email"])}">{esc(r["email"])}</a></td>'
                 f'<td>{esc(r["role"])}</td><td>{"Yes" if r["consent"] else "No"}</td>'
-                f'<td class="mono">{esc(r.get("ip") or "")}</td><td class="mono">{esc(r.get("country") or "")}</td>'
+                f'<td class="mono">{esc(r.get("country") or "")}</td>'
                 f'<td class="ua">{esc(r.get("user_agent") or "")}</td>'
                 f'<td><form method="post" action="{self.base}/delete" class="del">'
                 f'<input type="hidden" name="csrf" value="{sess["csrf"]}"><input type="hidden" name="id" value="{r["id"]}">'
@@ -382,10 +378,10 @@ aria-valuemax="{goal}" aria-valuenow="{min(n, goal)}"><span class="goal-fill" da
 <div><b class="mono latest">{esc(latest)}</b>latest signature</div></div>
 <h2>By role</h2><div class="bars">{role_bars or '<p class="muted">No signatures yet.</p>'}</div>
 <h2>All signatures</h2>
-<div class="bar"><input type="search" id="q" placeholder="Search name, email, role, IP" aria-label="Search signatures">
+<div class="bar"><input type="search" id="q" placeholder="Search name, email, role" aria-label="Search signatures">
 <span class="muted" id="shown">{n} shown</span></div>
 <div class="scroll"><table id="t"><thead><tr><th>#</th><th>Signed</th><th>First name</th><th>Last name</th><th>Email</th>
-<th>Role</th><th>Consent</th><th>IP address</th><th>Country</th><th>Browser</th><th></th></tr></thead>
+<th>Role</th><th>Consent</th><th>Country</th><th>Browser</th><th></th></tr></thead>
 <tbody>{"".join(trs) or '<tr><td colspan="11" class="muted">No signatures yet.</td></tr>'}</tbody></table></div>
 <p class="muted mt">Country comes from Cloudflare. Deleting removes a signature for good; use it for test or spam entries.</p>
 </main>"""
@@ -407,19 +403,15 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
             f'<a href="{u}"{" aria-current=page" if k == current else ""}>{html.escape(t)}</a>' for k, t, u in tabs)
             + "</nav>")
 
-    def _usage(self, h, sess, show_team: bool = False):
+    def _usage(self, h, sess):
         esc = html.escape
         if not self.research:
             return self._page(h, 200, "AI demo usage", f"<main>{self._tabs('usage')}<p>Usage logging is off.</p></main>")
-        hidden = self.research.excluded_ips()
-        convs = self.research.conversations(exclude=hidden, include_team=show_team)
-        storing_ip = getattr(self.opts, "store_visitor_ip", True)
+        convs = self.research.conversations()
         today = dt.datetime.now(self.tz or dt.timezone.utc).strftime("%Y-%m-%d")
         n_q = sum(c["questions"] for c in convs)
-        ips = {c["ip"] for c in convs}
         today_n = sum(1 for c in convs if self._fmt_time(c["started"])[:10] == today)
         backup_q = sum(c["backup"] for c in convs)
-        my_ip = self._ip(h)
         rows = []
         for c in convs:
             served = []
@@ -430,54 +422,28 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
             rows.append(
                 "<tr>"
                 f'<td class="mono" data-sort="{esc(c["started"])}">{esc(self._fmt_time(c["started"]))}</td>'
-                f'<td class="mono">{esc(c["ip"]) if c["ip"] else "<span class=muted>not stored</span>"}'
-                f'{" <span class=muted>(you)</span>" if c["ip"] and c["ip"] == my_ip else ""}'
-                f'{" <span class=muted>(team)</span>" if c.get("team") else ""}</td>'
                 f'<td class="mono">{esc(c["country"] or "")}</td>'
                 f'<td class="mono">{c["questions"]}</td>'
                 f'<td class="mono">{c["direct"]} / {c["thinking"]}</td>'
                 f'<td>{esc(", ".join(served))}</td>'
                 f'<td class="mono">{c["gpu_wh"]:.3f}</td>'
                 f'<td class="mono" data-sort="{esc(c["last"])}">{esc(self._fmt_time(c["last"]))}</td>'
-                f'<td><form method="post" action="{self.base}/usage/hide" class="inline"><input type="hidden" name="csrf" '
-                f'value="{sess["csrf"]}"><input type="hidden" name="ip" value="{esc(c["ip"] or "")}">'
-                f'<button class="btn danger" type="submit">Hide IP</button></form></td>'
                 "</tr>")
-        chips = "".join(
-            f'<form method="post" action="{self.base}/usage/show" class="inline chip"><input type="hidden" name="csrf" '
-            f'value="{sess["csrf"]}"><input type="hidden" name="ip" value="{esc(ip)}"><span class="mono">{esc(ip)}</span>'
-            f'<button type="submit" class="linkish" aria-label="Show {esc(ip)} again">show again</button></form>'
-            for ip in hidden) or '<span class="muted">None</span>'
-        mine_hidden = my_ip in hidden
         body = f"""<main>
 {self._tabs("usage")}
 <div class="top"><div><h1>AI demo usage</h1>
-<p class="muted">Conversations with the MediPredict demo. Questions and answers are never stored, only when a conversation
-happened, where it came from and how it was answered. Follow-up questions count toward the same conversation.</p></div></div>
+<p class="muted">Conversations with the MediPredict demo. IP addresses, questions and answers are never stored, only when a
+conversation happened, the country and how it was answered. Follow-up questions count toward the same conversation.
+The team's own testing is included.</p></div></div>
 <div class="goal"><div class="goal-row"><span><b>{len(convs):,}</b> conversations</span>
-<span class="muted">{today_n} today · {n_q:,} questions · {len(ips)} different IPs · {backup_q} answered by Atlas</span></div></div>
-<h2>Your own testing</h2>
-<p class="muted">Devices opened once with the demo's team link (demo.html?team=on) are marked as team and left out of
-these numbers. {'<a href="' + self.base + '/usage">Hide team devices</a>' if show_team else '<a href="' + self.base + '/usage?team=1">Show team devices too</a>'}.
-{"" if storing_ip else "Visitor IP addresses are not being stored (school-safe mode); older rows may still have them."}</p>
-<h2>Hidden IPs</h2>
-<p class="muted">Hide your own or the team's IPs so testing doesn't count. Hidden conversations are still kept, just not shown or counted.</p>
-<div class="bar">{chips}</div>
-<div class="bar">
-<form method="post" action="{self.base}/usage/hide" class="inline"><input type="hidden" name="csrf" value="{sess["csrf"]}">
-<input type="hidden" name="mine" value="1"><button class="btn quiet" type="submit"{" disabled" if mine_hidden else ""}>
-{"Your IP is hidden" if mine_hidden else "Hide my IP (" + esc(my_ip) + ")"}</button></form>
-<form method="post" action="{self.base}/usage/hide" class="inline"><input type="hidden" name="csrf" value="{sess["csrf"]}">
-<input type="text" name="ip" placeholder="Another IP to hide" aria-label="IP to hide"> <button class="btn quiet" type="submit">Hide</button></form>
-</div>
+<span class="muted">{today_n} today · {n_q:,} questions · {backup_q} answered by Atlas</span></div></div>
 <h2>Conversations</h2>
-<div class="bar"><input type="search" id="q" placeholder="Search IP, country, date" aria-label="Search conversations">
+<div class="bar"><input type="search" id="q" placeholder="Search country, date" aria-label="Search conversations">
 <span class="muted" id="shown">{len(convs)} shown</span></div>
-<div class="scroll"><table id="t"><thead><tr><th>Started</th><th>IP address</th><th>Country</th><th>Questions</th>
-<th>Direct / Thinking</th><th>Answered by</th><th>GPU Wh</th><th>Last question</th><th></th></tr></thead>
-<tbody>{"".join(rows) or '<tr><td colspan="9" class="muted">No conversations yet.</td></tr>'}</tbody></table></div>
-<p class="muted mt">Times in {esc(self.opts.admin_tz or "UTC")}. Country comes from Cloudflare.</p>
-</main>"""
+<div class="scroll"><table id="t"><thead><tr><th>Started</th><th>Country</th><th>Questions</th>
+<th>Direct / Thinking</th><th>Answered by</th><th>GPU Wh</th><th>Last question</th></tr></thead>
+<tbody>{"".join(rows) or '<tr><td colspan="7" class="muted">No conversations yet.</td></tr>'}</tbody></table></div>
+<p class="muted mt">Times in {esc(self.opts.admin_tz or "UTC")}. Country comes from Cloudflare.</main>"""
         script = """
 const q=document.getElementById('q'),rows=[...document.querySelectorAll('#t tbody tr')],shown=document.getElementById('shown');
 q.addEventListener('input',()=>{const s=q.value.toLowerCase();let n=0;rows.forEach(r=>{const m=r.textContent.toLowerCase().includes(s);r.hidden=!m;if(m)n++});shown.textContent=n+' shown'});
@@ -489,7 +455,7 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
 
     def _export(self, h, sess):
         data = self.store.csv_full(self._fmt_time).encode("utf-8-sig")
-        self.log.write(event="portal_export", at=self._now(), ip=self._ip(h), user=sess["user"], rows=self.store.count())
+        self.log.write(event="portal_export", at=self._now(), user=sess["user"], rows=self.store.count())
         h.send_response(200)
         h.send_header("Content-Type", "text/csv; charset=utf-8")
         h.send_header("Content-Disposition",
@@ -506,6 +472,6 @@ const key=r=>{const c=r.children[i];return c?(c.dataset.sort||c.textContent):''}
             return self._redirect(h, self.base + "/")
         rec = self.store.delete(sid)
         if rec:
-            self.log.write(event="portal_delete", at=self._now(), ip=self._ip(h), user=sess["user"],
+            self.log.write(event="portal_delete", at=self._now(), user=sess["user"],
                            signature_id=sid, email=rec["email"])
         return self._redirect(h, self.base + (f"/?deleted={sid}" if rec else f"/?missing={sid}"))

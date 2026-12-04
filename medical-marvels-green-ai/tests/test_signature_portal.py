@@ -92,10 +92,10 @@ def test_dashboard_export_delete_logout(gw):
     s, h, _ = login(port)
     cookie = re.search(r"(mp_portal=[^;]+)", h["Set-Cookie"]).group(1)
     s, h, b = req(port, "GET", "/secret-portal/", headers={"Cookie": cookie})
-    assert s == 200 and "203.0.113.5" in b and "UA-test" in b and "delete-me@example.org" in b
+    assert s == 200 and "203.0.113.5" not in b and "UA-test" in b and "delete-me@example.org" in b
     csrf = re.search(r'name="csrf" value="([^"]+)"', b).group(1)
     s, h, csv = req(port, "GET", "/secret-portal/export.csv", headers={"Cookie": cookie})
-    assert s == 200 and "ip,country,user_agent" in csv.splitlines()[0]
+    assert s == 200 and "consent,country,user_agent" in csv.splitlines()[0]
     sid = re.search(r"\n(\d+),[^\n]*delete-me@example.org", csv).group(1)
     origin = {"Cookie": cookie, "Origin": f"http://127.0.0.1:{port}"}
     assert req(port, "POST", "/secret-portal/delete", {"id": sid}, origin)[1]["Location"].endswith("/login")  # no CSRF
